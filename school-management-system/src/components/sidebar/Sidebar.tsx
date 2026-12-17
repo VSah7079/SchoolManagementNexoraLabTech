@@ -237,7 +237,7 @@ const Sidebar = ({ collapsed, mobileOpen, setMobileOpen }: SidebarProps) => {
                             <img 
                                 src={logoImg} 
                                 alt="Nexora Logo" 
-                                className="h-12 w-auto object-contain max-w-full" 
+                                className="h-14 w-auto object-contain max-w-full" 
                             />
                         </div>
                         <div className={`h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white font-extrabold text-lg shadow-md shadow-blue-500/20 hidden ${collapsed ? "lg:flex" : ""}`}>

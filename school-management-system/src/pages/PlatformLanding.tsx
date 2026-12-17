@@ -382,7 +382,7 @@ export default function PlatformLanding() {
                             src={logoImg}
                             alt="Nexora Lab Technologies"
                             decoding="async"
-                            className="h-9 sm:h-10 md:h-11 w-auto object-contain group-hover:scale-[1.02] transition-transform duration-200"
+                            className="h-11 sm:h-12 md:h-14 w-auto object-contain group-hover:scale-[1.02] transition-transform duration-200"
                         />
                     </Link>
 
@@ -2167,7 +2167,7 @@ export default function PlatformLanding() {
                                     alt="Nexora Lab Technologies"
                                     loading="lazy"
                                     decoding="async"
-                                    className="h-10 sm:h-11 w-auto object-contain group-hover:scale-[1.02] transition-transform"
+                                    className="h-12 sm:h-14 w-auto object-contain group-hover:scale-[1.02] transition-transform"
                                 />
                             </Link>
                             <p className="leading-relaxed text-slate-300 text-xs max-w-sm">

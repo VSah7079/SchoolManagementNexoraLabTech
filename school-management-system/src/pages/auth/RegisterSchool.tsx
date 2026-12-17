@@ -108,7 +108,7 @@ export default function RegisterSchool() {
                         <img
                             src={logoImg}
                             alt="Nexora Lab Technologies"
-                            className="h-10 sm:h-12 w-auto object-contain"
+                            className="h-12 sm:h-16 w-auto object-contain"
                         />
                     </Link>
                     <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">

@@ -38,7 +38,7 @@ const ResetPassword = () => {
                 {/* Header */}
                 <div className="text-center">
                     <Link to="/" className="mb-4 inline-flex hover:opacity-90 transition-opacity">
-                        <img src={logoImg} alt="Nexora Lab Technologies" className="h-9 w-auto object-contain" />
+                        <img src={logoImg} alt="Nexora Lab Technologies" className="h-12 sm:h-14 w-auto object-contain" />
                     </Link>
                     <div className="mx-auto h-12 w-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
                         <Lock size={24} />

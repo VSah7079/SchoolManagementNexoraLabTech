@@ -15,7 +15,7 @@ export default function SubscriptionExpired() {
     return (
         <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex items-center justify-center px-4 sm:px-6 py-10">
             <div className="max-w-md w-full bg-white border border-slate-200 p-6 sm:p-8 rounded-2xl sm:rounded-3xl text-center shadow-xl shadow-slate-200/50">
-                <img src={logoImg} alt="Nexora Lab Technologies" className="h-9 w-auto object-contain mx-auto mb-5" />
+                <img src={logoImg} alt="Nexora Lab Technologies" className="h-12 sm:h-14 w-auto object-contain mx-auto mb-5" />
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 border border-amber-200 text-amber-600">
                     <AlertTriangle className="h-7 w-7" />
                 </div>
