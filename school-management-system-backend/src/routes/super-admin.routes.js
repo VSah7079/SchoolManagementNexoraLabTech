@@ -1,4 +1,5 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import { School } from "../models/School.js";
 import { User } from "../models/User.js";
 import { Student } from "../models/Student.js";
@@ -56,17 +57,25 @@ router.get("/stats", asyncHandler(async (req, res) => {
     ]);
     const totalRevenue = revenueAggregation.length > 0 ? revenueAggregation[0].totalRevenue : 0;
 
-    // Estimate MRR (Monthly Recurring Revenue)
+    // Estimate MRR (Monthly Recurring Revenue) dynamically from Plan catalog
+    const allPlans = await Plan.find({}).select("slug priceMonthly").lean();
+    const planMonthlyPriceMap = { FREE: 0, STANDARD: 4999, PREMIUM: 9999 };
+    allPlans.forEach((p) => {
+        if (p.slug) {
+            planMonthlyPriceMap[p.slug.toUpperCase()] = Number(p.priceMonthly) || 0;
+        }
+    });
+
     const activePaidSchools = await School.find({
         status: "ACTIVE",
-        subscriptionPlan: { $in: ["STANDARD", "PREMIUM"] },
+        subscriptionPlan: { $ne: "FREE" },
         subscriptionExpiresAt: { $gt: now }
     }).select("subscriptionPlan");
 
     let estimatedMRR = 0;
-    activePaidSchools.forEach(s => {
-        if (s.subscriptionPlan === "STANDARD") estimatedMRR += 4999;
-        if (s.subscriptionPlan === "PREMIUM") estimatedMRR += 9999;
+    activePaidSchools.forEach((s) => {
+        const slug = (s.subscriptionPlan || "FREE").toUpperCase();
+        estimatedMRR += planMonthlyPriceMap[slug] ?? 0;
     });
 
     // Recent 5 school registrations
@@ -196,16 +205,20 @@ router.post("/schools", asyncHandler(async (req, res) => {
         throw new ApiError(409, "Subdomain already in use by another school");
     }
 
-    // Check admin email if provided
+    // Check admin email and password before creating school
     const targetAdminEmail = (adminEmail || email).trim().toLowerCase();
     const emailExists = await User.findOne({ email: targetAdminEmail });
     if (emailExists) {
         throw new ApiError(409, `An account with email '${targetAdminEmail}' already exists`);
     }
 
+    if (adminPassword && adminPassword.length < 6) {
+        throw new ApiError(400, "Admin password must be at least 6 characters long");
+    }
+
     const code = `SCH-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
     const days = parseInt(durationDays) || 30;
-    const selectedPlan = subscriptionPlan || "FREE";
+    const selectedPlan = (subscriptionPlan || "FREE").trim().toUpperCase();
 
     // 1. Create School
     const school = await School.create({
@@ -249,9 +262,14 @@ router.post("/schools", asyncHandler(async (req, res) => {
         status: "ACTIVE"
     });
 
-    // 4. Create initial subscription invoice record
-    const planPrices = { FREE: 0, STANDARD: 4999, PREMIUM: 9999 };
-    const initialPrice = planPrices[selectedPlan] || 0;
+    // 4. Create initial subscription invoice record using dynamic Plan catalog pricing
+    const planDoc = await Plan.findOne({ slug: selectedPlan }).lean();
+    const fallbackMonthly = { FREE: 0, STANDARD: 4999, PREMIUM: 9999 };
+    const fallbackYearly = { FREE: 0, STANDARD: 49999, PREMIUM: 99999 };
+    const initialPrice = planDoc
+        ? (days >= 365 ? Number(planDoc.priceYearly) || 0 : Number(planDoc.priceMonthly) || 0)
+        : (days >= 365 ? (fallbackYearly[selectedPlan] || 0) : (fallbackMonthly[selectedPlan] || 0));
+
     await SubscriptionInvoice.create({
         invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
         schoolId: school._id,
@@ -260,7 +278,7 @@ router.post("/schools", asyncHandler(async (req, res) => {
         amount: initialPrice,
         currency: "INR",
         billingCycle: days >= 365 ? "YEARLY" : "MONTHLY",
-        status: selectedPlan === "FREE" ? "PAID" : "PAID",
+        status: "PAID",
         paymentMethod: "OFFLINE",
         transactionId: `INIT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
         periodStart: new Date(),
@@ -404,12 +422,13 @@ router.delete("/schools/:id", asyncHandler(async (req, res) => {
         throw new ApiError(404, "School not found");
     }
 
-    // Cascade delete related records
+    // Cascade delete all school-scoped collections registered in Mongoose
+    const scopedModels = Object.values(mongoose.models).filter(
+        (model) => model?.schema?.path("schoolId")
+    );
     await Promise.all([
-        User.deleteMany({ schoolId: school._id }),
-        Student.deleteMany({ schoolId: school._id }),
-        Teacher.deleteMany({ schoolId: school._id }),
-        AcademicYear.deleteMany({ schoolId: school._id })
+        ...scopedModels.map((model) => model.deleteMany({ schoolId: school._id })),
+        SubscriptionInvoice.deleteMany({ schoolId: school._id })
     ]);
 
     res.status(200).json(new ApiResponse(200, null, "School tenant and all associated records deleted permanently"));
@@ -545,8 +564,8 @@ router.get("/invoices", asyncHandler(async (req, res) => {
 router.post("/invoices", asyncHandler(async (req, res) => {
     const { schoolId, plan, amount, billingCycle, paymentMethod, transactionId, periodMonths, notes } = req.body;
 
-    if (!schoolId || !amount) {
-        throw new ApiError(400, "School and amount are required");
+    if (!schoolId || amount === undefined || amount === null || Number(amount) < 0) {
+        throw new ApiError(400, "School and valid amount are required");
     }
 
     const school = await School.findById(schoolId);
@@ -583,6 +602,25 @@ router.post("/invoices", asyncHandler(async (req, res) => {
     res.status(201).json(new ApiResponse(201, invoice, "Invoice recorded and school subscription renewed successfully"));
 }));
 
+// Update invoice payment status
+router.put("/invoices/:id/status", asyncHandler(async (req, res) => {
+    const { status } = req.body;
+    if (!status || !["PAID", "PENDING", "FAILED", "CANCELLED"].includes(status)) {
+        throw new ApiError(400, "Invalid invoice status");
+    }
+
+    const invoice = await SubscriptionInvoice.findByIdAndUpdate(
+        req.params.id,
+        { status },
+        { new: true }
+    );
+    if (!invoice) {
+        throw new ApiError(404, "Invoice not found");
+    }
+
+    res.status(200).json(new ApiResponse(200, invoice, `Invoice marked as ${status}`));
+}));
+
 // ============================================================================
 // 5. MASTER PLATFORM USERS DIRECTORY
 // ============================================================================
@@ -611,7 +649,7 @@ router.get("/users", asyncHandler(async (req, res) => {
     const users = await User.find(filter)
         .select("-password")
         .sort({ createdAt: -1 })
-        .limit(100)
+        .limit(250)
         .populate("schoolId", "name subdomain code");
 
     res.status(200).json(new ApiResponse(200, users, "Users retrieved successfully"));
@@ -699,9 +737,9 @@ router.get("/settings", asyncHandler(async (req, res) => {
     if (!settings) {
         settings = await PlatformSetting.create({
             key: "GLOBAL_CONFIG",
-            platformName: "Nexora SaaS School ERP",
-            supportEmail: "support@nexoratech.com",
-            supportPhone: "+91 99999 88888"
+            platformName: "Nexora Lab Technologies",
+            supportEmail: "nexoralabtechnologies@gmail.com",
+            supportPhone: "+91 70798 84369"
         });
     }
 

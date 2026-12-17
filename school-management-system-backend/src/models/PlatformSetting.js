@@ -2,10 +2,10 @@ import mongoose from "mongoose";
 
 const platformSettingSchema = new mongoose.Schema({
     key: { type: String, required: true, unique: true, default: "GLOBAL_CONFIG" },
-    platformName: { type: String, default: "Nexora SaaS School ERP" },
-    supportEmail: { type: String, default: "support@nexoratech.com" },
-    supportPhone: { type: String, default: "+91 99999 88888" },
-    websiteUrl: { type: String, default: "https://nexoratech.com" },
+    platformName: { type: String, default: "Nexora Lab Technologies" },
+    supportEmail: { type: String, default: "nexoralabtechnologies@gmail.com" },
+    supportPhone: { type: String, default: "+91 70798 84369" },
+    websiteUrl: { type: String, default: "https://nexoralabtechnologies.com" },
     maintenanceMode: { type: Boolean, default: false },
     maintenanceMessage: { type: String, default: "Platform maintenance in progress. We will be back shortly." },
     broadcastAnnouncement: {

@@ -24,7 +24,7 @@ const schoolSchema = new mongoose.Schema({
     country: { type: String, default: "India" },
     description: { type: String, default: "" },
     status: { type: String, enum: ["ACTIVE", "INACTIVE"], default: "ACTIVE" },
-    subscriptionPlan: { type: String, enum: ["FREE", "STANDARD", "PREMIUM"], default: "FREE" },
+    subscriptionPlan: { type: String, default: "FREE", uppercase: true, trim: true },
     subscriptionStatus: { type: String, enum: ["ACTIVE", "PAST_DUE", "CANCELED", "TRIAL"], default: "TRIAL" },
     subscriptionExpiresAt: { type: Date, required: true },
     settings: {
