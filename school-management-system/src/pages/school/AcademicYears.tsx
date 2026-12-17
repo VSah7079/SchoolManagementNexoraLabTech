@@ -228,7 +228,7 @@ const AcademicYears = () => {
             {activeYear && (
                 <div className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-900 p-6 text-white shadow-lg relative overflow-hidden">
                     <div className="absolute -right-10 -bottom-10 h-44 w-44 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
-                    
+
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                         <div className="space-y-2">
                             <div className="flex items-center gap-2">
@@ -282,11 +282,10 @@ const AcademicYears = () => {
                         <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
                             <button
                                 onClick={() => setViewMode("grid")}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    viewMode === "grid"
-                                        ? "bg-white text-blue-600 shadow-xs"
-                                        : "text-slate-500 hover:text-slate-800"
-                                }`}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                                    ? "bg-white text-blue-600 shadow-xs"
+                                    : "text-slate-500 hover:text-slate-800"
+                                    }`}
                                 title="Card View"
                             >
                                 <LayoutGrid size={14} />
@@ -294,11 +293,10 @@ const AcademicYears = () => {
                             </button>
                             <button
                                 onClick={() => setViewMode("table")}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    viewMode === "table"
-                                        ? "bg-white text-blue-600 shadow-xs"
-                                        : "text-slate-500 hover:text-slate-800"
-                                }`}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                                    ? "bg-white text-blue-600 shadow-xs"
+                                    : "text-slate-500 hover:text-slate-800"
+                                    }`}
                                 title="Table View"
                             >
                                 <List size={14} />
@@ -314,11 +312,10 @@ const AcademicYears = () => {
                         {years.map((y) => (
                             <div
                                 key={y.id}
-                                className={`rounded-2xl border p-5 shadow-xs hover:shadow-md transition duration-200 flex flex-col justify-between group relative overflow-hidden ${
-                                    y.status === "active"
-                                        ? "border-emerald-300 ring-1 ring-emerald-200 bg-gradient-to-br from-emerald-50/30 via-white to-white"
-                                        : "border-slate-200/90 bg-white hover:border-blue-300"
-                                }`}
+                                className={`rounded-2xl border p-5 shadow-xs hover:shadow-md transition duration-200 flex flex-col justify-between group relative overflow-hidden ${y.status === "active"
+                                    ? "border-emerald-300 ring-1 ring-emerald-200 bg-gradient-to-br from-emerald-50/30 via-white to-white"
+                                    : "border-slate-200/90 bg-white hover:border-blue-300"
+                                    }`}
                             >
                                 <div className="space-y-3.5">
                                     {/* Header */}

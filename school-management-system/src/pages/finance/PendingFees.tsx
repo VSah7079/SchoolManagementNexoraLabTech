@@ -109,7 +109,7 @@ const PendingFees = () => {
     const handleProcessPayment = async () => {
         if (!selectedRecord) return;
         setPaymentStatus("processing");
-        
+
         setTimeout(async () => {
             try {
                 const res = await api.post("/finance/reconcile-upi-payment", {
@@ -144,7 +144,7 @@ const PendingFees = () => {
 
     // Filter Logic
     const filteredPending = pendingList.filter(p => {
-        const matchesSearch = p.studentName.toLowerCase().includes(search.toLowerCase()) || 
+        const matchesSearch = p.studentName.toLowerCase().includes(search.toLowerCase()) ||
             p.admissionNo.toLowerCase().includes(search.toLowerCase()) ||
             p.className.toLowerCase().includes(search.toLowerCase());
         const matchesStatus = selectedStatus === "all" || p.status === selectedStatus;
@@ -287,11 +287,10 @@ const PendingFees = () => {
                 <div className="flex items-center gap-1 bg-slate-200/80 p-1 rounded-xl border border-slate-200 self-end sm:self-auto shrink-0">
                     <button
                         onClick={() => setViewMode("grid")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            viewMode === "grid"
-                                ? "bg-white text-blue-600 shadow-xs"
-                                : "text-slate-600 hover:text-slate-900"
-                        }`}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                            ? "bg-white text-blue-600 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                            }`}
                         title="Card Grid View"
                     >
                         <LayoutGrid size={14} />
@@ -299,11 +298,10 @@ const PendingFees = () => {
                     </button>
                     <button
                         onClick={() => setViewMode("table")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            viewMode === "table"
-                                ? "bg-white text-blue-600 shadow-xs"
-                                : "text-slate-600 hover:text-slate-900"
-                        }`}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                            ? "bg-white text-blue-600 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                            }`}
                         title="Table Register View"
                     >
                         <List size={14} />
@@ -318,21 +316,19 @@ const PendingFees = () => {
                     {filteredPending.map((p) => (
                         <div
                             key={p.id}
-                            className={`rounded-2xl border bg-white p-5 shadow-xs hover:shadow-md transition duration-200 flex flex-col justify-between group relative overflow-hidden ${
-                                p.status === "PAID"
-                                    ? "border-emerald-200/90 hover:border-emerald-300"
-                                    : "border-rose-200/90 hover:border-rose-300"
-                            }`}
+                            className={`rounded-2xl border bg-white p-5 shadow-xs hover:shadow-md transition duration-200 flex flex-col justify-between group relative overflow-hidden ${p.status === "PAID"
+                                ? "border-emerald-200/90 hover:border-emerald-300"
+                                : "border-rose-200/90 hover:border-rose-300"
+                                }`}
                         >
                             <div>
                                 {/* Header: Student Info & Warning Badge */}
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="flex items-center gap-3">
-                                        <div className={`h-11 w-11 rounded-2xl flex items-center justify-center font-bold text-sm border shrink-0 shadow-xs ${
-                                            p.status === "PAID"
-                                                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                                : "bg-rose-50 border-rose-200 text-rose-700"
-                                        }`}>
+                                        <div className={`h-11 w-11 rounded-2xl flex items-center justify-center font-bold text-sm border shrink-0 shadow-xs ${p.status === "PAID"
+                                            ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                            : "bg-rose-50 border-rose-200 text-rose-700"
+                                            }`}>
                                             {getStudentInitials(p.studentName)}
                                         </div>
                                         <div>
@@ -366,17 +362,15 @@ const PendingFees = () => {
                                 </div>
 
                                 {/* Outstanding Amount Hero Callout */}
-                                <div className={`mt-3.5 p-3 rounded-xl border flex items-center justify-between ${
-                                    p.status === "PAID"
-                                        ? "bg-emerald-50/70 border-emerald-200"
-                                        : "bg-rose-50/70 border-rose-200"
-                                }`}>
+                                <div className={`mt-3.5 p-3 rounded-xl border flex items-center justify-between ${p.status === "PAID"
+                                    ? "bg-emerald-50/70 border-emerald-200"
+                                    : "bg-rose-50/70 border-rose-200"
+                                    }`}>
                                     <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
                                         {p.status === "PAID" ? "Amount Settled" : "Outstanding Balance"}
                                     </span>
-                                    <span className={`text-lg font-black ${
-                                        p.status === "PAID" ? "text-emerald-700" : "text-rose-700"
-                                    }`}>
+                                    <span className={`text-lg font-black ${p.status === "PAID" ? "text-emerald-700" : "text-rose-700"
+                                        }`}>
                                         {p.status === "PAID" ? "₹0 (Cleared)" : `₹${p.outstandingAmount.toLocaleString("en-IN")}`}
                                     </span>
                                 </div>
@@ -393,11 +387,10 @@ const PendingFees = () => {
                                     <div className="flex items-center gap-2">
                                         <button
                                             onClick={() => handleSendReminderClick(p)}
-                                            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer shadow-xs active:scale-95 ${
-                                                notifiedIds[p.id]
-                                                    ? "bg-slate-100 border border-slate-200 text-slate-600 hover:bg-slate-200"
-                                                    : "bg-rose-600 hover:bg-rose-700 text-white"
-                                            }`}
+                                            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer shadow-xs active:scale-95 ${notifiedIds[p.id]
+                                                ? "bg-slate-100 border border-slate-200 text-slate-600 hover:bg-slate-200"
+                                                : "bg-rose-600 hover:bg-rose-700 text-white"
+                                                }`}
                                         >
                                             {notifiedIds[p.id] ? (
                                                 <>
@@ -465,11 +458,10 @@ const PendingFees = () => {
                                         <tr key={p.id} className="hover:bg-slate-50/60 transition">
                                             <td className="px-6 py-4 font-bold text-slate-800">
                                                 <div className="flex items-center gap-2.5">
-                                                    <div className={`h-8 w-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 border ${
-                                                        p.status === "PAID"
-                                                            ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                                            : "bg-rose-50 border-rose-200 text-rose-700"
-                                                    }`}>
+                                                    <div className={`h-8 w-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 border ${p.status === "PAID"
+                                                        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                                        : "bg-rose-50 border-rose-200 text-rose-700"
+                                                        }`}>
                                                         {getStudentInitials(p.studentName)}
                                                     </div>
                                                     <span>{p.studentName}</span>
@@ -497,11 +489,10 @@ const PendingFees = () => {
                                                 ) : (
                                                     <button
                                                         onClick={() => handleSendReminderClick(p)}
-                                                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer active:scale-95 shadow-2xs ${
-                                                            notifiedIds[p.id]
-                                                                ? "bg-slate-100 border border-slate-200 text-slate-500"
-                                                                : "bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700"
-                                                        }`}
+                                                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer active:scale-95 shadow-2xs ${notifiedIds[p.id]
+                                                            ? "bg-slate-100 border border-slate-200 text-slate-500"
+                                                            : "bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700"
+                                                            }`}
                                                     >
                                                         {notifiedIds[p.id] ? (
                                                             <>
@@ -570,11 +561,10 @@ const PendingFees = () => {
                                     type="button"
                                     onClick={handleConfirmDispatch}
                                     disabled={isDispatched}
-                                    className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 font-bold text-white transition shadow-sm cursor-pointer ${
-                                        isDispatched
-                                            ? "bg-emerald-600 cursor-default"
-                                            : "bg-emerald-600 hover:bg-emerald-700"
-                                    }`}
+                                    className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 font-bold text-white transition shadow-sm cursor-pointer ${isDispatched
+                                        ? "bg-emerald-600 cursor-default"
+                                        : "bg-emerald-600 hover:bg-emerald-700"
+                                        }`}
                                 >
                                     {isDispatched ? <Check size={16} /> : <Send size={16} />}
                                     <span>{isDispatched ? "Alert Dispatched to Parent" : "Dispatch WhatsApp Reminder"}</span>
@@ -624,9 +614,8 @@ const PendingFees = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => setPaymentMethod("gpay")}
-                                                className={`p-3 rounded-xl border text-center font-bold text-xs flex flex-col items-center gap-1.5 transition cursor-pointer ${
-                                                    paymentMethod === "gpay" ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                                                }`}
+                                                className={`p-3 rounded-xl border text-center font-bold text-xs flex flex-col items-center gap-1.5 transition cursor-pointer ${paymentMethod === "gpay" ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                                    }`}
                                             >
                                                 <Smartphone size={18} />
                                                 <span>UPI App</span>
@@ -634,9 +623,8 @@ const PendingFees = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => setPaymentMethod("qr")}
-                                                className={`p-3 rounded-xl border text-center font-bold text-xs flex flex-col items-center gap-1.5 transition cursor-pointer ${
-                                                    paymentMethod === "qr" ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                                                }`}
+                                                className={`p-3 rounded-xl border text-center font-bold text-xs flex flex-col items-center gap-1.5 transition cursor-pointer ${paymentMethod === "qr" ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                                    }`}
                                             >
                                                 <QrCode size={18} />
                                                 <span>Dynamic QR</span>
@@ -644,9 +632,8 @@ const PendingFees = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => setPaymentMethod("card")}
-                                                className={`p-3 rounded-xl border text-center font-bold text-xs flex flex-col items-center gap-1.5 transition cursor-pointer ${
-                                                    paymentMethod === "card" ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                                                }`}
+                                                className={`p-3 rounded-xl border text-center font-bold text-xs flex flex-col items-center gap-1.5 transition cursor-pointer ${paymentMethod === "card" ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                                    }`}
                                             >
                                                 <CreditCard size={18} />
                                                 <span>NetBanking</span>

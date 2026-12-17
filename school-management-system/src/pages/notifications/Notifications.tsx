@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
-import { 
-    Bell, 
-    Trash2, 
-    CheckCircle2, 
-    ShieldCheck, 
-    AlertCircle, 
-    Clock, 
-    Check, 
-    Search, 
-    Filter, 
-    FileText, 
-    DollarSign, 
-    UserCheck, 
+import {
+    Bell,
+    Trash2,
+    CheckCircle2,
+    ShieldCheck,
+    AlertCircle,
+    Clock,
+    Check,
+    Search,
+    Filter,
+    FileText,
+    DollarSign,
+    UserCheck,
     Zap,
     ArrowUpRight
 } from "lucide-react";
@@ -106,7 +106,7 @@ const Notifications = () => {
     const handleClearAll = async () => {
         try {
             await api.patch("/notifications/read-all");
-        } catch (e) {}
+        } catch (e) { }
         setNotifications([]);
         toast.success("Notification inbox cleared.");
     };
@@ -119,12 +119,12 @@ const Notifications = () => {
     // Filter Logic
     const filteredNotifications = notifications.filter(n => {
         const matchesCategory = selectedCategory === "ALL" || n.category === selectedCategory;
-        const matchesRead = 
-            filterRead === "ALL" || 
-            (filterRead === "UNREAD" && !n.read) || 
+        const matchesRead =
+            filterRead === "ALL" ||
+            (filterRead === "UNREAD" && !n.read) ||
             (filterRead === "READ" && n.read);
-        const matchesSearch = 
-            n.title.toLowerCase().includes(search.toLowerCase()) || 
+        const matchesSearch =
+            n.title.toLowerCase().includes(search.toLowerCase()) ||
             n.message.toLowerCase().includes(search.toLowerCase());
 
         return matchesCategory && matchesRead && matchesSearch;
@@ -276,11 +276,10 @@ const Notifications = () => {
                             <button
                                 key={cat}
                                 onClick={() => setSelectedCategory(cat)}
-                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    selectedCategory === cat
-                                        ? "bg-slate-900 text-white shadow-xs"
-                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                }`}
+                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${selectedCategory === cat
+                                    ? "bg-slate-900 text-white shadow-xs"
+                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                    }`}
                             >
                                 {cat === "ALL" ? "All Categories" : cat.replace("_", " ")}
                             </button>
@@ -292,11 +291,10 @@ const Notifications = () => {
                             <button
                                 key={status}
                                 onClick={() => setFilterRead(status)}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    filterRead === status 
-                                        ? "bg-white text-slate-900 shadow-2xs" 
-                                        : "text-slate-500 hover:text-slate-900"
-                                }`}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${filterRead === status
+                                    ? "bg-white text-slate-900 shadow-2xs"
+                                    : "text-slate-500 hover:text-slate-900"
+                                    }`}
                             >
                                 {status}
                             </button>
@@ -315,11 +313,10 @@ const Notifications = () => {
                     </div>
                 ) : (
                     filteredNotifications.map((n) => (
-                        <div 
-                            key={n.id} 
-                            className={`rounded-2xl border p-5 shadow-xs transition-all duration-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4 ${
-                                n.read ? "bg-white/80 border-slate-200 opacity-80" : "bg-white border-blue-200 ring-1 ring-blue-100 shadow-sm"
-                            }`}
+                        <div
+                            key={n.id}
+                            className={`rounded-2xl border p-5 shadow-xs transition-all duration-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4 ${n.read ? "bg-white/80 border-slate-200 opacity-80" : "bg-white border-blue-200 ring-1 ring-blue-100 shadow-sm"
+                                }`}
                         >
                             <div className="flex items-start gap-4">
                                 <div className={`p-2.5 rounded-xl border shrink-0 ${getCategoryBg(n.category)}`}>

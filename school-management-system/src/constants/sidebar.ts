@@ -66,6 +66,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         permissionKey: "manageProfile",
         children: [
             { id: "school-profile", title: "School Profile", icon: "Building", path: "/school/profile" },
+            { id: "director-access-hub", title: "ID, Pass & Assignments", icon: "Key", path: "/school/credentials" },
             { id: "academic-years", title: "Academic Years", icon: "Calendar", path: "/school/years" },
             { id: "classes", title: "Classes", icon: "FolderOpen", path: "/school/classes" },
             { id: "sections", title: "Sections", icon: "Layers", path: "/school/sections" },

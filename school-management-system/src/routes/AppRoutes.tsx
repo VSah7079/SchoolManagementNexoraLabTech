@@ -25,6 +25,7 @@ const Classes = lazy(() => import("../pages/school/Classes"));
 const Sections = lazy(() => import("../pages/school/Sections"));
 const Subjects = lazy(() => import("../pages/school/Subjects"));
 const Transport = lazy(() => import("../pages/school/Transport"));
+const DirectorAccessHub = lazy(() => import("../pages/school/DirectorAccessHub"));
 
 const AllStudents = lazy(() => import("../pages/students/AllStudents"));
 const Attendance = lazy(() => import("../pages/students/Attendance"));
@@ -201,6 +202,7 @@ const AppRoutes = () => {
                             <Route path="/school/sections" element={<Sections />} />
                             <Route path="/school/subjects" element={<Subjects />} />
                             <Route path="/school/transport" element={<Transport />} />
+                            <Route path="/school/credentials" element={<DirectorAccessHub />} />
                             <Route path="/settings/system" element={<SystemSettings />} />
                         </Route>
 
