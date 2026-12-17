@@ -1,26 +1,26 @@
 import { useState, useRef, useEffect } from "react";
-import { 
-    Folder, 
-    FileText, 
-    Download, 
-    Upload, 
-    CheckCircle2, 
-    Clock, 
-    AlertCircle, 
-    Search, 
-    Plus, 
-    X, 
-    ShieldCheck, 
-    Eye, 
-    Trash2, 
-    Sparkles, 
-    ArrowUpRight, 
-    FileCheck, 
-    Lock, 
-    Printer, 
-    Building2, 
-    QrCode, 
-    RefreshCw, 
+import {
+    Folder,
+    FileText,
+    Download,
+    Upload,
+    CheckCircle2,
+    Clock,
+    AlertCircle,
+    Search,
+    Plus,
+    X,
+    ShieldCheck,
+    Eye,
+    Trash2,
+    Sparkles,
+    ArrowUpRight,
+    FileCheck,
+    Lock,
+    Printer,
+    Building2,
+    QrCode,
+    RefreshCw,
     Shield,
     Users,
     UserCheck,
@@ -33,10 +33,10 @@ import {
 import api from "../../services/api";
 import useAuth from "../../hooks/useAuth";
 import toast from "react-hot-toast";
-import { 
-    getStoredReportCards, 
-    type StudentRecord, 
-    SCHOOL_CLASSES 
+import {
+    getStoredReportCards,
+    type StudentRecord,
+    SCHOOL_CLASSES
 } from "../../services/reportCardStore";
 
 export interface StudentDocument {
@@ -61,70 +61,70 @@ const CATEGORIES = ["ALL", "IDENTITY", "ACADEMIC", "MEDICAL", "GUARDIANSHIP", "C
 
 // Helper to generate realistic default documents for any student
 const generateDefaultDocsForStudent = (student: StudentRecord): StudentDocument[] => [
-    { 
-        id: `doc_${student.id}_1`, 
+    {
+        id: `doc_${student.id}_1`,
         studentId: student.id,
         docNo: `DOC-2026-${student.admissionNo.slice(-3) || "081"}`,
-        title: "Official Government Aadhaar / Student ID Proof", 
-        category: "IDENTITY", 
+        title: "Official Government Aadhaar / Student ID Proof",
+        category: "IDENTITY",
         fileType: "PDF",
-        fileSize: "1.4 MB", 
-        uploadedDate: "2026-04-12", 
+        fileSize: "1.4 MB",
+        uploadedDate: "2026-04-12",
         issuingAuthority: "UIDAI Government of India",
         verifiedBy: "Registrar Office",
         verifiedOn: "2026-04-14",
-        status: "VERIFIED" 
+        status: "VERIFIED"
     },
-    { 
-        id: `doc_${student.id}_2`, 
+    {
+        id: `doc_${student.id}_2`,
         studentId: student.id,
         docNo: `DOC-2026-${student.admissionNo.slice(-3) || "082"}`,
-        title: "CBSE Previous Class Transfer Certificate & Marksheet", 
-        category: "ACADEMIC", 
+        title: "CBSE Previous Class Transfer Certificate & Marksheet",
+        category: "ACADEMIC",
         fileType: "PDF",
-        fileSize: "3.2 MB", 
-        uploadedDate: "2026-04-02", 
+        fileSize: "3.2 MB",
+        uploadedDate: "2026-04-02",
         issuingAuthority: "Central Board of Secondary Education",
         verifiedBy: "Dean of Admissions",
         verifiedOn: "2026-04-05",
-        status: "VERIFIED" 
+        status: "VERIFIED"
     },
-    { 
-        id: `doc_${student.id}_3`, 
+    {
+        id: `doc_${student.id}_3`,
         studentId: student.id,
         docNo: `DOC-2026-${student.admissionNo.slice(-3) || "083"}`,
-        title: "Student Medical Fitness & Immunization Record", 
-        category: "MEDICAL", 
+        title: "Student Medical Fitness & Immunization Record",
+        category: "MEDICAL",
         fileType: "PDF",
-        fileSize: "2.8 MB", 
-        uploadedDate: "2026-08-10", 
+        fileSize: "2.8 MB",
+        uploadedDate: "2026-08-10",
         issuingAuthority: "Apollo Clinic (Dr. A. K. Verma)",
         status: (student.attendance || 90) > 90 ? "VERIFIED" : "PENDING",
         verifiedBy: (student.attendance || 90) > 90 ? "Chief Medical Officer" : undefined,
         verifiedOn: (student.attendance || 90) > 90 ? "2026-08-12" : undefined
     },
-    { 
-        id: `doc_${student.id}_4`, 
+    {
+        id: `doc_${student.id}_4`,
         studentId: student.id,
         docNo: `DOC-2026-${student.admissionNo.slice(-3) || "084"}`,
-        title: "Guardian Permanent Address & Utility Verification", 
-        category: "GUARDIANSHIP", 
+        title: "Guardian Permanent Address & Utility Verification",
+        category: "GUARDIANSHIP",
         fileType: "JPG",
-        fileSize: "1.9 MB", 
-        uploadedDate: "2026-08-14", 
+        fileSize: "1.9 MB",
+        uploadedDate: "2026-08-14",
         issuingAuthority: "Delhi Jal Board / BSES",
-        status: "PENDING" 
+        status: "PENDING"
     },
-    { 
-        id: `doc_${student.id}_5`, 
+    {
+        id: `doc_${student.id}_5`,
         studentId: student.id,
         docNo: `DOC-2026-${student.admissionNo.slice(-3) || "085"}`,
-        title: "Annual Sports & Extracurricular Participation Consent", 
-        category: "COMPLIANCE", 
+        title: "Annual Sports & Extracurricular Participation Consent",
+        category: "COMPLIANCE",
         fileType: "PDF",
-        fileSize: "--", 
-        uploadedDate: "--", 
-        status: "NOT_UPLOADED" 
+        fileSize: "--",
+        uploadedDate: "--",
+        status: "NOT_UPLOADED"
     }
 ];
 
@@ -158,7 +158,7 @@ const Documents = () => {
 
     const [search, setSearch] = useState("");
     const [selectedCategory, setSelectedCategory] = useState<typeof CATEGORIES[number]>("ALL");
-    
+
     // Modal states
     const [showUploadModal, setShowUploadModal] = useState(false);
     const [showDigiLockerModal, setShowDigiLockerModal] = useState(false);
@@ -225,9 +225,9 @@ const Documents = () => {
     // Filter students by class and search
     const filteredClassStudents = allStudents.filter(st => {
         const matchesClass = selectedClass === "ALL" || st.className.toLowerCase() === selectedClass.toLowerCase();
-        const matchesSearch = !studentSearch || 
-            st.name.toLowerCase().includes(studentSearch.toLowerCase()) || 
-            st.admissionNo.toLowerCase().includes(studentSearch.toLowerCase()) || 
+        const matchesSearch = !studentSearch ||
+            st.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
+            st.admissionNo.toLowerCase().includes(studentSearch.toLowerCase()) ||
             st.rollNo.includes(studentSearch);
         return matchesClass && matchesSearch;
     });
@@ -298,9 +298,9 @@ const Documents = () => {
         const staffName = user?.name ? `${user.name} (${role.toLowerCase()})` : "Registrar Office";
         const today = new Date().toISOString().split("T")[0];
 
-        const updated = activeStudentDocs.map(d => d.id === id ? { 
-            ...d, 
-            status: "VERIFIED" as const, 
+        const updated = activeStudentDocs.map(d => d.id === id ? {
+            ...d,
+            status: "VERIFIED" as const,
             verifiedBy: staffName,
             verifiedOn: today,
             rejectionReason: undefined
@@ -317,10 +317,10 @@ const Documents = () => {
             return;
         }
 
-        const updated = activeStudentDocs.map(d => d.id === docForAction.id ? { 
-            ...d, 
-            status: "REJECTED" as const, 
-            rejectionReason: rejectReason.trim() 
+        const updated = activeStudentDocs.map(d => d.id === docForAction.id ? {
+            ...d,
+            status: "REJECTED" as const,
+            rejectionReason: rejectReason.trim()
         } : d);
 
         saveStudentDocs(currentStudent.id, updated);
@@ -471,7 +471,7 @@ const Documents = () => {
     // Filter Logic for documents of active student
     const filteredDocs = activeStudentDocs.filter(doc => {
         const matchesCategory = selectedCategory === "ALL" || doc.category === selectedCategory;
-        const matchesSearch = 
+        const matchesSearch =
             doc.title.toLowerCase().includes(search.toLowerCase()) ||
             doc.docNo.toLowerCase().includes(search.toLowerCase()) ||
             (doc.issuingAuthority && doc.issuingAuthority.toLowerCase().includes(search.toLowerCase()));
@@ -643,22 +643,20 @@ const Documents = () => {
                             <div className="bg-white border border-slate-200 p-1 rounded-xl flex items-center shadow-2xs">
                                 <button
                                     onClick={() => setVaultViewMode("student_vault")}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                                        vaultViewMode === "student_vault"
-                                            ? "bg-blue-600 text-white shadow-2xs"
-                                            : "text-slate-600 hover:text-slate-900"
-                                    }`}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${vaultViewMode === "student_vault"
+                                        ? "bg-blue-600 text-white shadow-2xs"
+                                        : "text-slate-600 hover:text-slate-900"
+                                        }`}
                                 >
                                     <UserCheck size={13} />
                                     <span>Student Vault</span>
                                 </button>
                                 <button
                                     onClick={() => setVaultViewMode("class_matrix")}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                                        vaultViewMode === "class_matrix"
-                                            ? "bg-blue-600 text-white shadow-2xs"
-                                            : "text-slate-600 hover:text-slate-900"
-                                    }`}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${vaultViewMode === "class_matrix"
+                                        ? "bg-blue-600 text-white shadow-2xs"
+                                        : "text-slate-600 hover:text-slate-900"
+                                        }`}
                                 >
                                     <Table size={13} />
                                     <span>Class Compliance Matrix</span>
@@ -696,19 +694,17 @@ const Documents = () => {
                                                 setSelectedStudentId(st.id);
                                                 setVaultViewMode("student_vault");
                                             }}
-                                            className={`p-3 rounded-xl border text-left transition shrink-0 w-52 sm:w-56 cursor-pointer flex flex-col justify-between ${
-                                                isCurrent
-                                                    ? "bg-white border-blue-600 ring-2 ring-blue-500/20 shadow-md"
-                                                    : "bg-white/80 border-slate-200 hover:bg-white hover:border-blue-300 shadow-2xs"
-                                            }`}
+                                            className={`p-3 rounded-xl border text-left transition shrink-0 w-52 sm:w-56 cursor-pointer flex flex-col justify-between ${isCurrent
+                                                ? "bg-white border-blue-600 ring-2 ring-blue-500/20 shadow-md"
+                                                : "bg-white/80 border-slate-200 hover:bg-white hover:border-blue-300 shadow-2xs"
+                                                }`}
                                         >
                                             <div className="flex items-start justify-between gap-2">
                                                 <div className="flex items-center gap-2">
-                                                    <div className={`h-8 w-8 rounded-full font-bold text-xs flex items-center justify-center border shrink-0 ${
-                                                        isCurrent 
-                                                            ? "bg-blue-600 text-white border-blue-700" 
-                                                            : "bg-blue-50 text-blue-700 border-blue-200"
-                                                    }`}>
+                                                    <div className={`h-8 w-8 rounded-full font-bold text-xs flex items-center justify-center border shrink-0 ${isCurrent
+                                                        ? "bg-blue-600 text-white border-blue-700"
+                                                        : "bg-blue-50 text-blue-700 border-blue-200"
+                                                        }`}>
                                                         {getInitials(st.name)}
                                                     </div>
                                                     <div className="min-w-0">
@@ -725,10 +721,9 @@ const Documents = () => {
 
                                             <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px]">
                                                 <span className="font-mono text-slate-500">{st.admissionNo}</span>
-                                                <span className={`font-bold px-1.5 py-0.5 rounded ${
-                                                    verified === total ? "bg-emerald-50 text-emerald-700" :
+                                                <span className={`font-bold px-1.5 py-0.5 rounded ${verified === total ? "bg-emerald-50 text-emerald-700" :
                                                     hasPending ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600"
-                                                }`}>
+                                                    }`}>
                                                     {verified}/{total} Verified
                                                 </span>
                                             </div>
@@ -849,11 +844,10 @@ const Documents = () => {
                                 <button
                                     key={cat}
                                     onClick={() => setSelectedCategory(cat)}
-                                    className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        selectedCategory === cat
-                                            ? "bg-slate-900 text-white shadow-xs"
-                                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                    }`}
+                                    className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${selectedCategory === cat
+                                        ? "bg-slate-900 text-white shadow-xs"
+                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                        }`}
                                 >
                                     {cat === "ALL" ? "All Categories" : cat}
                                 </button>
@@ -864,7 +858,7 @@ const Documents = () => {
                     {/* 3. DOCUMENTS GRID CARDS */}
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                         {filteredDocs.map((doc) => (
-                            <div 
+                            <div
                                 key={doc.id}
                                 className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-4"
                             >

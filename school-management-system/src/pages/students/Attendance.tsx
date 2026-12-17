@@ -1,19 +1,19 @@
 import { useState, useEffect } from "react";
-import { 
-    CheckSquare, 
-    Search, 
-    AlertTriangle, 
-    Send, 
-    HelpCircle, 
-    Save, 
-    CheckCircle2, 
-    UserCheck, 
-    Clock, 
-    Sparkles, 
-    Smartphone, 
-    Volume2, 
-    Wifi, 
-    Calendar, 
+import {
+    CheckSquare,
+    Search,
+    AlertTriangle,
+    Send,
+    HelpCircle,
+    Save,
+    CheckCircle2,
+    UserCheck,
+    Clock,
+    Sparkles,
+    Smartphone,
+    Volume2,
+    Wifi,
+    Calendar,
     UserX,
     ShieldCheck,
     TrendingUp,
@@ -74,7 +74,7 @@ interface DailyStudent {
 
 const Attendance = () => {
     const [activeTab, setActiveTab] = useState<"daily" | "summary" | "rfid">("daily");
-    
+
     // Daily Attendance State
     const [selectedClass, setSelectedClass] = useState("c10");
     const [selectedSection, setSelectedSection] = useState("A");
@@ -156,7 +156,7 @@ const Attendance = () => {
                 const gain = context.createGain();
                 osc.connect(gain);
                 gain.connect(context.destination);
-                osc.frequency.setValueAtTime(1400, context.currentTime); 
+                osc.frequency.setValueAtTime(1400, context.currentTime);
                 gain.gain.setValueAtTime(0.1, context.currentTime);
                 osc.start();
                 osc.stop(context.currentTime + 0.12);
@@ -172,7 +172,7 @@ const Attendance = () => {
                     gateMode: rfidGateMode,
                     timestamp: new Date().toISOString()
                 });
-                
+
                 if (res.data && res.data.data) {
                     setScannedName(res.data.data.studentName);
                     setRfidAlertText(res.data.data.messageText);
@@ -205,13 +205,13 @@ const Attendance = () => {
                 admissionNo: s.admissionNo
             }))
             : attendanceRecords.length > 0
-            ? attendanceRecords.slice(0, 6).map((s, idx) => ({
-                id: s.id,
-                rollNo: idx + 1,
-                name: s.name,
-                admissionNo: s.admissionNo
-            }))
-            : [];
+                ? attendanceRecords.slice(0, 6).map((s, idx) => ({
+                    id: s.id,
+                    rollNo: idx + 1,
+                    name: s.name,
+                    admissionNo: s.admissionNo
+                }))
+                : [];
 
     const dailyStatuses: Record<string, "PRESENT" | "ABSENT" | "LATE" | "LEAVE"> = {};
     dailyStudents.forEach(s => {
@@ -303,31 +303,28 @@ const Attendance = () => {
             <div className="flex border-b border-slate-200 gap-6">
                 <button
                     onClick={() => setActiveTab("daily")}
-                    className={`pb-3 text-xs sm:text-sm font-bold transition cursor-pointer ${
-                        activeTab === "daily"
-                            ? "border-b-2 border-blue-600 text-blue-600"
-                            : "text-slate-500 hover:text-slate-800"
-                    }`}
+                    className={`pb-3 text-xs sm:text-sm font-bold transition cursor-pointer ${activeTab === "daily"
+                        ? "border-b-2 border-blue-600 text-blue-600"
+                        : "text-slate-500 hover:text-slate-800"
+                        }`}
                 >
                     📋 Daily Attendance Sheet
                 </button>
                 <button
                     onClick={() => setActiveTab("rfid")}
-                    className={`pb-3 text-xs sm:text-sm font-bold transition cursor-pointer ${
-                        activeTab === "rfid"
-                            ? "border-b-2 border-blue-600 text-blue-600"
-                            : "text-slate-500 hover:text-slate-800"
-                    }`}
+                    className={`pb-3 text-xs sm:text-sm font-bold transition cursor-pointer ${activeTab === "rfid"
+                        ? "border-b-2 border-blue-600 text-blue-600"
+                        : "text-slate-500 hover:text-slate-800"
+                        }`}
                 >
                     🎛️ RFID Gate Simulator
                 </button>
                 <button
                     onClick={() => setActiveTab("summary")}
-                    className={`pb-3 text-xs sm:text-sm font-bold transition cursor-pointer ${
-                        activeTab === "summary"
-                            ? "border-b-2 border-blue-600 text-blue-600"
-                            : "text-slate-500 hover:text-slate-800"
-                    }`}
+                    className={`pb-3 text-xs sm:text-sm font-bold transition cursor-pointer ${activeTab === "summary"
+                        ? "border-b-2 border-blue-600 text-blue-600"
+                        : "text-slate-500 hover:text-slate-800"
+                        }`}
                 >
                     📊 Historical Summary & Alerts
                 </button>
@@ -437,11 +434,10 @@ const Attendance = () => {
                             <div className="flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl border border-slate-200">
                                 <button
                                     onClick={() => setViewMode("grid")}
-                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "grid"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Card Grid View"
                                 >
                                     <LayoutGrid size={13} />
@@ -449,11 +445,10 @@ const Attendance = () => {
                                 </button>
                                 <button
                                     onClick={() => setViewMode("table")}
-                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "table"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Table Register View"
                                 >
                                     <List size={13} />
@@ -488,15 +483,14 @@ const Attendance = () => {
                                                     </div>
 
                                                     {/* Status badge indicator */}
-                                                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border shrink-0 ${
-                                                        currentStatus === "PRESENT"
-                                                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                                            : currentStatus === "LATE"
-                                                                ? "bg-amber-50 text-amber-700 border-amber-200"
-                                                                : currentStatus === "LEAVE"
-                                                                    ? "bg-blue-50 text-blue-700 border-blue-200"
-                                                                    : "bg-red-50 text-red-700 border-red-200"
-                                                    }`}>
+                                                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border shrink-0 ${currentStatus === "PRESENT"
+                                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                        : currentStatus === "LATE"
+                                                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                                                            : currentStatus === "LEAVE"
+                                                                ? "bg-blue-50 text-blue-700 border-blue-200"
+                                                                : "bg-red-50 text-red-700 border-red-200"
+                                                        }`}>
                                                         {currentStatus}
                                                     </span>
                                                 </div>
@@ -505,41 +499,37 @@ const Attendance = () => {
                                                 <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100">
                                                     <button
                                                         onClick={() => handleStatusChange(student.id, "PRESENT")}
-                                                        className={`py-1.5 rounded-lg border text-[11px] font-bold transition text-center cursor-pointer ${
-                                                            currentStatus === "PRESENT"
-                                                                ? "bg-emerald-600 border-emerald-600 text-white shadow-xs font-black"
-                                                                : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200"
-                                                        }`}
+                                                        className={`py-1.5 rounded-lg border text-[11px] font-bold transition text-center cursor-pointer ${currentStatus === "PRESENT"
+                                                            ? "bg-emerald-600 border-emerald-600 text-white shadow-xs font-black"
+                                                            : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200"
+                                                            }`}
                                                     >
                                                         Present
                                                     </button>
                                                     <button
                                                         onClick={() => handleStatusChange(student.id, "LATE")}
-                                                        className={`py-1.5 rounded-lg border text-[11px] font-bold transition text-center cursor-pointer ${
-                                                            currentStatus === "LATE"
-                                                                ? "bg-amber-500 border-amber-500 text-white shadow-xs font-black"
-                                                                : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200"
-                                                        }`}
+                                                        className={`py-1.5 rounded-lg border text-[11px] font-bold transition text-center cursor-pointer ${currentStatus === "LATE"
+                                                            ? "bg-amber-500 border-amber-500 text-white shadow-xs font-black"
+                                                            : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200"
+                                                            }`}
                                                     >
                                                         Late
                                                     </button>
                                                     <button
                                                         onClick={() => handleStatusChange(student.id, "LEAVE")}
-                                                        className={`py-1.5 rounded-lg border text-[11px] font-bold transition text-center cursor-pointer ${
-                                                            currentStatus === "LEAVE"
-                                                                ? "bg-blue-600 border-blue-600 text-white shadow-xs font-black"
-                                                                : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200"
-                                                        }`}
+                                                        className={`py-1.5 rounded-lg border text-[11px] font-bold transition text-center cursor-pointer ${currentStatus === "LEAVE"
+                                                            ? "bg-blue-600 border-blue-600 text-white shadow-xs font-black"
+                                                            : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200"
+                                                            }`}
                                                     >
                                                         Leave
                                                     </button>
                                                     <button
                                                         onClick={() => handleStatusChange(student.id, "ABSENT")}
-                                                        className={`py-1.5 rounded-lg border text-[11px] font-bold transition text-center cursor-pointer ${
-                                                            currentStatus === "ABSENT"
-                                                                ? "bg-red-600 border-red-600 text-white shadow-xs font-black"
-                                                                : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200"
-                                                        }`}
+                                                        className={`py-1.5 rounded-lg border text-[11px] font-bold transition text-center cursor-pointer ${currentStatus === "ABSENT"
+                                                            ? "bg-red-600 border-red-600 text-white shadow-xs font-black"
+                                                            : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200"
+                                                            }`}
                                                     >
                                                         Absent
                                                     </button>
@@ -551,82 +541,78 @@ const Attendance = () => {
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse">
-                                <thead>
-                                    <tr className="bg-slate-50/80 border-b border-slate-200 text-xxs font-bold text-slate-500 uppercase tracking-wider">
-                                        <th className="px-5 py-3.5 w-16 text-center">Roll</th>
-                                        <th className="px-5 py-3.5">Student Name</th>
-                                        <th className="px-5 py-3.5">Admission ID</th>
-                                        <th className="px-5 py-3.5 text-center">Attendance Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100 text-xs text-slate-700 font-medium">
-                                    {dailyStudents.map(student => (
-                                        <tr key={student.id} className="hover:bg-slate-50/60 transition">
-                                            <td className="px-5 py-3.5 text-center font-bold text-slate-400">{student.rollNo}</td>
-                                            <td className="px-5 py-3.5 font-bold text-slate-900 flex items-center gap-2.5">
-                                                <div className="h-8 w-8 bg-blue-50 text-blue-700 rounded-xl flex items-center justify-center font-bold text-xs border border-blue-100 shrink-0">
-                                                    {student.name.charAt(0)}
-                                                </div>
-                                                <span>{student.name}</span>
-                                            </td>
-                                            <td className="px-5 py-3.5 text-slate-500 font-mono text-xxs">{student.admissionNo}</td>
-                                            <td className="px-5 py-3.5">
-                                                <div className="flex flex-wrap items-center justify-center gap-1.5">
-                                                    <button
-                                                        onClick={() => handleStatusChange(student.id, "PRESENT")}
-                                                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xxs font-bold transition cursor-pointer ${
-                                                            dailyStatuses[student.id] === "PRESENT"
+                                <table className="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr className="bg-slate-50/80 border-b border-slate-200 text-xxs font-bold text-slate-500 uppercase tracking-wider">
+                                            <th className="px-5 py-3.5 w-16 text-center">Roll</th>
+                                            <th className="px-5 py-3.5">Student Name</th>
+                                            <th className="px-5 py-3.5">Admission ID</th>
+                                            <th className="px-5 py-3.5 text-center">Attendance Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 text-xs text-slate-700 font-medium">
+                                        {dailyStudents.map(student => (
+                                            <tr key={student.id} className="hover:bg-slate-50/60 transition">
+                                                <td className="px-5 py-3.5 text-center font-bold text-slate-400">{student.rollNo}</td>
+                                                <td className="px-5 py-3.5 font-bold text-slate-900 flex items-center gap-2.5">
+                                                    <div className="h-8 w-8 bg-blue-50 text-blue-700 rounded-xl flex items-center justify-center font-bold text-xs border border-blue-100 shrink-0">
+                                                        {student.name.charAt(0)}
+                                                    </div>
+                                                    <span>{student.name}</span>
+                                                </td>
+                                                <td className="px-5 py-3.5 text-slate-500 font-mono text-xxs">{student.admissionNo}</td>
+                                                <td className="px-5 py-3.5">
+                                                    <div className="flex flex-wrap items-center justify-center gap-1.5">
+                                                        <button
+                                                            onClick={() => handleStatusChange(student.id, "PRESENT")}
+                                                            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xxs font-bold transition cursor-pointer ${dailyStatuses[student.id] === "PRESENT"
                                                                 ? "bg-emerald-50 border-emerald-200 text-emerald-700 shadow-2xs"
                                                                 : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
-                                                        }`}
-                                                    >
-                                                        <UserCheck size={11} />
-                                                        <span>Present</span>
-                                                    </button>
+                                                                }`}
+                                                        >
+                                                            <UserCheck size={11} />
+                                                            <span>Present</span>
+                                                        </button>
 
-                                                    <button
-                                                        onClick={() => handleStatusChange(student.id, "ABSENT")}
-                                                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xxs font-bold transition cursor-pointer ${
-                                                            dailyStatuses[student.id] === "ABSENT"
+                                                        <button
+                                                            onClick={() => handleStatusChange(student.id, "ABSENT")}
+                                                            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xxs font-bold transition cursor-pointer ${dailyStatuses[student.id] === "ABSENT"
                                                                 ? "bg-red-50 border-red-200 text-red-700 shadow-2xs"
                                                                 : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
-                                                        }`}
-                                                    >
-                                                        <UserX size={11} />
-                                                        <span>Absent</span>
-                                                    </button>
+                                                                }`}
+                                                        >
+                                                            <UserX size={11} />
+                                                            <span>Absent</span>
+                                                        </button>
 
-                                                    <button
-                                                        onClick={() => handleStatusChange(student.id, "LATE")}
-                                                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xxs font-bold transition cursor-pointer ${
-                                                            dailyStatuses[student.id] === "LATE"
+                                                        <button
+                                                            onClick={() => handleStatusChange(student.id, "LATE")}
+                                                            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xxs font-bold transition cursor-pointer ${dailyStatuses[student.id] === "LATE"
                                                                 ? "bg-amber-50 border-amber-200 text-amber-700 shadow-2xs"
                                                                 : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
-                                                        }`}
-                                                    >
-                                                        <Clock size={11} />
-                                                        <span>Late</span>
-                                                    </button>
+                                                                }`}
+                                                        >
+                                                            <Clock size={11} />
+                                                            <span>Late</span>
+                                                        </button>
 
-                                                    <button
-                                                        onClick={() => handleStatusChange(student.id, "LEAVE")}
-                                                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xxs font-bold transition cursor-pointer ${
-                                                            dailyStatuses[student.id] === "LEAVE"
+                                                        <button
+                                                            onClick={() => handleStatusChange(student.id, "LEAVE")}
+                                                            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xxs font-bold transition cursor-pointer ${dailyStatuses[student.id] === "LEAVE"
                                                                 ? "bg-blue-50 border-blue-200 text-blue-700 shadow-2xs"
                                                                 : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
-                                                        }`}
-                                                    >
-                                                        <Save size={11} />
-                                                        <span>On Leave</span>
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                                                }`}
+                                                        >
+                                                            <Save size={11} />
+                                                            <span>On Leave</span>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         )}
 
                         {/* Save Action footer */}
@@ -683,21 +669,19 @@ const Attendance = () => {
                             <div className="grid grid-cols-2 gap-2">
                                 <button
                                     onClick={() => setRfidGateMode("ENTRY")}
-                                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                                        rfidGateMode === "ENTRY" 
-                                            ? "bg-emerald-600 text-white shadow-2xs" 
-                                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                    }`}
+                                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${rfidGateMode === "ENTRY"
+                                        ? "bg-emerald-600 text-white shadow-2xs"
+                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                        }`}
                                 >
                                     🟢 Morning Gate Entry
                                 </button>
                                 <button
                                     onClick={() => setRfidGateMode("EXIT")}
-                                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                                        rfidGateMode === "EXIT" 
-                                            ? "bg-blue-600 text-white shadow-2xs" 
-                                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                    }`}
+                                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${rfidGateMode === "EXIT"
+                                        ? "bg-blue-600 text-white shadow-2xs"
+                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                        }`}
                                 >
                                     🔴 Afternoon Gate Exit
                                 </button>
@@ -881,11 +865,10 @@ const Attendance = () => {
                             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0 self-end sm:self-auto">
                                 <button
                                     onClick={() => setViewMode("grid")}
-                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "grid"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Card Grid View"
                                 >
                                     <LayoutGrid size={13} />
@@ -893,11 +876,10 @@ const Attendance = () => {
                                 </button>
                                 <button
                                     onClick={() => setViewMode("table")}
-                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "table"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Table Register View"
                                 >
                                     <List size={13} />
@@ -938,11 +920,10 @@ const Attendance = () => {
                                                             </div>
                                                         </div>
 
-                                                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${
-                                                            r.attendanceRate < 75
-                                                                ? "bg-red-50 text-red-700 border-red-200"
-                                                                : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                                        }`}>
+                                                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${r.attendanceRate < 75
+                                                            ? "bg-red-50 text-red-700 border-red-200"
+                                                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                            }`}>
                                                             {r.attendanceRate < 75 ? "Warning" : "Compliant"}
                                                         </span>
                                                     </div>
@@ -955,9 +936,8 @@ const Attendance = () => {
                                                         </div>
                                                         <div className="h-2 w-full bg-slate-200/80 rounded-full overflow-hidden">
                                                             <div
-                                                                className={`h-2 rounded-full transition-all duration-500 ${
-                                                                    r.attendanceRate < 75 ? "bg-red-500" : "bg-emerald-500"
-                                                                }`}
+                                                                className={`h-2 rounded-full transition-all duration-500 ${r.attendanceRate < 75 ? "bg-red-500" : "bg-emerald-500"
+                                                                    }`}
                                                                 style={{ width: `${Math.min(r.attendanceRate, 100)}%` }}
                                                             />
                                                         </div>
@@ -980,11 +960,10 @@ const Attendance = () => {
                                                         <button
                                                             onClick={() => handleSendNotification(r.id)}
                                                             disabled={notifiedIds[r.id]}
-                                                            className={`rounded-xl inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold cursor-pointer transition shadow-2xs ${
-                                                                notifiedIds[r.id]
-                                                                    ? "bg-slate-100 border border-slate-200 text-slate-400 cursor-default"
-                                                                    : "bg-red-50 border border-red-200 hover:bg-red-100 text-red-700 active:scale-95"
-                                                            }`}
+                                                            className={`rounded-xl inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold cursor-pointer transition shadow-2xs ${notifiedIds[r.id]
+                                                                ? "bg-slate-100 border border-slate-200 text-slate-400 cursor-default"
+                                                                : "bg-red-50 border border-red-200 hover:bg-red-100 text-red-700 active:scale-95"
+                                                                }`}
                                                         >
                                                             <Send size={12} />
                                                             <span>{notifiedIds[r.id] ? "Notice Dispatched" : "Send WhatsApp Notice"}</span>
@@ -1029,8 +1008,8 @@ const Attendance = () => {
                                                 <td className="px-5 py-3.5">
                                                     <div className="flex items-center gap-2">
                                                         <div className="h-1.5 w-14 bg-slate-100 rounded-full overflow-hidden">
-                                                            <div 
-                                                                className={`h-1.5 rounded-full ${r.attendanceRate < 75 ? "bg-red-500" : "bg-emerald-500"}`} 
+                                                            <div
+                                                                className={`h-1.5 rounded-full ${r.attendanceRate < 75 ? "bg-red-500" : "bg-emerald-500"}`}
                                                                 style={{ width: `${r.attendanceRate}%` }}
                                                             />
                                                         </div>
@@ -1045,11 +1024,10 @@ const Attendance = () => {
                                                         <button
                                                             onClick={() => handleSendNotification(r.id)}
                                                             disabled={notifiedIds[r.id]}
-                                                            className={`rounded-xl inline-flex items-center gap-1.5 px-3 py-1.5 text-xxs font-bold cursor-pointer transition ${
-                                                                notifiedIds[r.id]
-                                                                    ? "bg-slate-100 border border-slate-200 text-slate-400"
-                                                                    : "bg-red-50 border border-red-200 hover:bg-red-100 text-red-700"
-                                                            }`}
+                                                            className={`rounded-xl inline-flex items-center gap-1.5 px-3 py-1.5 text-xxs font-bold cursor-pointer transition ${notifiedIds[r.id]
+                                                                ? "bg-slate-100 border border-slate-200 text-slate-400"
+                                                                : "bg-red-50 border border-red-200 hover:bg-red-100 text-red-700"
+                                                                }`}
                                                         >
                                                             <Send size={11} />
                                                             <span>{notifiedIds[r.id] ? "Notice Sent" : "Send Warning"}</span>

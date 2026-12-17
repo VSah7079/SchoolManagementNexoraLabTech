@@ -290,7 +290,7 @@ export default function SuperAdminDashboard() {
         message: "",
         confirmText: "Confirm",
         danger: true,
-        onConfirm: () => {}
+        onConfirm: () => { }
     });
 
     // Clipboard copy tracker
@@ -1279,11 +1279,10 @@ export default function SuperAdminDashboard() {
                             <button
                                 key={tab.id}
                                 onClick={() => setTab(tab.id)}
-                                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
-                                    isActive
-                                        ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/25"
-                                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
-                                }`}
+                                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${isActive
+                                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/25"
+                                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
+                                    }`}
                             >
                                 <Icon className={`h-4 w-4 ${isActive ? "text-white" : "text-slate-400"}`} />
                                 <span>{tab.label}</span>
@@ -1293,11 +1292,10 @@ export default function SuperAdminDashboard() {
                                     </span>
                                 ) : tab.count !== null ? (
                                     <span
-                                        className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-black ${
-                                            isActive
-                                                ? "bg-white/20 text-white"
-                                                : "bg-slate-100 text-slate-500"
-                                        }`}
+                                        className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-black ${isActive
+                                            ? "bg-white/20 text-white"
+                                            : "bg-slate-100 text-slate-500"
+                                            }`}
                                     >
                                         {tab.count}
                                     </span>
@@ -1594,25 +1592,23 @@ export default function SuperAdminDashboard() {
 
                                             <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
                                                 <span
-                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                                        school.subscriptionPlan === "PREMIUM"
-                                                            ? "bg-purple-50 text-purple-700 border border-purple-200"
-                                                            : school.subscriptionPlan === "STANDARD"
+                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${school.subscriptionPlan === "PREMIUM"
+                                                        ? "bg-purple-50 text-purple-700 border border-purple-200"
+                                                        : school.subscriptionPlan === "STANDARD"
                                                             ? "bg-blue-50 text-blue-700 border border-blue-200"
                                                             : "bg-slate-100 text-slate-700 border border-slate-200"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {school.subscriptionPlan || "FREE"}
                                                 </span>
 
                                                 <span
-                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                                        isExpired
-                                                            ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                                            : school.status === "ACTIVE"
+                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${isExpired
+                                                        ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                                        : school.status === "ACTIVE"
                                                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                                             : "bg-slate-100 text-slate-600"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {isExpired ? "EXPIRED" : school.status}
                                                 </span>
@@ -1797,18 +1793,16 @@ export default function SuperAdminDashboard() {
                             <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 justify-self-end sm:justify-self-auto">
                                 <button
                                     onClick={() => setSchoolViewMode("table")}
-                                    className={`p-1.5 rounded-lg transition cursor-pointer ${
-                                        schoolViewMode === "table" ? "bg-white text-blue-600 shadow-xs" : "text-slate-400 hover:text-slate-700"
-                                    }`}
+                                    className={`p-1.5 rounded-lg transition cursor-pointer ${schoolViewMode === "table" ? "bg-white text-blue-600 shadow-xs" : "text-slate-400 hover:text-slate-700"
+                                        }`}
                                     title="Table View"
                                 >
                                     <List className="h-4 w-4" />
                                 </button>
                                 <button
                                     onClick={() => setSchoolViewMode("grid")}
-                                    className={`p-1.5 rounded-lg transition cursor-pointer ${
-                                        schoolViewMode === "grid" ? "bg-white text-blue-600 shadow-xs" : "text-slate-400 hover:text-slate-700"
-                                    }`}
+                                    className={`p-1.5 rounded-lg transition cursor-pointer ${schoolViewMode === "grid" ? "bg-white text-blue-600 shadow-xs" : "text-slate-400 hover:text-slate-700"
+                                        }`}
                                     title="Card Grid View"
                                 >
                                     <LayoutGrid className="h-4 w-4" />
@@ -1922,22 +1916,20 @@ export default function SuperAdminDashboard() {
                                                     <td className="px-4 py-3.5 align-middle whitespace-nowrap">
                                                         <div className="flex items-center gap-1.5">
                                                             <span
-                                                                className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${
-                                                                    planLabel === "PREMIUM"
-                                                                        ? "bg-purple-50 text-purple-700 border border-purple-200"
-                                                                        : planLabel === "STANDARD"
+                                                                className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${planLabel === "PREMIUM"
+                                                                    ? "bg-purple-50 text-purple-700 border border-purple-200"
+                                                                    : planLabel === "STANDARD"
                                                                         ? "bg-blue-50 text-blue-700 border border-blue-200"
                                                                         : "bg-slate-100 text-slate-700 border border-slate-200"
-                                                                }`}
+                                                                    }`}
                                                             >
                                                                 {planLabel}
                                                             </span>
                                                             <span
-                                                                className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${
-                                                                    isExpired
-                                                                        ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                                                        : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                                }`}
+                                                                className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${isExpired
+                                                                    ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                                                    : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                                    }`}
                                                             >
                                                                 {subStatusLabel}
                                                             </span>
@@ -1962,11 +1954,10 @@ export default function SuperAdminDashboard() {
                                                         ) : (
                                                             <button
                                                                 onClick={() => handleToggleStatus(school._id, school.status)}
-                                                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                                                                    school.status === "ACTIVE"
-                                                                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                                                                        : "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
-                                                                }`}
+                                                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${school.status === "ACTIVE"
+                                                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                                                                    : "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
+                                                                    }`}
                                                             >
                                                                 {school.status === "ACTIVE" ? (
                                                                     <>
@@ -2090,11 +2081,10 @@ export default function SuperAdminDashboard() {
                                                 ) : (
                                                     <button
                                                         onClick={() => handleToggleStatus(school._id, school.status)}
-                                                        className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider transition shrink-0 cursor-pointer ${
-                                                            school.status === "ACTIVE"
-                                                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                                : "bg-rose-50 text-rose-700 border border-rose-200"
-                                                        }`}
+                                                        className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider transition shrink-0 cursor-pointer ${school.status === "ACTIVE"
+                                                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                            : "bg-rose-50 text-rose-700 border border-rose-200"
+                                                            }`}
                                                     >
                                                         {school.status}
                                                     </button>
@@ -2104,22 +2094,20 @@ export default function SuperAdminDashboard() {
                                             {/* Meta pills */}
                                             <div className="flex items-center gap-2 mt-3 flex-wrap">
                                                 <span
-                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                                        (school.subscriptionPlan || "FREE") === "PREMIUM"
-                                                            ? "bg-purple-50 text-purple-700 border border-purple-200"
-                                                            : (school.subscriptionPlan || "FREE") === "STANDARD"
+                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${(school.subscriptionPlan || "FREE") === "PREMIUM"
+                                                        ? "bg-purple-50 text-purple-700 border border-purple-200"
+                                                        : (school.subscriptionPlan || "FREE") === "STANDARD"
                                                             ? "bg-blue-50 text-blue-700 border border-blue-200"
                                                             : "bg-slate-100 text-slate-700 border border-slate-200"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {school.subscriptionPlan || "FREE"}
                                                 </span>
                                                 <span
-                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                                        isExpired
-                                                            ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                                            : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                    }`}
+                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${isExpired
+                                                        ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                                        : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                        }`}
                                                 >
                                                     {isExpired ? "EXPIRED" : (school.subscriptionStatus || "TRIAL")}
                                                 </span>
@@ -2249,11 +2237,10 @@ export default function SuperAdminDashboard() {
                         {plans.map((plan) => (
                             <div
                                 key={plan._id}
-                                className={`rounded-3xl border bg-white p-5 sm:p-6 md:p-7 shadow-xs flex flex-col justify-between transition hover:shadow-lg relative min-w-0 ${
-                                    plan.isPopular
-                                        ? "border-blue-500 ring-2 ring-blue-500/20 shadow-blue-500/5"
-                                        : "border-slate-200/80"
-                                }`}
+                                className={`rounded-3xl border bg-white p-5 sm:p-6 md:p-7 shadow-xs flex flex-col justify-between transition hover:shadow-lg relative min-w-0 ${plan.isPopular
+                                    ? "border-blue-500 ring-2 ring-blue-500/20 shadow-blue-500/5"
+                                    : "border-slate-200/80"
+                                    }`}
                             >
                                 {plan.isPopular && (
                                     <span className="absolute -top-3 right-6 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1 text-[10px] font-black text-white uppercase tracking-widest shadow-md">
@@ -2521,15 +2508,14 @@ export default function SuperAdminDashboard() {
                                             <td className="px-5 py-4">
                                                 <div className="flex items-center gap-2">
                                                     <span
-                                                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                                            inv.status === "PAID"
-                                                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                                : inv.status === "FAILED" || inv.status === "REJECTED"
+                                                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${inv.status === "PAID"
+                                                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                            : inv.status === "FAILED" || inv.status === "REJECTED"
                                                                 ? "bg-rose-50 text-rose-700 border border-rose-200"
                                                                 : inv.status === "CANCELLED"
-                                                                ? "bg-slate-100 text-slate-600 border border-slate-200"
-                                                                : "bg-amber-50 text-amber-700 border border-amber-200"
-                                                        }`}
+                                                                    ? "bg-slate-100 text-slate-600 border border-slate-200"
+                                                                    : "bg-amber-50 text-amber-700 border border-amber-200"
+                                                            }`}
                                                     >
                                                         {inv.status.replace("_", " ")}
                                                     </span>
@@ -2590,15 +2576,14 @@ export default function SuperAdminDashboard() {
                                             <span className="text-xs font-bold text-slate-700 block truncate">{inv.schoolName}</span>
                                         </div>
                                         <span
-                                            className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${
-                                                inv.status === "PAID"
-                                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                    : inv.status === "FAILED" || inv.status === "REJECTED"
+                                            className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${inv.status === "PAID"
+                                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                : inv.status === "FAILED" || inv.status === "REJECTED"
                                                     ? "bg-rose-50 text-rose-700 border border-rose-200"
                                                     : inv.status === "CANCELLED"
-                                                    ? "bg-slate-100 text-slate-600 border border-slate-200"
-                                                    : "bg-amber-50 text-amber-700 border border-amber-200"
-                                            }`}
+                                                        ? "bg-slate-100 text-slate-600 border border-slate-200"
+                                                        : "bg-amber-50 text-amber-700 border border-amber-200"
+                                                }`}
                                         >
                                             {inv.status.replace("_", " ")}
                                         </span>
@@ -2723,15 +2708,14 @@ export default function SuperAdminDashboard() {
                                             </td>
                                             <td className="px-5 py-4">
                                                 <span
-                                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                                        u.role === "SUPER_ADMIN"
-                                                            ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                                            : u.role === "DIRECTOR"
+                                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${u.role === "SUPER_ADMIN"
+                                                        ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                                        : u.role === "DIRECTOR"
                                                             ? "bg-purple-50 text-purple-700 border border-purple-200"
                                                             : u.role === "PRINCIPAL"
-                                                            ? "bg-blue-50 text-blue-700 border border-blue-200"
-                                                            : "bg-slate-100 text-slate-700"
-                                                    }`}
+                                                                ? "bg-blue-50 text-blue-700 border border-blue-200"
+                                                                : "bg-slate-100 text-slate-700"
+                                                        }`}
                                                 >
                                                     {u.role}
                                                 </span>
@@ -2748,11 +2732,10 @@ export default function SuperAdminDashboard() {
                                             </td>
                                             <td className="px-5 py-4">
                                                 <span
-                                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                                                        u.status === "ACTIVE"
-                                                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                            : "bg-rose-50 text-rose-700 border border-rose-200"
-                                                    }`}
+                                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${u.status === "ACTIVE"
+                                                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                        : "bg-rose-50 text-rose-700 border border-rose-200"
+                                                        }`}
                                                 >
                                                     {u.status}
                                                 </span>
@@ -2772,11 +2755,10 @@ export default function SuperAdminDashboard() {
                                                         </button>
                                                         <button
                                                             onClick={() => handleToggleUserStatus(u)}
-                                                            className={`px-3 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer border ${
-                                                                u.status === "ACTIVE"
-                                                                    ? "border-rose-200 text-rose-700 hover:bg-rose-50"
-                                                                    : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                                                            }`}
+                                                            className={`px-3 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer border ${u.status === "ACTIVE"
+                                                                ? "border-rose-200 text-rose-700 hover:bg-rose-50"
+                                                                : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                                                                }`}
                                                         >
                                                             {u.status === "ACTIVE" ? "Deactivate" : "Activate"}
                                                         </button>
@@ -2813,11 +2795,10 @@ export default function SuperAdminDashboard() {
                                         </div>
 
                                         <span
-                                            className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${
-                                                u.role === "SUPER_ADMIN"
-                                                    ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                                    : "bg-purple-50 text-purple-700 border border-purple-200"
-                                            }`}
+                                            className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${u.role === "SUPER_ADMIN"
+                                                ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                                : "bg-purple-50 text-purple-700 border border-purple-200"
+                                                }`}
                                         >
                                             {u.role}
                                         </span>
@@ -2841,9 +2822,8 @@ export default function SuperAdminDashboard() {
                                                 </button>
                                                 <button
                                                     onClick={() => handleToggleUserStatus(u)}
-                                                    className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
-                                                        u.status === "ACTIVE" ? "border-rose-200 text-rose-700" : "border-emerald-200 text-emerald-700"
-                                                    }`}
+                                                    className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold border transition cursor-pointer ${u.status === "ACTIVE" ? "border-rose-200 text-rose-700" : "border-emerald-200 text-emerald-700"
+                                                        }`}
                                                 >
                                                     {u.status === "ACTIVE" ? "Deactivate" : "Activate"}
                                                 </button>
@@ -3082,13 +3062,12 @@ export default function SuperAdminDashboard() {
                                 <div className="mt-4 pt-3 border-t border-slate-100">
                                     <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Live Banner Preview</span>
                                     <div
-                                        className={`p-3 rounded-2xl text-xs font-semibold flex items-start gap-2 border ${
-                                            settingsForm.broadcastAnnouncement.type === "ALERT"
-                                                ? "bg-rose-50 border-rose-200 text-rose-800"
-                                                : settingsForm.broadcastAnnouncement.type === "WARNING"
+                                        className={`p-3 rounded-2xl text-xs font-semibold flex items-start gap-2 border ${settingsForm.broadcastAnnouncement.type === "ALERT"
+                                            ? "bg-rose-50 border-rose-200 text-rose-800"
+                                            : settingsForm.broadcastAnnouncement.type === "WARNING"
                                                 ? "bg-amber-50 border-amber-200 text-amber-800"
                                                 : "bg-blue-50 border-blue-200 text-blue-800"
-                                        }`}
+                                            }`}
                                     >
                                         <Megaphone className="h-4 w-4 shrink-0 mt-0.5" />
                                         <div className="min-w-0 flex-1">
@@ -4216,9 +4195,8 @@ export default function SuperAdminDashboard() {
                     <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden p-6 space-y-4">
                         <div className="flex items-start gap-3.5">
                             <div
-                                className={`p-3 rounded-2xl shrink-0 ${
-                                    confirmModal.danger ? "bg-rose-50 text-rose-600" : "bg-blue-50 text-blue-600"
-                                }`}
+                                className={`p-3 rounded-2xl shrink-0 ${confirmModal.danger ? "bg-rose-50 text-rose-600" : "bg-blue-50 text-blue-600"
+                                    }`}
                             >
                                 <AlertTriangle className="h-6 w-6" />
                             </div>
@@ -4239,11 +4217,10 @@ export default function SuperAdminDashboard() {
                             <button
                                 type="button"
                                 onClick={confirmModal.onConfirm}
-                                className={`rounded-xl px-4 py-2 text-xs font-black text-white shadow-md transition cursor-pointer ${
-                                    confirmModal.danger
-                                        ? "bg-rose-600 hover:bg-rose-700 shadow-rose-600/20"
-                                        : "bg-blue-600 hover:bg-blue-700 shadow-blue-600/20"
-                                }`}
+                                className={`rounded-xl px-4 py-2 text-xs font-black text-white shadow-md transition cursor-pointer ${confirmModal.danger
+                                    ? "bg-rose-600 hover:bg-rose-700 shadow-rose-600/20"
+                                    : "bg-blue-600 hover:bg-blue-700 shadow-blue-600/20"
+                                    }`}
                             >
                                 {confirmModal.confirmText}
                             </button>

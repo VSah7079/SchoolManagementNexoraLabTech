@@ -1,17 +1,17 @@
 import { useState, useEffect } from "react";
 import api from "../../services/api";
-import { 
-    Activity, 
-    Search, 
-    CheckCircle2, 
-    AlertCircle, 
-    Calendar, 
-    FileText, 
-    Bell, 
-    TrendingUp, 
-    BookOpen, 
-    ShieldCheck, 
-    Sparkles, 
+import {
+    Activity,
+    Search,
+    CheckCircle2,
+    AlertCircle,
+    Calendar,
+    FileText,
+    Bell,
+    TrendingUp,
+    BookOpen,
+    ShieldCheck,
+    Sparkles,
     Eye,
     X,
     Clock,
@@ -123,15 +123,15 @@ const TeacherActivity = () => {
 
     // Filter Logic
     const filteredActivities = activities.filter(act => {
-        const matchesSearch = 
+        const matchesSearch =
             act.name.toLowerCase().includes(search.toLowerCase()) ||
             act.employeeId.toLowerCase().includes(search.toLowerCase()) ||
             act.department.toLowerCase().includes(search.toLowerCase());
         const matchesDept = selectedDept === "All" || act.department === selectedDept;
         const matchesWing = selectedWing === "All Wings" || act.wing === selectedWing;
-        const matchesStatus = 
-            statusFilter === "ALL" || 
-            (statusFilter === "ACTIVE" && !act.pendingSyllabus) || 
+        const matchesStatus =
+            statusFilter === "ALL" ||
+            (statusFilter === "ACTIVE" && !act.pendingSyllabus) ||
             (statusFilter === "PENDING" && act.pendingSyllabus);
 
         return matchesSearch && matchesDept && matchesWing && matchesStatus;
@@ -314,11 +314,10 @@ const TeacherActivity = () => {
                             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
                                 <button
                                     onClick={() => setViewMode("grid")}
-                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "grid"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Card Grid View"
                                 >
                                     <LayoutGrid size={13} />
@@ -326,11 +325,10 @@ const TeacherActivity = () => {
                                 </button>
                                 <button
                                     onClick={() => setViewMode("table")}
-                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "table"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Table Register View"
                                 >
                                     <List size={13} />
@@ -350,11 +348,10 @@ const TeacherActivity = () => {
                             <button
                                 key={tab.key}
                                 onClick={() => setStatusFilter(tab.key as typeof statusFilter)}
-                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    statusFilter === tab.key
-                                        ? "bg-slate-900 text-white shadow-xs"
-                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                }`}
+                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${statusFilter === tab.key
+                                    ? "bg-slate-900 text-white shadow-xs"
+                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                    }`}
                             >
                                 {tab.label}
                             </button>
@@ -400,11 +397,10 @@ const TeacherActivity = () => {
                                                     </div>
 
                                                     {/* Status Badge */}
-                                                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border shrink-0 ${
-                                                        !act.pendingSyllabus
-                                                            ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                                            : "bg-amber-50 border-amber-200 text-amber-700"
-                                                    }`}>
+                                                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border shrink-0 ${!act.pendingSyllabus
+                                                        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                                        : "bg-amber-50 border-amber-200 text-amber-700"
+                                                        }`}>
                                                         {!act.pendingSyllabus ? (
                                                             <>
                                                                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -508,185 +504,185 @@ const TeacherActivity = () => {
                     </div>
                 ) : (
                     <div className="w-full overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                        <thead>
-                            <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                <th className="px-6 py-4 whitespace-nowrap">TEACHER</th>
-                                <th className="px-6 py-4 whitespace-nowrap">DEPARTMENT & WING</th>
-                                <th className="px-6 py-4 whitespace-nowrap">ATTENDANCE MARKED</th>
-                                <th className="px-6 py-4 whitespace-nowrap">HOMEWORK PUBLISHED</th>
-                                <th className="px-6 py-4 whitespace-nowrap">MARKS SUBMITTED</th>
-                                <th className="px-6 py-4 whitespace-nowrap">LESSON PLANS</th>
-                                <th className="px-6 py-4 whitespace-nowrap">LAST ACTIVE</th>
-                                <th className="px-6 py-4 whitespace-nowrap text-center">SYLLABUS STATUS</th>
-                                <th className="px-6 py-4 whitespace-nowrap text-right">ACTIONS</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 text-xs">
-                            {filteredActivities.length === 0 ? (
-                                <tr>
-                                    <td colSpan={9} className="py-12 text-center text-slate-400">
-                                        <p className="text-sm font-semibold text-slate-600">No teacher activity records found</p>
-                                        <p className="text-xs text-slate-400 mt-1">Try refining search query or filters.</p>
-                                    </td>
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                    <th className="px-6 py-4 whitespace-nowrap">TEACHER</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">DEPARTMENT & WING</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">ATTENDANCE MARKED</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">HOMEWORK PUBLISHED</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">MARKS SUBMITTED</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">LESSON PLANS</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">LAST ACTIVE</th>
+                                    <th className="px-6 py-4 whitespace-nowrap text-center">SYLLABUS STATUS</th>
+                                    <th className="px-6 py-4 whitespace-nowrap text-right">ACTIONS</th>
                                 </tr>
-                            ) : (
-                                filteredActivities.map((act) => {
-                                    const initials = getTeacherInitials(act.name);
-                                    const colorClass = getAvatarColor(act.department);
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 text-xs">
+                                {filteredActivities.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={9} className="py-12 text-center text-slate-400">
+                                            <p className="text-sm font-semibold text-slate-600">No teacher activity records found</p>
+                                            <p className="text-xs text-slate-400 mt-1">Try refining search query or filters.</p>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    filteredActivities.map((act) => {
+                                        const initials = getTeacherInitials(act.name);
+                                        const colorClass = getAvatarColor(act.department);
 
-                                    return (
-                                        <tr key={act.id} className="hover:bg-slate-50/70 transition">
-                                            {/* Teacher Name & Initial Avatar */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`h-10 w-10 rounded-xl border flex items-center justify-center font-black text-xs shadow-2xs ${colorClass}`}>
-                                                        {initials}
+                                        return (
+                                            <tr key={act.id} className="hover:bg-slate-50/70 transition">
+                                                {/* Teacher Name & Initial Avatar */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`h-10 w-10 rounded-xl border flex items-center justify-center font-black text-xs shadow-2xs ${colorClass}`}>
+                                                            {initials}
+                                                        </div>
+                                                        <div>
+                                                            <span className="font-extrabold text-slate-800 text-sm block">
+                                                                {act.name}
+                                                            </span>
+                                                            <span className="font-mono text-[11px] font-semibold text-slate-400 block mt-0.5">
+                                                                {act.employeeId}
+                                                            </span>
+                                                        </div>
                                                     </div>
-                                                    <div>
-                                                        <span className="font-extrabold text-slate-800 text-sm block">
-                                                            {act.name}
+                                                </td>
+
+                                                {/* Department & Wing */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <span className="font-bold text-slate-800 block text-xs">
+                                                        {act.department}
+                                                    </span>
+                                                    <span className="text-[11px] text-slate-500 font-medium block mt-0.5">
+                                                        {act.wing}
+                                                    </span>
+                                                </td>
+
+                                                {/* Attendance Marked */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="space-y-1">
+                                                        <div className="flex items-center justify-between gap-3 text-xs">
+                                                            <span className="font-bold text-slate-800">{act.attendanceRate}%</span>
+                                                        </div>
+                                                        <div className="h-1.5 w-24 bg-slate-100 rounded-full overflow-hidden">
+                                                            <div
+                                                                className={`h-1.5 rounded-full ${getProgressBarColor(act.attendanceRate)}`}
+                                                                style={{ width: `${act.attendanceRate}%` }}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                {/* Homework Published */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="space-y-1">
+                                                        <div className="flex items-center justify-between gap-3 text-xs">
+                                                            <span className="font-bold text-slate-800">{act.homeworkPublished}%</span>
+                                                        </div>
+                                                        <div className="h-1.5 w-24 bg-slate-100 rounded-full overflow-hidden">
+                                                            <div
+                                                                className={`h-1.5 rounded-full ${getProgressBarColor(act.homeworkPublished)}`}
+                                                                style={{ width: `${act.homeworkPublished}%` }}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                {/* Marks Submitted */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="space-y-1">
+                                                        <div className="flex items-center justify-between gap-3 text-xs">
+                                                            <span className="font-bold text-slate-800">{act.marksSubmitted}%</span>
+                                                        </div>
+                                                        <div className="h-1.5 w-24 bg-slate-100 rounded-full overflow-hidden">
+                                                            <div
+                                                                className={`h-1.5 rounded-full ${getProgressBarColor(act.marksSubmitted)}`}
+                                                                style={{ width: `${act.marksSubmitted}%` }}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                {/* Lesson Plans */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="space-y-1">
+                                                        <div className="flex items-center justify-between gap-3 text-xs">
+                                                            <span className="font-bold text-slate-800">{act.lessonPlansUpdated}%</span>
+                                                        </div>
+                                                        <div className="h-1.5 w-24 bg-slate-100 rounded-full overflow-hidden">
+                                                            <div
+                                                                className={`h-1.5 rounded-full ${getProgressBarColor(act.lessonPlansUpdated)}`}
+                                                                style={{ width: `${act.lessonPlansUpdated}%` }}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                {/* Last Active Timestamp */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="flex items-center gap-1.5 text-slate-600 font-medium text-xs">
+                                                        <Calendar size={13} className="text-slate-400" />
+                                                        <span>
+                                                            {new Date(act.lastActive).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, {new Date(act.lastActive).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
                                                         </span>
-                                                        <span className="font-mono text-[11px] font-semibold text-slate-400 block mt-0.5">
-                                                            {act.employeeId}
-                                                        </span>
                                                     </div>
-                                                </div>
-                                            </td>
+                                                </td>
 
-                                            {/* Department & Wing */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className="font-bold text-slate-800 block text-xs">
-                                                    {act.department}
-                                                </span>
-                                                <span className="text-[11px] text-slate-500 font-medium block mt-0.5">
-                                                    {act.wing}
-                                                </span>
-                                            </td>
-
-                                            {/* Attendance Marked */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="space-y-1">
-                                                    <div className="flex items-center justify-between gap-3 text-xs">
-                                                        <span className="font-bold text-slate-800">{act.attendanceRate}%</span>
-                                                    </div>
-                                                    <div className="h-1.5 w-24 bg-slate-100 rounded-full overflow-hidden">
-                                                        <div 
-                                                            className={`h-1.5 rounded-full ${getProgressBarColor(act.attendanceRate)}`} 
-                                                            style={{ width: `${act.attendanceRate}%` }} 
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </td>
-
-                                            {/* Homework Published */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="space-y-1">
-                                                    <div className="flex items-center justify-between gap-3 text-xs">
-                                                        <span className="font-bold text-slate-800">{act.homeworkPublished}%</span>
-                                                    </div>
-                                                    <div className="h-1.5 w-24 bg-slate-100 rounded-full overflow-hidden">
-                                                        <div 
-                                                            className={`h-1.5 rounded-full ${getProgressBarColor(act.homeworkPublished)}`} 
-                                                            style={{ width: `${act.homeworkPublished}%` }} 
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </td>
-
-                                            {/* Marks Submitted */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="space-y-1">
-                                                    <div className="flex items-center justify-between gap-3 text-xs">
-                                                        <span className="font-bold text-slate-800">{act.marksSubmitted}%</span>
-                                                    </div>
-                                                    <div className="h-1.5 w-24 bg-slate-100 rounded-full overflow-hidden">
-                                                        <div 
-                                                            className={`h-1.5 rounded-full ${getProgressBarColor(act.marksSubmitted)}`} 
-                                                            style={{ width: `${act.marksSubmitted}%` }} 
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </td>
-
-                                            {/* Lesson Plans */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="space-y-1">
-                                                    <div className="flex items-center justify-between gap-3 text-xs">
-                                                        <span className="font-bold text-slate-800">{act.lessonPlansUpdated}%</span>
-                                                    </div>
-                                                    <div className="h-1.5 w-24 bg-slate-100 rounded-full overflow-hidden">
-                                                        <div 
-                                                            className={`h-1.5 rounded-full ${getProgressBarColor(act.lessonPlansUpdated)}`} 
-                                                            style={{ width: `${act.lessonPlansUpdated}%` }} 
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </td>
-
-                                            {/* Last Active Timestamp */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center gap-1.5 text-slate-600 font-medium text-xs">
-                                                    <Calendar size={13} className="text-slate-400" />
-                                                    <span>
-                                                        {new Date(act.lastActive).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, {new Date(act.lastActive).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
-                                                    </span>
-                                                </div>
-                                            </td>
-
-                                            {/* Syllabus Status */}
-                                            <td className="px-6 py-4 whitespace-nowrap text-center">
-                                                {act.pendingSyllabus ? (
-                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-bold text-amber-700 whitespace-nowrap">
-                                                        <FileText size={12} className="text-amber-600" />
-                                                        Pending Upload
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-700 whitespace-nowrap">
-                                                        <CheckCircle2 size={12} className="text-emerald-600" />
-                                                        Syllabus Active
-                                                    </span>
-                                                )}
-                                            </td>
-
-                                            {/* Actions */}
-                                            <td className="px-6 py-4 text-right whitespace-nowrap">
-                                                <div className="flex items-center justify-end gap-2">
-                                                    <button
-                                                        onClick={() => setSelectedTeacher(act)}
-                                                        className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 transition cursor-pointer border border-slate-200"
-                                                        title="View Activity Details"
-                                                    >
-                                                        <Eye size={14} />
-                                                    </button>
-
+                                                {/* Syllabus Status */}
+                                                <td className="px-6 py-4 whitespace-nowrap text-center">
                                                     {act.pendingSyllabus ? (
-                                                        <button
-                                                            onClick={() => handleSendReminder(act)}
-                                                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-bold transition cursor-pointer"
-                                                            title="Send Upload Reminder"
-                                                        >
-                                                            <Bell size={12} />
-                                                            <span>Nudge</span>
-                                                        </button>
+                                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-bold text-amber-700 whitespace-nowrap">
+                                                            <FileText size={12} className="text-amber-600" />
+                                                            Pending Upload
+                                                        </span>
                                                     ) : (
-                                                        <button
-                                                            onClick={() => toast.success(`${act.name} curriculum progress is fully verified!`)}
-                                                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-default"
-                                                        >
-                                                            <Check size={12} />
-                                                            <span>Verified</span>
-                                                        </button>
+                                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-700 whitespace-nowrap">
+                                                            <CheckCircle2 size={12} className="text-emerald-600" />
+                                                            Syllabus Active
+                                                        </span>
                                                     )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                                                </td>
+
+                                                {/* Actions */}
+                                                <td className="px-6 py-4 text-right whitespace-nowrap">
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <button
+                                                            onClick={() => setSelectedTeacher(act)}
+                                                            className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 transition cursor-pointer border border-slate-200"
+                                                            title="View Activity Details"
+                                                        >
+                                                            <Eye size={14} />
+                                                        </button>
+
+                                                        {act.pendingSyllabus ? (
+                                                            <button
+                                                                onClick={() => handleSendReminder(act)}
+                                                                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-bold transition cursor-pointer"
+                                                                title="Send Upload Reminder"
+                                                            >
+                                                                <Bell size={12} />
+                                                                <span>Nudge</span>
+                                                            </button>
+                                                        ) : (
+                                                            <button
+                                                                onClick={() => toast.success(`${act.name} curriculum progress is fully verified!`)}
+                                                                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-default"
+                                                            >
+                                                                <Check size={12} />
+                                                                <span>Verified</span>
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 )}
             </div>
 
@@ -799,8 +795,8 @@ const TeacherActivity = () => {
                                 <span>{Math.round((selectedTeacher.syllabusCovered / selectedTeacher.totalSyllabus) * 100)}%</span>
                             </div>
                             <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                                <div 
-                                    className="h-2 rounded-full bg-blue-600" 
+                                <div
+                                    className="h-2 rounded-full bg-blue-600"
                                     style={{ width: `${(selectedTeacher.syllabusCovered / selectedTeacher.totalSyllabus) * 100}%` }}
                                 />
                             </div>

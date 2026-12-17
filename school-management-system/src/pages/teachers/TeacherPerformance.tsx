@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
 import api from "../../services/api";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Cell } from "recharts";
-import { 
-    Award, 
-    Search, 
-    Star, 
-    AlertTriangle, 
-    TrendingUp, 
-    ShieldCheck, 
-    GraduationCap, 
+import {
+    Award,
+    Search,
+    Star,
+    AlertTriangle,
+    TrendingUp,
+    ShieldCheck,
+    GraduationCap,
     CheckCircle2,
     Eye,
     X,
@@ -112,12 +112,12 @@ const TeacherPerformance = () => {
 
     // Filter Logic
     const filteredRecords = performanceRecords.filter(r => {
-        const matchesSearch = 
-            r.name.toLowerCase().includes(search.toLowerCase()) || 
+        const matchesSearch =
+            r.name.toLowerCase().includes(search.toLowerCase()) ||
             r.employeeId.toLowerCase().includes(search.toLowerCase()) ||
             r.subject.toLowerCase().includes(search.toLowerCase());
         const matchesDept = selectedDept === "All" || r.department === selectedDept;
-        const matchesStatus = 
+        const matchesStatus =
             statusFilter === "ALL" ||
             (statusFilter === "EXCELLENT" && r.status === "excellent") ||
             (statusFilter === "SATISFACTORY" && r.status === "satisfactory") ||
@@ -255,7 +255,7 @@ const TeacherPerformance = () => {
                                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#F1F5F9" />
                                 <XAxis type="number" stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
                                 <YAxis type="category" dataKey="name" stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} width={150} />
-                                <RechartsTooltip 
+                                <RechartsTooltip
                                     contentStyle={{ background: "#0F172A", color: "#FFF", borderRadius: 12, border: "none", fontSize: 12 }}
                                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                     formatter={(value: any) => [`${value} Teachers`, "Count"]}
@@ -354,11 +354,10 @@ const TeacherPerformance = () => {
                             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
                                 <button
                                     onClick={() => setViewMode("grid")}
-                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "grid"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Card Grid View"
                                 >
                                     <LayoutGrid size={13} />
@@ -366,11 +365,10 @@ const TeacherPerformance = () => {
                                 </button>
                                 <button
                                     onClick={() => setViewMode("table")}
-                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "table"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Table Register View"
                                 >
                                     <List size={13} />
@@ -391,11 +389,10 @@ const TeacherPerformance = () => {
                             <button
                                 key={tab.key}
                                 onClick={() => setStatusFilter(tab.key as typeof statusFilter)}
-                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    statusFilter === tab.key
-                                        ? "bg-slate-900 text-white shadow-xs"
-                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                }`}
+                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${statusFilter === tab.key
+                                    ? "bg-slate-900 text-white shadow-xs"
+                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                    }`}
                             >
                                 {tab.label}
                             </button>
@@ -440,13 +437,12 @@ const TeacherPerformance = () => {
                                                     </div>
 
                                                     {/* Status Tier Badge */}
-                                                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border shrink-0 ${
-                                                        r.status === "excellent" 
-                                                            ? "bg-emerald-50 border-emerald-200 text-emerald-700" 
-                                                            : r.status === "satisfactory" 
-                                                                ? "bg-blue-50 border-blue-200 text-blue-700" 
-                                                                : "bg-rose-50 border-rose-200 text-rose-700"
-                                                    }`}>
+                                                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border shrink-0 ${r.status === "excellent"
+                                                        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                                        : r.status === "satisfactory"
+                                                            ? "bg-blue-50 border-blue-200 text-blue-700"
+                                                            : "bg-rose-50 border-rose-200 text-rose-700"
+                                                        }`}>
                                                         {r.status === "excellent" ? (
                                                             <>
                                                                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -483,9 +479,8 @@ const TeacherPerformance = () => {
                                                         </div>
                                                         <div className="h-1.5 w-full bg-slate-200/80 rounded-full overflow-hidden">
                                                             <div
-                                                                className={`h-1.5 rounded-full ${
-                                                                    r.syllabusCompletionRate >= 85 ? "bg-emerald-500" : r.syllabusCompletionRate >= 70 ? "bg-blue-500" : "bg-rose-500"
-                                                                }`}
+                                                                className={`h-1.5 rounded-full ${r.syllabusCompletionRate >= 85 ? "bg-emerald-500" : r.syllabusCompletionRate >= 70 ? "bg-blue-500" : "bg-rose-500"
+                                                                    }`}
                                                                 style={{ width: `${Math.min(r.syllabusCompletionRate, 100)}%` }}
                                                             />
                                                         </div>
@@ -542,165 +537,163 @@ const TeacherPerformance = () => {
                     </div>
                 ) : (
                     <div className="w-full overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                        <thead>
-                            <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                <th className="px-6 py-4 whitespace-nowrap">TEACHER</th>
-                                <th className="px-6 py-4 whitespace-nowrap">SUBJECT & COHORT</th>
-                                <th className="px-6 py-4 whitespace-nowrap">SYLLABUS COVERAGE</th>
-                                <th className="px-6 py-4 whitespace-nowrap">CLASS EXAM AVERAGE</th>
-                                <th className="px-6 py-4 whitespace-nowrap">STUDENT/PARENT REVIEW</th>
-                                <th className="px-6 py-4 whitespace-nowrap text-center">STATUS TIER</th>
-                                <th className="px-6 py-4 whitespace-nowrap text-right">ACTIONS</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 text-xs">
-                            {filteredRecords.length === 0 ? (
-                                <tr>
-                                    <td colSpan={7} className="py-12 text-center text-slate-400">
-                                        <p className="text-sm font-semibold text-slate-600">No performance records found</p>
-                                        <p className="text-xs text-slate-400 mt-1">Change search terms or department filter.</p>
-                                    </td>
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                    <th className="px-6 py-4 whitespace-nowrap">TEACHER</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">SUBJECT & COHORT</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">SYLLABUS COVERAGE</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">CLASS EXAM AVERAGE</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">STUDENT/PARENT REVIEW</th>
+                                    <th className="px-6 py-4 whitespace-nowrap text-center">STATUS TIER</th>
+                                    <th className="px-6 py-4 whitespace-nowrap text-right">ACTIONS</th>
                                 </tr>
-                            ) : (
-                                filteredRecords.map((r) => {
-                                    const initials = getTeacherInitials(r.name);
-                                    const colorClass = getAvatarColor(r.department);
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 text-xs">
+                                {filteredRecords.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={7} className="py-12 text-center text-slate-400">
+                                            <p className="text-sm font-semibold text-slate-600">No performance records found</p>
+                                            <p className="text-xs text-slate-400 mt-1">Change search terms or department filter.</p>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    filteredRecords.map((r) => {
+                                        const initials = getTeacherInitials(r.name);
+                                        const colorClass = getAvatarColor(r.department);
 
-                                    return (
-                                        <tr key={r.id} className="hover:bg-slate-50/70 transition">
-                                            {/* Teacher Name & Initial Avatar */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`h-10 w-10 rounded-xl border flex items-center justify-center font-black text-xs shadow-2xs ${colorClass}`}>
-                                                        {initials}
+                                        return (
+                                            <tr key={r.id} className="hover:bg-slate-50/70 transition">
+                                                {/* Teacher Name & Initial Avatar */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`h-10 w-10 rounded-xl border flex items-center justify-center font-black text-xs shadow-2xs ${colorClass}`}>
+                                                            {initials}
+                                                        </div>
+                                                        <div>
+                                                            <span className="font-extrabold text-slate-800 text-sm block">
+                                                                {r.name}
+                                                            </span>
+                                                            <span className="font-mono text-[11px] font-semibold text-slate-400 block mt-0.5">
+                                                                {r.employeeId} • {r.department}
+                                                            </span>
+                                                        </div>
                                                     </div>
-                                                    <div>
-                                                        <span className="font-extrabold text-slate-800 text-sm block">
-                                                            {r.name}
-                                                        </span>
-                                                        <span className="font-mono text-[11px] font-semibold text-slate-400 block mt-0.5">
-                                                            {r.employeeId} • {r.department}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </td>
+                                                </td>
 
-                                            {/* Subject & Cohort */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className="font-bold text-slate-800 block text-xs">
-                                                    {r.subject}
-                                                </span>
-                                                <span className="text-[11px] text-slate-500 font-medium block mt-0.5">
-                                                    {r.classCohort} ({r.wing})
-                                                </span>
-                                            </td>
+                                                {/* Subject & Cohort */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <span className="font-bold text-slate-800 block text-xs">
+                                                        {r.subject}
+                                                    </span>
+                                                    <span className="text-[11px] text-slate-500 font-medium block mt-0.5">
+                                                        {r.classCohort} ({r.wing})
+                                                    </span>
+                                                </td>
 
-                                            {/* Syllabus Completion */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="space-y-1">
-                                                    <div className="flex items-center justify-between gap-3 text-xs">
-                                                        <span className={`font-bold ${r.syllabusCompletionRate < 75 ? "text-amber-600" : "text-slate-800"}`}>
-                                                            {r.syllabusCompletionRate}%
-                                                        </span>
-                                                    </div>
-                                                    <div className="h-1.5 w-24 bg-slate-100 rounded-full overflow-hidden">
-                                                        <div 
-                                                            className={`h-1.5 rounded-full ${r.syllabusCompletionRate < 75 ? "bg-amber-500" : "bg-emerald-500"}`} 
-                                                            style={{ width: `${r.syllabusCompletionRate}%` }} 
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </td>
-
-                                            {/* Class Exam Average */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${
-                                                    r.studentClassAverage >= 85 
-                                                        ? "bg-emerald-50 border-emerald-200 text-emerald-700" 
-                                                        : r.studentClassAverage >= 70 
-                                                            ? "bg-blue-50 border-blue-200 text-blue-700" 
-                                                            : "bg-rose-50 border-rose-200 text-rose-700"
-                                                }`}>
-                                                    {r.studentClassAverage}% Class Avg
-                                                </span>
-                                            </td>
-
-                                            {/* Parent/Student Review */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center gap-1.5">
-                                                    <span className="font-extrabold text-slate-800 text-xs">{r.feedbackRating}</span>
-                                                    <div className="flex text-amber-400">
-                                                        {[...Array(5)].map((_, i) => (
-                                                            <Star 
-                                                                key={i} 
-                                                                size={12} 
-                                                                className={i < Math.floor(r.feedbackRating) ? "fill-amber-400 text-amber-400" : "text-slate-200 fill-slate-200"} 
+                                                {/* Syllabus Completion */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="space-y-1">
+                                                        <div className="flex items-center justify-between gap-3 text-xs">
+                                                            <span className={`font-bold ${r.syllabusCompletionRate < 75 ? "text-amber-600" : "text-slate-800"}`}>
+                                                                {r.syllabusCompletionRate}%
+                                                            </span>
+                                                        </div>
+                                                        <div className="h-1.5 w-24 bg-slate-100 rounded-full overflow-hidden">
+                                                            <div
+                                                                className={`h-1.5 rounded-full ${r.syllabusCompletionRate < 75 ? "bg-amber-500" : "bg-emerald-500"}`}
+                                                                style={{ width: `${r.syllabusCompletionRate}%` }}
                                                             />
-                                                        ))}
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </td>
+                                                </td>
 
-                                            {/* Status Tier */}
-                                            <td className="px-6 py-4 whitespace-nowrap text-center">
-                                                <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border whitespace-nowrap ${
-                                                    r.status === "excellent" 
-                                                        ? "bg-emerald-50 border-emerald-200 text-emerald-700" 
-                                                        : r.status === "satisfactory" 
-                                                            ? "bg-blue-50 border-blue-200 text-blue-700" 
+                                                {/* Class Exam Average */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${r.studentClassAverage >= 85
+                                                        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                                        : r.studentClassAverage >= 70
+                                                            ? "bg-blue-50 border-blue-200 text-blue-700"
                                                             : "bg-rose-50 border-rose-200 text-rose-700"
-                                                }`}>
-                                                    {r.status === "excellent" ? (
-                                                        <>
-                                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                                            Excellent Output
-                                                        </>
-                                                    ) : r.status === "satisfactory" ? (
-                                                        "Satisfactory"
-                                                    ) : (
-                                                        <>
-                                                            <AlertTriangle size={12} className="text-rose-600" />
-                                                            Needs Evaluation
-                                                        </>
-                                                    )}
-                                                </span>
-                                            </td>
+                                                        }`}>
+                                                        {r.studentClassAverage}% Class Avg
+                                                    </span>
+                                                </td>
 
-                                            {/* Actions */}
-                                            <td className="px-6 py-4 text-right whitespace-nowrap">
-                                                <div className="flex items-center justify-end gap-2">
-                                                    <button
-                                                        onClick={() => setSelectedRecord(r)}
-                                                        className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 transition cursor-pointer border border-slate-200"
-                                                        title="View Appraisal Details"
-                                                    >
-                                                        <Eye size={14} />
-                                                    </button>
-                                                    {r.status === "needs-improvement" ? (
+                                                {/* Parent/Student Review */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span className="font-extrabold text-slate-800 text-xs">{r.feedbackRating}</span>
+                                                        <div className="flex text-amber-400">
+                                                            {[...Array(5)].map((_, i) => (
+                                                                <Star
+                                                                    key={i}
+                                                                    size={12}
+                                                                    className={i < Math.floor(r.feedbackRating) ? "fill-amber-400 text-amber-400" : "text-slate-200 fill-slate-200"}
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                {/* Status Tier */}
+                                                <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border whitespace-nowrap ${r.status === "excellent"
+                                                        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                                        : r.status === "satisfactory"
+                                                            ? "bg-blue-50 border-blue-200 text-blue-700"
+                                                            : "bg-rose-50 border-rose-200 text-rose-700"
+                                                        }`}>
+                                                        {r.status === "excellent" ? (
+                                                            <>
+                                                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                                                Excellent Output
+                                                            </>
+                                                        ) : r.status === "satisfactory" ? (
+                                                            "Satisfactory"
+                                                        ) : (
+                                                            <>
+                                                                <AlertTriangle size={12} className="text-rose-600" />
+                                                                Needs Evaluation
+                                                            </>
+                                                        )}
+                                                    </span>
+                                                </td>
+
+                                                {/* Actions */}
+                                                <td className="px-6 py-4 text-right whitespace-nowrap">
+                                                    <div className="flex items-center justify-end gap-2">
                                                         <button
-                                                            onClick={() => toast.success(`Special mentorship & curriculum counseling scheduled with ${r.name}`)}
-                                                            className="rounded-lg px-2.5 py-1 text-xs font-bold transition border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
+                                                            onClick={() => setSelectedRecord(r)}
+                                                            className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 transition cursor-pointer border border-slate-200"
+                                                            title="View Appraisal Details"
                                                         >
-                                                            Schedule Review
+                                                            <Eye size={14} />
                                                         </button>
-                                                    ) : (
-                                                        <button
-                                                            onClick={() => toast.success(`Commendation letter issued for ${r.name}!`)}
-                                                            className="rounded-lg px-2.5 py-1 text-xs font-bold transition border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer"
-                                                        >
-                                                            Commend
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                                                        {r.status === "needs-improvement" ? (
+                                                            <button
+                                                                onClick={() => toast.success(`Special mentorship & curriculum counseling scheduled with ${r.name}`)}
+                                                                className="rounded-lg px-2.5 py-1 text-xs font-bold transition border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
+                                                            >
+                                                                Schedule Review
+                                                            </button>
+                                                        ) : (
+                                                            <button
+                                                                onClick={() => toast.success(`Commendation letter issued for ${r.name}!`)}
+                                                                className="rounded-lg px-2.5 py-1 text-xs font-bold transition border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                                                            >
+                                                                Commend
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 )}
             </div>
 

@@ -109,8 +109,8 @@ const mapStudentToIdCard = (s: BackendIdStudent, idx: number): SchoolStudent => 
     const stream = isSenior
         ? "Science / Senior Secondary"
         : classNameStr.includes("Nursery") || classNameStr.includes("Playgroup")
-        ? "Early Childhood Wing"
-        : "General Secondary Curriculum";
+            ? "Early Childhood Wing"
+            : "General Secondary Curriculum";
 
     const avatars = [
         "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=500&auto=format&fit=crop&q=80",
@@ -401,8 +401,8 @@ export default function IdCardGenerator() {
                         type="button"
                         onClick={() => setSelectedTemplate("arch")}
                         className={`text-left p-4 rounded-xl border-2 transition-all cursor-pointer relative overflow-hidden flex items-start gap-3.5 ${selectedTemplate === "arch"
-                                ? "border-cyan-600 bg-cyan-50/40 shadow-md ring-2 ring-cyan-500/20"
-                                : "border-slate-200 hover:border-slate-300 bg-slate-50/50"
+                            ? "border-cyan-600 bg-cyan-50/40 shadow-md ring-2 ring-cyan-500/20"
+                            : "border-slate-200 hover:border-slate-300 bg-slate-50/50"
                             }`}
                     >
                         <div className="h-10 w-10 rounded-lg bg-gradient-to-b from-teal-900 to-cyan-600 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
@@ -424,8 +424,8 @@ export default function IdCardGenerator() {
                         type="button"
                         onClick={() => setSelectedTemplate("wave")}
                         className={`text-left p-4 rounded-xl border-2 transition-all cursor-pointer relative overflow-hidden flex items-start gap-3.5 ${selectedTemplate === "wave"
-                                ? "border-orange-500 bg-orange-50/40 shadow-md ring-2 ring-orange-500/20"
-                                : "border-slate-200 hover:border-slate-300 bg-slate-50/50"
+                            ? "border-orange-500 bg-orange-50/40 shadow-md ring-2 ring-orange-500/20"
+                            : "border-slate-200 hover:border-slate-300 bg-slate-50/50"
                             }`}
                     >
                         <div className="h-10 w-10 rounded-lg bg-gradient-to-r from-orange-500 via-amber-400 to-cyan-400 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
@@ -447,8 +447,8 @@ export default function IdCardGenerator() {
                         type="button"
                         onClick={() => setSelectedTemplate("diagonal")}
                         className={`text-left p-4 rounded-xl border-2 transition-all cursor-pointer relative overflow-hidden flex items-start gap-3.5 ${selectedTemplate === "diagonal"
-                                ? "border-blue-600 bg-blue-50/40 shadow-md ring-2 ring-blue-500/20"
-                                : "border-slate-200 hover:border-slate-300 bg-slate-50/50"
+                            ? "border-blue-600 bg-blue-50/40 shadow-md ring-2 ring-blue-500/20"
+                            : "border-slate-200 hover:border-slate-300 bg-slate-50/50"
                             }`}
                     >
                         <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-blue-700 via-blue-600 to-orange-500 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
@@ -932,8 +932,8 @@ export default function IdCardGenerator() {
                                 type="button"
                                 onClick={() => setActiveSide("front")}
                                 className={`px-4 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${activeSide === "front"
-                                        ? "bg-blue-600 text-white shadow-xs"
-                                        : "text-slate-600 hover:bg-slate-100"
+                                    ? "bg-blue-600 text-white shadow-xs"
+                                    : "text-slate-600 hover:bg-slate-100"
                                     }`}
                             >
                                 Front Side
@@ -942,8 +942,8 @@ export default function IdCardGenerator() {
                                 type="button"
                                 onClick={() => setActiveSide("back")}
                                 className={`px-4 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${activeSide === "back"
-                                        ? "bg-blue-600 text-white shadow-xs"
-                                        : "text-slate-600 hover:bg-slate-100"
+                                    ? "bg-blue-600 text-white shadow-xs"
+                                    : "text-slate-600 hover:bg-slate-100"
                                     }`}
                             >
                                 Back Side
@@ -952,8 +952,8 @@ export default function IdCardGenerator() {
                                 type="button"
                                 onClick={() => setActiveSide("both")}
                                 className={`px-4 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${activeSide === "both"
-                                        ? "bg-blue-600 text-white shadow-xs"
-                                        : "text-slate-600 hover:bg-slate-100"
+                                    ? "bg-blue-600 text-white shadow-xs"
+                                    : "text-slate-600 hover:bg-slate-100"
                                     }`}
                             >
                                 Both Sides (Spread)
