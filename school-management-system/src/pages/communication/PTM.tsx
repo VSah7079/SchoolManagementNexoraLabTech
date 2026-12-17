@@ -17,58 +17,12 @@ interface PtmMeeting {
     remarks?: string;
 }
 
-const INITIAL_PTMS: PtmMeeting[] = [
-    {
-        id: "ptm1",
-        studentName: "Rahul Kumar",
-        teacher: "Mrs. Shanti Sharma",
-        subject: "Mathematics & Overall Progress",
-        date: "2026-08-25",
-        time: "03:30 - 03:45 PM",
-        type: "ONLINE",
-        status: "SCHEDULED",
-        meetingLink: "https://meet.google.com/mock-ptm-shanti"
-    },
-    {
-        id: "ptm2",
-        studentName: "Rahul Kumar",
-        teacher: "Mr. Raj Kumar",
-        subject: "Physics Performance Review",
-        date: "2026-08-26",
-        time: "04:00 - 04:15 PM",
-        type: "IN_PERSON",
-        status: "PENDING",
-        location: "Physics Lab (Science Wing)"
-    },
-    {
-        id: "ptm3",
-        studentName: "Rahul Kumar",
-        teacher: "Ms. Priya Sen",
-        subject: "English Literature Q1 Progress",
-        date: "2026-07-15",
-        time: "02:00 - 02:15 PM",
-        type: "ONLINE",
-        status: "COMPLETED",
-        remarks: "Rahul is highly active in classroom discussions and has excellent reading habits. Needs to focus a bit more on descriptive grammar formats."
-    },
-    {
-        id: "ptm4",
-        studentName: "Priya Patel",
-        teacher: "Mrs. Shanti Sharma",
-        subject: "Math Grade Assessment Queries",
-        date: "2026-08-27",
-        time: "03:45 - 04:00 PM",
-        type: "ONLINE",
-        status: "PENDING"
-    }
-];
-
 const PTM = () => {
     const { user } = useAuth();
     const role = user?.role || "DIRECTOR";
     const isTeacher = ["TEACHER", "DIRECTOR", "PRINCIPAL"].includes(role);
 
-    const [ptmList, setPtmList] = useState<PtmMeeting[]>(INITIAL_PTMS);
+    const [ptmList, setPtmList] = useState<PtmMeeting[]>([]);
     const [showBookModal, setShowBookModal] = useState(false);
     const [showConcludeModal, setShowConcludeModal] = useState(false);
     const [selectedPtm, setSelectedPtm] = useState<PtmMeeting | null>(null);

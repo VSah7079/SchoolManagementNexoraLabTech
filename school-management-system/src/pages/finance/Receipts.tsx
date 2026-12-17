@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import { Receipt, Download, Calendar, CheckSquare, Search, Eye, Printer } from "lucide-react";
-import { toast } from "react-hot-toast";
+import { Receipt, Calendar, CheckSquare, Search, Eye } from "lucide-react";
 import api from "../../services/api";
 import OfficialFeeReceiptModal, { type OfficialReceiptData } from "../../components/finance/OfficialFeeReceiptModal";
 import { useTenant } from "../../context/TenantProvider";
@@ -21,82 +20,76 @@ interface PaymentRecord {
     phone?: string;
 }
 
-const FALLBACK_RECEIPTS: PaymentRecord[] = [
-    {
-        id: "rc1",
-        receiptNumber: "REC-2026-9021",
-        description: "Term 1 Tuition + Lab Fee",
-        paidDate: "2026-07-10",
-        amount: 18500,
-        paymentMethod: "UPI",
-        transactionId: "UPI-IND-778899",
-        studentName: "Rahul Kumar",
-        admissionNumber: "ADM00123",
-        className: "Class 10",
-        section: "A"
-    },
-    {
-        id: "rc2",
-        receiptNumber: "REC-2026-9020",
-        description: "Term 2 Tuition Fee",
-        paidDate: "2026-10-10",
-        amount: 18500,
-        paymentMethod: "CARD",
-        transactionId: "TXN-CARD-445566",
-        studentName: "Rahul Kumar",
-        admissionNumber: "ADM00123",
-        className: "Class 10",
-        section: "A"
-    }
-];
+interface BackendReceiptItem {
+    _id?: string;
+    id?: string;
+    receiptNumber?: string;
+    paymentDate?: string;
+    amount?: number;
+    paymentMethod?: string;
+    transactionId?: string;
+    studentId?: {
+        name?: string;
+        admissionNumber?: string;
+        className?: string;
+        section?: string;
+        fatherName?: string;
+        phone?: string;
+    };
+    feeId?: {
+        title?: string;
+    };
+}
 
 const Receipts = () => {
     const { tenant } = useTenant();
     const [receipts, setReceipts] = useState<PaymentRecord[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
     const [selectedReceipt, setSelectedReceipt] = useState<OfficialReceiptData | null>(null);
 
-    const fetchReceipts = async () => {
-        try {
-            setLoading(true);
-            const res = await api.get<{ data: any[] }>("/finance/payments");
-            if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-                const mapped: PaymentRecord[] = res.data.data.map((p: any) => {
-                    const student = p.studentId || {};
-                    const fee = p.feeId || {};
-                    return {
-                        id: p._id || p.id,
-                        receiptNumber: p.receiptNumber || `REC-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-                        description: fee.title || "Tuition & Educational Fee",
-                        paidDate: p.paymentDate
-                            ? new Date(p.paymentDate).toISOString().split("T")[0]
-                            : new Date().toISOString().split("T")[0],
-                        amount: p.amount || 0,
-                        paymentMethod: p.paymentMethod || "UPI",
-                        transactionId: p.transactionId || "TXN-OFFICIAL",
-                        studentName: student.name || "Student",
-                        admissionNumber: student.admissionNumber || "ADM00123",
-                        className: student.className || "Class 10",
-                        section: student.section || "A",
-                        fatherName: student.fatherName || "Parent",
-                        phone: student.phone || "+91 98765 00000"
-                    };
-                });
-                setReceipts(mapped);
-            } else {
-                setReceipts(FALLBACK_RECEIPTS);
-            }
-        } catch (err) {
-            console.warn("Could not load backend payments, using fallback:", err);
-            setReceipts(FALLBACK_RECEIPTS);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     useEffect(() => {
-        fetchReceipts();
+        let active = true;
+        api.get<{ data: BackendReceiptItem[] }>("/finance/payments")
+            .then((res) => {
+                if (!active) return;
+                if (res.data?.data && Array.isArray(res.data.data)) {
+                    const mapped: PaymentRecord[] = res.data.data.map((p) => {
+                        const student = p.studentId || {};
+                        const fee = p.feeId || {};
+                        return {
+                            id: p._id || p.id || "",
+                            receiptNumber: p.receiptNumber || `REC-${(p._id || "").slice(-6)}`,
+                            description: fee.title || "Tuition & Educational Fee",
+                            paidDate: p.paymentDate
+                                ? new Date(p.paymentDate).toISOString().split("T")[0]
+                                : new Date().toISOString().split("T")[0],
+                            amount: p.amount || 0,
+                            paymentMethod: p.paymentMethod || "UPI",
+                            transactionId: p.transactionId || "TXN-OFFICIAL",
+                            studentName: student.name || "Student",
+                            admissionNumber: student.admissionNumber || "",
+                            className: student.className || "",
+                            section: student.section || "",
+                            fatherName: student.fatherName || "",
+                            phone: student.phone || ""
+                        };
+                    });
+                    setReceipts(mapped);
+                } else {
+                    setReceipts([]);
+                }
+            })
+            .catch((err: unknown) => {
+                console.warn("Could not load backend payments:", err);
+                if (active) setReceipts([]);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const handleOpenReceipt = (rec: PaymentRecord) => {
@@ -113,7 +106,7 @@ const Receipts = () => {
             amount: rec.amount,
             paymentMethod: rec.paymentMethod,
             transactionId: rec.transactionId,
-            schoolName: tenant?.name || "ABC Public School"
+            schoolName: tenant?.name || "School Fee Receipt"
         });
     };
 

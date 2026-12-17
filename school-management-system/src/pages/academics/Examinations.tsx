@@ -30,13 +30,6 @@ interface ExamRecord {
     status: "ACTIVE" | "COMPLETED" | "UPCOMING";
 }
 
-const INITIAL_EXAMS: ExamRecord[] = [
-    { id: "exm1", title: "Unit Test 1 (Formative)", classId: "c2", className: "Class 10", startDate: "2026-05-10", endDate: "2026-05-15", durationDays: 5, status: "COMPLETED" },
-    { id: "exm2", title: "Half-Yearly Terminal Examination", classId: "c2", className: "Class 10", startDate: "2026-09-12", endDate: "2026-09-22", durationDays: 10, status: "ACTIVE" },
-    { id: "exm3", title: "Pre-Board Mock Assessment", classId: "c3", className: "Class 11", startDate: "2026-12-05", endDate: "2026-12-15", durationDays: 10, status: "UPCOMING" },
-    { id: "exm4", title: "Senior Secondary Board Prelims", classId: "c4", className: "Class 12", startDate: "2027-01-10", endDate: "2027-01-22", durationDays: 12, status: "UPCOMING" }
-];
-
 const CLASSES_LIST = [
     { id: "all", name: "All Classes" },
     { id: "c1", name: "Class 9" },
@@ -49,7 +42,7 @@ const Examinations = () => {
     const { user } = useAuth();
     const role = user?.role || "DIRECTOR";
 
-    const [exams, setExams] = useState<ExamRecord[]>(INITIAL_EXAMS);
+    const [exams, setExams] = useState<ExamRecord[]>([]);
     const [search, setSearch] = useState("");
     const [selectedClass, setSelectedClass] = useState("all");
     const [selectedStatus, setSelectedStatus] = useState("all");

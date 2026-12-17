@@ -29,35 +29,25 @@ interface ClassFeeRecord {
     rate: number;
 }
 
-const INITIAL_CLASS_FEES: ClassFeeRecord[] = [
-    { id: "cf1", className: "Nursery - UKG", wing: "Pre-Primary", totalExpected: 800000, collected: 760000, outstanding: 40000, rate: 95.0 },
-    { id: "cf2", className: "Class 1 - 5", wing: "Primary Wing", totalExpected: 1400000, collected: 1260000, outstanding: 140000, rate: 90.0 },
-    { id: "cf3", className: "Class 6 - 8", wing: "Middle Wing", totalExpected: 1200000, collected: 1050000, outstanding: 150000, rate: 87.5 },
-    { id: "cf4", className: "Class 9 - 10", wing: "Secondary Wing", totalExpected: 1500000, collected: 1350000, outstanding: 150000, rate: 90.0 },
-    { id: "cf5", className: "Class 11 - 12", wing: "Sr. Secondary", totalExpected: 1300000, collected: 1030000, outstanding: 270000, rate: 79.2 }
-];
-
-const COLLECTION_PROGRESS = [
-    { name: "Term 1 (April)", expected: 2000000, collected: 1920000 },
-    { name: "Term 2 (August)", expected: 2200000, collected: 1980000 },
-    { name: "Term 3 (December)", expected: 2000000, collected: 1550000 }
-];
-
-const STUDENT_DUES = [
-    { id: "fd1", name: "Term 3 Tuition Fee", amount: 8000, dueDate: "2026-10-10", status: "PENDING" },
-    { id: "fd2", name: "School Transport Fee (Q2)", amount: 3000, dueDate: "2026-09-15", status: "PENDING" },
-    { id: "fd3", name: "Mid-Term Examination Charges", amount: 1000, dueDate: "2026-09-05", status: "PENDING" }
-];
-
 import { useEffect } from "react";
 import api from "../../services/api";
 
-const STUDENT_PAID = [
-    { id: "tx1", name: "Term 2 Tuition Fee", amount: 8000, date: "2026-06-12", method: "UPI", status: "SUCCESS" },
-    { id: "tx2", name: "School Transport Fee (Q1)", amount: 3000, date: "2026-05-14", method: "CARD", status: "SUCCESS" },
-    { id: "tx3", name: "Annual Registration Dues", amount: 5000, date: "2026-04-02", method: "NETBANKING", status: "SUCCESS" },
-    { id: "tx4", name: "Science Lab Practical Fee", amount: 1500, date: "2026-04-02", method: "CASH", status: "SUCCESS" }
-];
+interface FeeDueItem {
+    id: string;
+    name: string;
+    amount: number;
+    dueDate: string;
+    status: string;
+}
+
+interface FeePaidItem {
+    id: string;
+    name: string;
+    amount: number;
+    date: string;
+    method: string;
+    status: string;
+}
 
 const FeeOverview = () => {
     const { user } = useAuth();
@@ -66,8 +56,8 @@ const FeeOverview = () => {
     const [search, setSearch] = useState("");
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
     const [summary, setSummary] = useState<any>(null);
-    const [studentDues, setStudentDues] = useState<typeof STUDENT_DUES>([]);
-    const [studentPaid, setStudentPaid] = useState<typeof STUDENT_PAID>([]);
+    const [studentDues, setStudentDues] = useState<FeeDueItem[]>([]);
+    const [studentPaid, setStudentPaid] = useState<FeePaidItem[]>([]);
 
     useEffect(() => {
         const fetchFeeData = async () => {
@@ -388,8 +378,13 @@ const FeeOverview = () => {
                 </div>
 
                 <div className="h-[220px]">
+                    {records.length === 0 ? (
+                        <div className="h-full flex items-center justify-center text-xs font-medium text-slate-400">
+                            No class fee structures or collection entries recorded for this school yet.
+                        </div>
+                    ) : (
                     <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={COLLECTION_PROGRESS} margin={{ top: 10, right: 30, left: 10, bottom: 5 }}>
+                        <BarChart data={records.map((r) => ({ name: r.className, expected: r.totalExpected, collected: r.collected }))} margin={{ top: 10, right: 30, left: 10, bottom: 5 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
                             <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
                             <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
@@ -401,6 +396,7 @@ const FeeOverview = () => {
                             <Bar dataKey="collected" fill="#2563EB" radius={[6, 6, 0, 0]} name="Realized Collection" maxBarSize={45} />
                         </BarChart>
                     </ResponsiveContainer>
+                    )}
                 </div>
             </div>
 

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { DollarSign, Search, Eye, X, Printer, CheckCircle, CheckCircle2, TrendingUp, Sparkles, ShieldCheck, FileSpreadsheet, Loader2, LayoutGrid, List } from "lucide-react";
 import { toast } from "react-hot-toast";
 import api from "../../services/api";
+import { useTenant } from "../../context/TenantProvider";
 
 interface PaymentTransaction {
     id: string;
@@ -15,14 +16,6 @@ interface PaymentTransaction {
     status: "success" | "pending" | "failed";
 }
 
-const INITIAL_PAYMENTS: PaymentTransaction[] = [
-    { id: "tx1", receiptNo: "REC-2026-9081", studentName: "Rahul Kumar", admissionNo: "ADM00123", className: "Class 10", amountPaid: 15000, paymentDate: "2026-08-14", paymentMode: "ONLINE", status: "success" },
-    { id: "tx2", receiptNo: "REC-2026-9082", studentName: "Priya Sharma", admissionNo: "ADM00124", className: "Class 10", amountPaid: 15000, paymentDate: "2026-08-14", paymentMode: "BANK_TRANSFER", status: "success" },
-    { id: "tx3", receiptNo: "REC-2026-9083", studentName: "Aman Verma", admissionNo: "ADM00125", className: "Class 9", amountPaid: 12000, paymentDate: "2026-08-13", paymentMode: "CASH", status: "success" },
-    { id: "tx4", receiptNo: "REC-2026-9084", studentName: "Suresh Raina", admissionNo: "ADM00126", className: "Class 11", amountPaid: 18000, paymentDate: "2026-08-12", paymentMode: "ONLINE", status: "success" },
-    { id: "tx5", receiptNo: "REC-2026-9085", studentName: "Divya Teja", admissionNo: "ADM00127", className: "Class 10", amountPaid: 15000, paymentDate: "2026-08-11", paymentMode: "ONLINE", status: "success" }
-];
-
 const getStudentInitials = (fullName: string) => {
     const parts = fullName.trim().split(" ").filter(Boolean);
     if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
@@ -30,7 +23,8 @@ const getStudentInitials = (fullName: string) => {
 };
 
 const Payments = () => {
-    const [payments, setPayments] = useState<PaymentTransaction[]>(INITIAL_PAYMENTS);
+    const { tenant } = useTenant();
+    const [payments, setPayments] = useState<PaymentTransaction[]>([]);
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [selectedMode, setSelectedMode] = useState("all");
@@ -41,7 +35,7 @@ const Payments = () => {
         try {
             setLoading(true);
             const res = await api.get("/finance/payments");
-            if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+            if (res.data?.data && Array.isArray(res.data.data)) {
                 const mapped: PaymentTransaction[] = res.data.data.map((p: any) => {
                     const s = p.studentId || {};
                     let mode: "ONLINE" | "CASH" | "BANK_TRANSFER" = "ONLINE";
@@ -379,8 +373,8 @@ const Payments = () => {
                         <div className="p-6 space-y-6">
                             {/* Receipt Header info */}
                             <div className="text-center space-y-1">
-                                <h4 className="font-black text-slate-800 text-base">ABC PUBLIC SCHOOL</h4>
-                                <p className="text-xs text-slate-400">Sector 15, Dwarka, New Delhi • CBSE Affiliation No: 2130849</p>
+                                <h4 className="font-black text-slate-800 text-base uppercase">{tenant?.name || "Official School Receipt"}</h4>
+                                <p className="text-xs text-slate-400">Fee Payment Acknowledgement</p>
                                 <p className="text-xs font-mono font-bold text-blue-600 pt-2">{activeReceipt.receiptNo}</p>
                             </div>
 

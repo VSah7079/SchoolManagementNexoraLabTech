@@ -68,94 +68,6 @@ export interface LeaveRecord {
     approvedOn?: string;
 }
 
-const INITIAL_LEAVES: LeaveRecord[] = [
-    {
-        id: "lv1",
-        studentName: "Rahul Kumar",
-        admissionNo: "ADM202601",
-        classSection: "Class 10-A",
-        leaveType: "Sick Leave",
-        startDate: "2026-08-24",
-        endDate: "2026-08-25",
-        durationDays: 2,
-        reason: "Suffering from high seasonal viral fever. Prescribed 2 days complete rest by family physician Dr. A. K. Verma.",
-        attachmentName: "Medical_Prescription_DrVerma.pdf",
-        contactPhone: "+91 98765 43210",
-        status: "PENDING",
-        appliedOn: "2026-08-22"
-    },
-    {
-        id: "lv2",
-        studentName: "Rahul Kumar",
-        admissionNo: "ADM202601",
-        classSection: "Class 10-A",
-        leaveType: "Casual Leave",
-        startDate: "2026-05-12",
-        endDate: "2026-05-14",
-        durationDays: 3,
-        reason: "Attending elder sister's wedding ceremony in our ancestral village, Varanasi.",
-        contactPhone: "+91 98765 43210",
-        status: "APPROVED",
-        remarks: "Sanctioned. Please collect homework assignments for Mathematics & Science before departure.",
-        appliedOn: "2026-05-08",
-        approvedBy: "Mrs. Sunita Roy (Class Advisor)",
-        approvedOn: "2026-05-09"
-    },
-    {
-        id: "lv3",
-        studentName: "Pooja Hegde",
-        admissionNo: "ADM202614",
-        classSection: "Class 10-B",
-        leaveType: "Sick Leave",
-        startDate: "2026-08-20",
-        endDate: "2026-08-20",
-        durationDays: 1,
-        reason: "Dental checkup and minor wisdom tooth extraction at Apollo Clinic.",
-        attachmentName: "Dental_Appointment_Receipt.jpg",
-        contactPhone: "+91 98111 22334",
-        status: "APPROVED",
-        remarks: "Approved for medical absence.",
-        appliedOn: "2026-08-18",
-        approvedBy: "Mr. Raj Kumar",
-        approvedOn: "2026-08-19"
-    },
-    {
-        id: "lv4",
-        studentName: "Amit Sharma",
-        admissionNo: "ADM202619",
-        classSection: "Class 11-A",
-        leaveType: "Casual Leave",
-        startDate: "2026-08-18",
-        endDate: "2026-08-19",
-        durationDays: 2,
-        reason: "Going out of town for passport physical biometric verification appointment.",
-        contactPhone: "+91 98222 33445",
-        status: "REJECTED",
-        remarks: "Midterm practical mock assessments are scheduled on these dates. Attendance is mandatory.",
-        appliedOn: "2026-08-15",
-        approvedBy: "Dr. Vikram Seth (Principal)",
-        approvedOn: "2026-08-16"
-    },
-    {
-        id: "lv5",
-        studentName: "Ananya Deshmukh",
-        admissionNo: "ADM202604",
-        classSection: "Class 11-Sci",
-        leaveType: "Duty Leave",
-        startDate: "2026-08-28",
-        endDate: "2026-08-29",
-        durationDays: 2,
-        reason: "Representing school team at Inter-State CBSE Science Olympiad Exhibition in New Delhi.",
-        attachmentName: "CBSE_Olympiad_Invitation.pdf",
-        contactPhone: "+91 98333 44556",
-        status: "APPROVED",
-        remarks: "Official Duty (OD) authorized. Full attendance credit granted.",
-        appliedOn: "2026-08-20",
-        approvedBy: "Mr. Anand Varma (Science HOD)",
-        approvedOn: "2026-08-21"
-    }
-];
-
 const getStudentInitials = (fullName: string) => {
     const parts = fullName.trim().split(" ").filter(Boolean);
     if (parts.length === 0) return "ST";
@@ -183,7 +95,7 @@ const LeaveApplication = () => {
 
     const leaveSlipRef = useRef<HTMLDivElement>(null);
 
-    const [leaves, setLeaves] = useState<LeaveRecord[]>(INITIAL_LEAVES);
+    const [leaves, setLeaves] = useState<LeaveRecord[]>([]);
     const [loadingLeaves, setLoadingLeaves] = useState(false);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -201,7 +113,7 @@ const LeaveApplication = () => {
         try {
             setLoadingLeaves(true);
             const res = await api.get("/teachers/leaves");
-            if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+            if (res.data?.data && Array.isArray(res.data.data)) {
                 const mapped: LeaveRecord[] = res.data.data.map((item: any) => ({
                     id: item._id || item.id,
                     studentName: item.studentName || item.applicantName || item.teacherName || "Student",

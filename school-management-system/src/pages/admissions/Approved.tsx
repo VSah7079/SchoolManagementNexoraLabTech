@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import api from "../../services/api";
 import { 
     Users, 
     Search, 
@@ -40,111 +41,6 @@ interface ApprovedRecord {
     documentsVerified: boolean;
 }
 
-const INITIAL_APPROVED: ApprovedRecord[] = [
-    { 
-        id: "apv1", 
-        applicationNo: "APP-2026-082", 
-        studentName: "Sana Sen", 
-        parentName: "Meenakshi Sen", 
-        gradeLevel: "Class 10", 
-        section: "Section A",
-        rollNo: "2026-10A-018",
-        phone: "+91 98765 22002", 
-        email: "meena.sen@gmail.com", 
-        testScore: 88,
-        feeStatus: "PAID", 
-        feeAmount: 45000,
-        enrolledStatus: "ENROLLED",
-        approvalDate: "2026-08-14",
-        documentsVerified: true
-    },
-    { 
-        id: "apv2", 
-        applicationNo: "APP-2026-081", 
-        studentName: "Aarav Gupta", 
-        parentName: "Rajesh Gupta", 
-        gradeLevel: "Class 9", 
-        section: "Unassigned",
-        rollNo: "-",
-        phone: "+91 98765 22001", 
-        email: "rajesh.gupta@gmail.com", 
-        testScore: 82,
-        feeStatus: "PENDING", 
-        feeAmount: 42000,
-        enrolledStatus: "CONFIRMED_AWAITING_FEE",
-        approvalDate: "2026-08-15",
-        documentsVerified: true
-    },
-    { 
-        id: "apv3", 
-        applicationNo: "APP-2026-084", 
-        studentName: "Ananya Nair", 
-        parentName: "Sunil Nair", 
-        gradeLevel: "Class 1", 
-        section: "Section B",
-        rollNo: "2026-01B-006",
-        phone: "+91 98765 22004", 
-        email: "sunil.nair@gmail.com", 
-        testScore: 94,
-        feeStatus: "PAID", 
-        feeAmount: 38000,
-        enrolledStatus: "ENROLLED",
-        approvalDate: "2026-08-10",
-        documentsVerified: true
-    },
-    { 
-        id: "apv4", 
-        applicationNo: "APP-2026-085", 
-        studentName: "Dia Malhotra", 
-        parentName: "Karan Malhotra", 
-        gradeLevel: "Class 11", 
-        section: "Section Science",
-        rollNo: "2026-11S-024",
-        phone: "+91 98765 22003", 
-        email: "karan.m@gmail.com", 
-        testScore: 79,
-        feeStatus: "PAID", 
-        feeAmount: 52000,
-        enrolledStatus: "ENROLLED",
-        approvalDate: "2026-08-11",
-        documentsVerified: true
-    },
-    { 
-        id: "apv5", 
-        applicationNo: "APP-2026-088", 
-        studentName: "Rohan Varma", 
-        parentName: "Sanjay Varma", 
-        gradeLevel: "Class 9", 
-        section: "Unassigned",
-        rollNo: "-",
-        phone: "+91 98765 22009", 
-        email: "sanjay.v@gmail.com", 
-        testScore: 85,
-        feeStatus: "PENDING", 
-        feeAmount: 42000,
-        enrolledStatus: "CONFIRMED_AWAITING_FEE",
-        approvalDate: "2026-08-16",
-        documentsVerified: true
-    },
-    { 
-        id: "apv6", 
-        applicationNo: "APP-2026-090", 
-        studentName: "Pooja Sharma", 
-        parentName: "Anil Sharma", 
-        gradeLevel: "Class 12", 
-        section: "Section Commerce",
-        rollNo: "2026-12C-012",
-        phone: "+91 98765 22012", 
-        email: "anil.sharma@gmail.com", 
-        testScore: 91,
-        feeStatus: "PAID", 
-        feeAmount: 54000,
-        enrolledStatus: "ENROLLED",
-        approvalDate: "2026-08-09",
-        documentsVerified: true
-    }
-];
-
 const GRADES = ["All Grades", "Class 1", "Class 9", "Class 10", "Class 11", "Class 12"];
 
 const getStudentInitials = (fullName: string) => {
@@ -168,7 +64,56 @@ const getAvatarColor = (name: string) => {
 };
 
 const Approved = () => {
-    const [approvedList, setApprovedList] = useState<ApprovedRecord[]>(INITIAL_APPROVED);
+    const [approvedList, setApprovedList] = useState<ApprovedRecord[]>([]);
+
+    useEffect(() => {
+        let active = true;
+        api.get<{ data: Array<{
+            _id?: string;
+            applicationNumber?: string;
+            applicantName?: string;
+            studentName?: string;
+            parentName?: string;
+            gradeLevel?: string;
+            interestedClass?: string;
+            phone?: string;
+            email?: string;
+            entranceScore?: number;
+            status?: string;
+            createdAt?: string;
+        }> }>("/admissions")
+            .then((res) => {
+                if (!active || !Array.isArray(res.data?.data)) return;
+                const filtered = res.data.data.filter(
+                    (a) => a.status === "APPROVED" || a.status === "CONFIRMED"
+                );
+                setApprovedList(
+                    filtered.map((item, idx) => ({
+                        id: item._id || `apv-${idx}`,
+                        applicationNo: item.applicationNumber || `APP-${(item._id || "").slice(-4)}`,
+                        studentName: item.applicantName || item.studentName || "Applicant",
+                        parentName: item.parentName || "Parent",
+                        gradeLevel: item.gradeLevel || item.interestedClass || "Class 1",
+                        section: item.status === "CONFIRMED" ? "Assigned" : "Unassigned",
+                        rollNo: "-",
+                        phone: item.phone || "",
+                        email: item.email || "",
+                        testScore: item.entranceScore || 0,
+                        feeStatus: item.status === "CONFIRMED" ? "PAID" : "PENDING",
+                        feeAmount: 0,
+                        enrolledStatus: item.status === "CONFIRMED" ? "ENROLLED" : "CONFIRMED_AWAITING_FEE",
+                        approvalDate: item.createdAt ? new Date(item.createdAt).toISOString().split("T")[0] : "",
+                        documentsVerified: true
+                    }))
+                );
+            })
+            .catch(() => {
+                if (active) setApprovedList([]);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
     const [search, setSearch] = useState("");
     const [selectedGrade, setSelectedGrade] = useState("All Grades");
     const [feeFilter, setFeeFilter] = useState<"ALL" | "PAID" | "PENDING">("ALL");

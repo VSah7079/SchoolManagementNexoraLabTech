@@ -52,8 +52,33 @@ export default function ReportCardGenerator() {
 
     const reportCardRef = useRef<HTMLDivElement>(null);
 
+const BLANK_TEMPLATE_STUDENT: StudentRecord = {
+    id: "preview",
+    name: "",
+    admissionNo: "",
+    rollNo: "",
+    classId: "class_10",
+    className: "Class",
+    section: "A",
+    dob: "",
+    fatherName: "",
+    motherName: "",
+    attendance: 0,
+    totalWorkingDays: 0,
+    promotedTo: "",
+    teacherRemarks: "",
+    subjects: [],
+    coScholastic: {
+        workEducation: "-",
+        artEducation: "-",
+        physicalEducation: "-",
+        discipline: "-",
+        socialSkills: "-"
+    }
+};
+
     // Selected student reference
-    const selectedStudent = students.find(s => s.id === selectedStudentId) || students[0] || DEFAULT_STUDENTS[0];
+    const selectedStudent = students.find(s => s.id === selectedStudentId) || students[0] || BLANK_TEMPLATE_STUDENT;
 
     // Listen to updates from other tabs
     useEffect(() => {

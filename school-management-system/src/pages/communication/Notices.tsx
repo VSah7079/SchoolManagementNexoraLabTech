@@ -35,61 +35,6 @@ interface NoticeRecord {
     pinned: boolean;
 }
 
-const INITIAL_NOTICES: NoticeRecord[] = [
-    { 
-        id: "n1", 
-        noticeNo: "NOT-2026-081",
-        title: "Independence Day Celebrations & Flag Hoisting Protocol", 
-        content: "Independence Day celebrations will be held on 15th August at the main assembly ground. All students, teachers, and staff members are requested to report in immaculate ceremonial uniform by 7:30 AM sharp. Special cultural programs and sweets distribution will follow.", 
-        audience: "ALL", 
-        category: "Event",
-        datePublished: "2026-08-12", 
-        validUntil: "2026-08-16",
-        publishedBy: "Director's Secretariat",
-        status: "active",
-        pinned: true
-    },
-    { 
-        id: "n2", 
-        noticeNo: "NOT-2026-082",
-        title: "Mandatory Academic Council & Syllabus Review Meeting", 
-        content: "A mandatory staff meeting is scheduled for 18th August at 3:00 PM in the Main Seminar Auditorium. Agenda includes Term-1 examination progress analysis, syllabus coverage verification, and student remedial action plans.", 
-        audience: "TEACHERS", 
-        category: "Administrative",
-        datePublished: "2026-08-14", 
-        validUntil: "2026-08-19",
-        publishedBy: "Principal's Office",
-        status: "active",
-        pinned: true
-    },
-    { 
-        id: "n3", 
-        noticeNo: "NOT-2026-083",
-        title: "Term-1 Comprehensive Examination Datesheet & Guidelines", 
-        content: "The official datesheet for Term-1 exams (Class 1 to 12) has been published. Exams will commence from 10th September. Admit cards and syllabus blueprints are available for download in the student and parent portal dashboards.", 
-        audience: "STUDENTS", 
-        category: "Academic",
-        datePublished: "2026-08-10", 
-        validUntil: "2026-09-25",
-        publishedBy: "Controller of Examinations",
-        status: "active",
-        pinned: false
-    },
-    { 
-        id: "n4", 
-        noticeNo: "NOT-2026-084",
-        title: "Parent-Teacher Interaction Session (PTM-2) Schedule", 
-        content: "Quarterly Parent-Teacher Meeting is scheduled for Saturday, 29th August. Parents can book dedicated 15-minute slots with class teachers and subject educators directly via the parent portal.", 
-        audience: "PARENTS", 
-        category: "Academic",
-        datePublished: "2026-08-08", 
-        validUntil: "2026-08-30",
-        publishedBy: "Dean of Student Affairs",
-        status: "active",
-        pinned: false
-    }
-];
-
 const AUDIENCES = ["ALL", "TEACHERS", "STUDENTS", "PARENTS"] as const;
 const CATEGORIES = ["All", "Academic", "Holiday", "Event", "Administrative"] as const;
 
@@ -98,7 +43,7 @@ const Notices = () => {
     const role = user?.role || "DIRECTOR";
     const isManagement = ["DIRECTOR", "PRINCIPAL", "SUPER_ADMIN"].includes(role);
 
-    const [notices, setNotices] = useState<NoticeRecord[]>(INITIAL_NOTICES);
+    const [notices, setNotices] = useState<NoticeRecord[]>([]);
     const [loading, setLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [viewNotice, setViewNotice] = useState<NoticeRecord | null>(null);
@@ -118,7 +63,7 @@ const Notices = () => {
         try {
             setLoading(true);
             const res = await api.get("/communication/notices");
-            if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+            if (Array.isArray(res.data?.data)) {
                 const mapped: NoticeRecord[] = res.data.data.map((n: any, idx: number) => {
                     const aud = (n.audience || "ALL").toUpperCase();
                     let mappedAudience: NoticeRecord["audience"] = "ALL";

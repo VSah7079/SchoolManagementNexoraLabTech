@@ -57,73 +57,8 @@ import {
 } from "../../services/reportCardStore";
 
 // ----------------------------------------------------
-// SHARED CONSTANTS & DATA SETS
+// SHARED INTERFACES & TYPES
 // ----------------------------------------------------
-
-const ACADEMIC_TREND_DATA = [
-    { name: "Term 1 (Jul)", score: 72.4, distinction: 34, target: 80 },
-    { name: "Mid-Term (Oct)", score: 78.8, distinction: 41, target: 82 },
-    { name: "Term 2 (Dec)", score: 83.5, distinction: 48, target: 85 },
-    { name: "Pre-Boards (Feb)", score: 87.2, distinction: 54, target: 88 }
-];
-
-const FINANCIAL_FLOW_DATA = [
-    { month: "Apr", inflow: 52.4, outflow: 34.2, surplus: 18.2 },
-    { month: "May", inflow: 44.8, outflow: 33.5, surplus: 11.3 },
-    { month: "Jun", inflow: 38.2, outflow: 35.1, surplus: 3.1 },
-    { month: "Jul", inflow: 64.5, outflow: 36.8, surplus: 27.7 },
-    { month: "Aug", inflow: 41.2, outflow: 34.9, surplus: 6.3 },
-    { month: "Sep", inflow: 48.6, outflow: 35.5, surplus: 13.1 }
-];
-
-const WING_DISTRIBUTION = [
-    { wing: "Pre-Primary (Play-UKG)", count: 1240, percentage: 14.7, color: "#EC4899", bg: "bg-pink-500", text: "text-pink-600" },
-    { wing: "Primary Wing (1st-5th)", count: 2460, percentage: 29.2, color: "#3B82F6", bg: "bg-blue-500", text: "text-blue-600" },
-    { wing: "Middle Wing (6th-8th)", count: 2120, percentage: 25.2, color: "#8B5CF6", bg: "bg-purple-500", text: "text-purple-600" },
-    { wing: "Secondary Wing (9th-10th)", count: 1480, percentage: 17.6, color: "#10B981", bg: "bg-emerald-500", text: "text-emerald-600" },
-    { wing: "Sr. Secondary (11th-12th)", count: 1120, percentage: 13.3, color: "#F59E0B", bg: "bg-amber-500", text: "text-amber-600" }
-];
-
-const ADMISSION_FUNNEL_DATA = [
-    { name: "Inquiries", count: 420, fill: "#3B82F6" },
-    { name: "Applications", count: 312, fill: "#6366F1" },
-    { name: "Interviews", count: 260, fill: "#8B5CF6" },
-    { name: "Approved", count: 220, fill: "#EC4899" },
-    { name: "Confirmed", count: 184, fill: "#10B981" }
-];
-
-const INITIAL_TEACHER_ACTIVITY = [
-    { id: 1, name: "Mr. Sharma", subject: "Mathematics (9-12)", attendance: 100, syllabus: 92, lessonPlan: 96, grading: 98, status: "Active" },
-    { id: 2, name: "Ms. Priya Sharma", subject: "English Literature", attendance: 96, syllabus: 88, lessonPlan: 92, grading: 94, status: "Active" },
-    { id: 3, name: "Dr. R. K. Gupta", subject: "Physics (11-12)", attendance: 94, syllabus: 85, lessonPlan: 90, grading: 92, status: "Active" },
-    { id: 4, name: "Mrs. Anita Verma", subject: "Biology & EVS", attendance: 100, syllabus: 95, lessonPlan: 100, grading: 96, status: "Active" },
-    { id: 5, name: "Mr. Vikram Joshi", subject: "Computer Science & AI", attendance: 92, syllabus: 90, lessonPlan: 88, grading: 90, status: "Active" }
-];
-
-const FLEET_STATUS = [
-    { id: "BUS-01", route: "Sector 14 to Campus (Route A)", driver: "Ramesh Singh", speed: "34 km/h", status: "On Time", students: "42/45" },
-    { id: "BUS-02", route: "Dwarka Express Line (Route B)", driver: "Manoj Kumar", speed: "28 km/h", status: "On Time", students: "38/40" },
-    { id: "BUS-03", route: "City Center Corridor (Route C)", driver: "Suresh Yadav", speed: "12 km/h", status: "Traffic Delay (8m)", students: "44/45" },
-    { id: "BUS-04", route: "Green Park & Vasant Kunj (Route D)", driver: "Harish Paul", speed: "36 km/h", status: "On Time", students: "39/40" }
-];
-
-const INITIAL_LEAVE_REQUESTS = [
-    { id: "lr1", teacher: "Mr. Ajay Malhotra", dept: "Chemistry (11-12)", type: "Medical Leave", days: "2 Days (Oct 14-15)", substitute: "Dr. R. K. Gupta", status: "PENDING" },
-    { id: "lr2", teacher: "Ms. Neha Sinha", dept: "Primary Social Studies", type: "Casual Leave", days: "1 Day (Oct 16)", substitute: "Mrs. Anita Verma", status: "PENDING" }
-];
-
-const INITIAL_CERT_REQUESTS = [
-    { id: "cert-1", studentName: "Rahul Kumar", classSection: "Class 10-A", certType: "Bonafide Certificate", purpose: "Passport Application", status: "PENDING" },
-    { id: "cert-2", studentName: "Pooja Hegde", classSection: "Class 10-B", certType: "Character Certificate", purpose: "Inter-School State Sports", status: "PENDING" },
-    { id: "cert-3", studentName: "Amit Sharma", classSection: "Class 11-A", certType: "Transfer Certificate (TC)", purpose: "Parent Job Relocation", status: "PENDING" }
-];
-
-const RECENT_TRANSACTIONS = [
-    { id: "TXN-9021", student: "Aarav Sharma", class: "Class 10-A", amount: "₹18,500", type: "Tuition + Lab Fee", method: "UPI / PhonePe", time: "10 mins ago" },
-    { id: "TXN-9020", student: "Diya Patel", class: "Playgroup-B", amount: "₹12,000", type: "Term 2 Fee", method: "Credit Card", time: "24 mins ago" },
-    { id: "TXN-9019", student: "Karan Johar", class: "Class 12-Science", amount: "₹24,000", type: "Board Exam + Lab", method: "Net Banking", time: "45 mins ago" },
-    { id: "TXN-9018", student: "Ananya Saxena", class: "Class 6-C", amount: "₹14,500", type: "Quarterly Fee", method: "Cash / Counter", time: "1 hour ago" }
-];
 
 interface DashboardWingItem {
     wing: string;
@@ -245,16 +180,32 @@ const DashboardPage = () => {
     const [broadcastAudience, setBroadcastAudience] = useState<"all" | "students" | "parents" | "teachers">("all");
     const [broadcastUrgency, setBroadcastUrgency] = useState<"normal" | "high" | "emergency">("normal");
 
-    // State for Approvals (Leaves & Certificates)
-    const [leaveRequests, setLeaveRequests] = useState(INITIAL_LEAVE_REQUESTS);
-    const [certRequests, setCertRequests] = useState(INITIAL_CERT_REQUESTS);
+    interface LeaveRequestItem {
+        id: string;
+        teacher: string;
+        dept: string;
+        type: string;
+        days: string;
+        substitute: string;
+        status: string;
+    }
 
-    // Parent Ward Switcher State (Child Selector)
+    interface CertRequestItem {
+        id: string;
+        studentName: string;
+        classSection: string;
+        certType: string;
+        purpose: string;
+        status: string;
+    }
+
+    // State for Approvals (Leaves & Certificates) — hydrated only from live backend API
+    const [leaveRequests, setLeaveRequests] = useState<LeaveRequestItem[]>([]);
+    const [certRequests, setCertRequests] = useState<CertRequestItem[]>([]);
+
+    // Parent Ward Selector State (hydrated only from /parents/profile/me)
     const [selectedChildIndex, setSelectedChildIndex] = useState(0);
-    const mockChildren = [
-        { name: "Rahul Kumar", rollNo: "12", className: "Class 10", section: "A", admissionNo: "ADM202601", bus: "BUS-01 (Route A)", attendance: 94.0 },
-        { name: "Diya Kumar", rollNo: "06", className: "Class 5", section: "B", admissionNo: "ADM202642", bus: "BUS-01 (Route A)", attendance: 96.5 }
-    ];
+    const [parentChildren, setParentChildren] = useState<StudentProfileData[]>([]);
 
     // Live clock and date
     const [currentDateTime, setCurrentDateTime] = useState("");
@@ -286,7 +237,7 @@ const DashboardPage = () => {
             if (res.data?.data) {
                 const data = res.data.data;
                 setSummary(data);
-                if (data.leaveRequests && data.leaveRequests.length > 0) {
+                if (Array.isArray(data.leaveRequests)) {
                     setLeaveRequests(data.leaveRequests.map((r: NonNullable<DashboardSummary["leaveRequests"]>[number]) => ({
                         id: r._id || r.id || "",
                         teacher: r.applicantName || r.teacherName || r.studentName || "Faculty Member",
@@ -296,6 +247,8 @@ const DashboardPage = () => {
                         substitute: r.remarks || "Assigned",
                         status: r.status || "PENDING"
                     })));
+                } else {
+                    setLeaveRequests([]);
                 }
             }
         } catch (err) {
@@ -315,10 +268,12 @@ const DashboardPage = () => {
                         const data = res.data.data;
                         if (role === "STUDENT") {
                             setStudentProfile(data);
+                        } else if (Array.isArray(data?.children) && data.children.length > 0) {
+                            setParentChildren(data.children);
+                            setStudentProfile(data.children[0]);
                         } else {
-                            if (data?.children && data.children.length > 0) {
-                                setStudentProfile(data.children[0]);
-                            }
+                            setParentChildren([]);
+                            setStudentProfile(null);
                         }
                     } catch (err) {
                         console.error("Error loading dashboard profile:", err);
@@ -342,39 +297,34 @@ const DashboardPage = () => {
     }, [user?.schoolName]);
 
     const getStudentData = () => {
-        const currentChild = role === "PARENT" ? mockChildren[selectedChildIndex] : null;
-        const identifier = currentChild?.admissionNo || studentProfile?.admissionNumber || studentProfile?.name || user?.name || user?.email || "Rahul Kumar";
+        const currentChild = role === "PARENT" ? (parentChildren[selectedChildIndex] || parentChildren[0] || null) : null;
+        const activeRecord = currentChild || studentProfile;
+        const identifier = activeRecord?.admissionNumber || activeRecord?.admissionNo || activeRecord?.name || user?.name || user?.email || "";
         const stored = getStudentReportCard(identifier);
 
-        if (currentChild) {
+        if (activeRecord) {
             return {
                 ...stored,
-                name: currentChild.name,
-                className: currentChild.className,
-                section: currentChild.section,
-                admissionNo: currentChild.admissionNo,
-                rollNo: currentChild.rollNo,
-                attendance: currentChild.attendance
-            };
-        }
-
-        if (studentProfile) {
-            return {
-                ...stored,
-                name: studentProfile.name || stored.name,
-                className: studentProfile.className || stored.className,
-                section: studentProfile.section || stored.section,
-                admissionNo: studentProfile.admissionNumber || stored.admissionNo,
-                fatherName: studentProfile.fatherName || studentProfile.parentName || stored.fatherName,
-                motherName: studentProfile.motherName || stored.motherName,
-                phone: studentProfile.phone || "+91 98765 00200",
-                attendance: studentProfile.attendancePercentage || stored.attendance
+                name: activeRecord.name || user?.name || stored.name,
+                className: activeRecord.className || stored.className,
+                section: activeRecord.section || stored.section,
+                rollNo: activeRecord.rollNo || stored.rollNo,
+                admissionNo: activeRecord.admissionNumber || activeRecord.admissionNo || stored.admissionNo,
+                fatherName: activeRecord.fatherName || activeRecord.parentName || stored.fatherName,
+                motherName: activeRecord.motherName || stored.motherName,
+                phone: activeRecord.phone || user?.phone || "",
+                attendance: activeRecord.attendancePercentage ?? activeRecord.attendance ?? stored.attendance
             };
         }
 
         return {
             ...stored,
-            phone: "+91 98765 00200"
+            name: user?.name || "Student",
+            className: "Not Assigned",
+            section: "-",
+            admissionNo: "Pending",
+            phone: user?.phone || "",
+            attendance: 0
         };
     };
 
@@ -460,12 +410,12 @@ const DashboardPage = () => {
     // 1. DIRECTOR / SUPER_ADMIN / TRUSTEE EXECUTIVE COMMAND CENTER
     // =========================================================================
     const renderDirectorExecutiveDashboard = () => {
-        const academicTrendData = summary?.academicTrend?.length ? summary.academicTrend : ACADEMIC_TREND_DATA;
-        const financialFlowData = summary?.financialFlow?.length ? summary.financialFlow : FINANCIAL_FLOW_DATA;
-        const wingDistributionData = summary?.wingDistribution?.length ? summary.wingDistribution : WING_DISTRIBUTION;
-        const admissionFunnelData = summary?.admissionFunnel?.length ? summary.admissionFunnel : ADMISSION_FUNNEL_DATA;
-        const teacherActivityData: DashboardTeacherActivityItem[] = summary?.teacherActivity || INITIAL_TEACHER_ACTIVITY;
-        const recentTransactionsData = summary?.recentTransactions ?? RECENT_TRANSACTIONS;
+        const academicTrendData = summary?.academicTrend ?? [];
+        const financialFlowData = summary?.financialFlow ?? [];
+        const wingDistributionData = summary?.wingDistribution ?? [];
+        const admissionFunnelData = summary?.admissionFunnel ?? [];
+        const teacherActivityData: DashboardTeacherActivityItem[] = summary?.teacherActivity ?? [];
+        const recentTransactionsData = summary?.recentTransactions ?? [];
 
         const directorDisplayName = user?.name || "School Director";
 
@@ -626,11 +576,10 @@ const DashboardPage = () => {
                             <button
                                 key={t.id}
                                 onClick={() => setActiveTab(t.id as "overview" | "finance" | "academics" | "operations")}
-                                className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                                    isActive
-                                        ? "bg-slate-900 text-white shadow-md shadow-slate-900/20"
-                                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
-                                }`}
+                                className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${isActive
+                                    ? "bg-slate-900 text-white shadow-md shadow-slate-900/20"
+                                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
+                                    }`}
                             >
                                 <t.icon size={15} className={isActive ? "text-blue-400" : "text-slate-400"} />
                                 <span>{t.label}</span>
@@ -805,7 +754,11 @@ const DashboardPage = () => {
                             </div>
 
                             <div className="grid gap-4 md:grid-cols-2">
-                                {leaveRequests.map(req => (
+                                {leaveRequests.length === 0 ? (
+                                    <div className="col-span-full py-6 text-center text-xs font-medium text-slate-400">
+                                        No pending faculty leave requests for your school.
+                                    </div>
+                                ) : leaveRequests.map(req => (
                                     <div key={req.id} className="p-4 rounded-xl border border-slate-200 bg-white shadow-xs flex flex-col justify-between">
                                         <div>
                                             <div className="flex justify-between items-start">
@@ -813,11 +766,10 @@ const DashboardPage = () => {
                                                     <h4 className="text-sm font-bold text-slate-800">{req.teacher}</h4>
                                                     <p className="text-xs text-slate-500 font-medium">{req.dept}</p>
                                                 </div>
-                                                <span className={`text-xxs font-bold px-2 py-0.5 rounded-full ${
-                                                    req.status === "APPROVED" ? "bg-emerald-100 text-emerald-700" :
+                                                <span className={`text-xxs font-bold px-2 py-0.5 rounded-full ${req.status === "APPROVED" ? "bg-emerald-100 text-emerald-700" :
                                                     req.status === "REJECTED" ? "bg-red-100 text-red-700" :
-                                                    "bg-amber-100 text-amber-800"
-                                                }`}>
+                                                        "bg-amber-100 text-amber-800"
+                                                    }`}>
                                                     {req.status}
                                                 </span>
                                             </div>
@@ -989,50 +941,25 @@ const DashboardPage = () => {
                                 <div>
                                     <h3 className="font-bold text-slate-800 text-base flex items-center gap-2">
                                         <Bus size={18} className="text-blue-600" />
-                                        Live GPS Smart Fleet Tracking (42 Buses)
+                                        Fleet &amp; Transport Monitoring
                                     </h3>
-                                    <p className="text-xs text-slate-500">Real-time student transport safety, speeds, route delays and driver connectivity</p>
+                                    <p className="text-xs text-slate-500">Live student transport route status, schedules, and driver alerts</p>
                                 </div>
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
-                                    <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
-                                    38 on Schedule • 4 Minor Traffic
-                                </span>
+                                <Link
+                                    to="/school/transport"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200 hover:bg-blue-100 transition"
+                                >
+                                    Manage Routes &amp; Fleet →
+                                </Link>
                             </div>
-                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                                {FLEET_STATUS.map(bus => (
-                                    <div key={bus.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition flex flex-col justify-between">
-                                        <div>
-                                            <div className="flex items-center justify-between">
-                                                <span className="font-extrabold text-sm text-slate-800">{bus.id}</span>
-                                                <span className={`text-xxs font-bold px-2 py-0.5 rounded-full ${
-                                                    bus.status.includes("Delay") ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-700"
-                                                }`}>
-                                                    {bus.status}
-                                                </span>
-                                            </div>
-                                            <p className="text-xs font-medium text-slate-600 mt-2">{bus.route}</p>
-                                            <div className="mt-3 pt-2 border-t border-slate-200/60 text-xxs space-y-1 text-slate-500">
-                                                <div className="flex justify-between">
-                                                    <span>Driver:</span>
-                                                    <span className="font-bold text-slate-700">{bus.driver}</span>
-                                                </div>
-                                                <div className="flex justify-between">
-                                                    <span>Speed:</span>
-                                                    <span className="font-bold text-blue-600 font-mono">{bus.speed}</span>
-                                                </div>
-                                                <div className="flex justify-between">
-                                                    <span>Students Onboard:</span>
-                                                    <span className="font-bold text-slate-800">{bus.students}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="mt-3 pt-2 text-right">
-                                            <Link to="/school/transport" className="text-xxs font-bold text-blue-600 hover:underline">
-                                                Open Route Map →
-                                            </Link>
-                                        </div>
-                                    </div>
-                                ))}
+                            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
+                                <p className="text-xs font-semibold text-slate-500">
+                                    No live GPS bus telemetry connected yet. Open{" "}
+                                    <Link to="/school/transport" className="text-blue-600 hover:underline font-bold">
+                                        Transport Management
+                                    </Link>{" "}
+                                    to configure routes and dispatch alerts.
+                                </p>
                             </div>
                         </div>
 
@@ -1224,11 +1151,10 @@ const DashboardPage = () => {
                             <button
                                 key={t.id}
                                 onClick={() => setPrincipalTab(t.id as "overview" | "approvals" | "academics" | "roster")}
-                                className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                                    isActive
-                                        ? "bg-indigo-900 text-white shadow-md shadow-indigo-950/20"
-                                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
-                                }`}
+                                className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${isActive
+                                    ? "bg-indigo-900 text-white shadow-md shadow-indigo-950/20"
+                                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
+                                    }`}
                             >
                                 <t.icon size={15} className={isActive ? "text-indigo-400" : "text-slate-400"} />
                                 <span>{t.label}</span>
@@ -1248,33 +1174,12 @@ const DashboardPage = () => {
                                         <h3 className="font-bold text-slate-800 text-base">Active Period Substitutions (Today)</h3>
                                         <p className="text-xs text-slate-500">Auto-allocated replacements for absent faculty members</p>
                                     </div>
-                                    <span className="text-xxs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-                                        100% Covered
-                                    </span>
+                                    <Link to="/academics/timetable" className="text-xxs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full hover:underline">
+                                        View Timetable
+                                    </Link>
                                 </div>
-                                <div className="space-y-3">
-                                    {[
-                                        { period: "Period 2 (10:00 - 10:45 AM)", class: "Class 10-A", subject: "Chemistry", original: "Mr. Ajay Malhotra (On Leave)", substitute: "Dr. R. K. Gupta", status: "In Progress" },
-                                        { period: "Period 4 (11:45 - 12:30 PM)", class: "Class 8-C", subject: "Social Studies", original: "Ms. Neha Sinha (On Leave)", substitute: "Mrs. Anita Verma", status: "Upcoming" },
-                                        { period: "Period 6 (01:45 - 02:30 PM)", class: "Class 9-B", subject: "Mathematics", original: "Mr. Vikas Sharma (Half Day)", substitute: "Mr. Vikram Joshi", status: "Upcoming" }
-                                    ].map((sub, idx) => (
-                                        <div key={idx} className="p-3.5 rounded-xl border border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                            <div>
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-xs font-bold text-indigo-900">{sub.class}</span>
-                                                    <span className="text-xxs text-slate-400">•</span>
-                                                    <span className="text-xs font-semibold text-slate-700">{sub.subject}</span>
-                                                    <span className="text-xxs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-mono font-bold">{sub.period}</span>
-                                                </div>
-                                                <p className="text-xxs text-slate-500 mt-1">
-                                                    Original: <span className="line-through">{sub.original}</span> → Assigned: <strong className="text-emerald-700">{sub.substitute}</strong>
-                                                </p>
-                                            </div>
-                                            <span className="text-xxs font-bold px-2 py-1 rounded bg-white border border-slate-200 text-slate-700 self-start sm:self-auto">
-                                                {sub.status}
-                                            </span>
-                                        </div>
-                                    ))}
+                                <div className="py-6 text-center text-xs font-medium text-slate-400">
+                                    No active substitute assignments logged today. Approve faculty leave requests or update timetable substitutions as needed.
                                 </div>
                             </div>
                         </div>
@@ -1318,14 +1223,17 @@ const DashboardPage = () => {
                             </div>
 
                             <div className="grid gap-4 md:grid-cols-3">
-                                {certRequests.map(cert => (
+                                {certRequests.length === 0 ? (
+                                    <div className="col-span-full py-6 text-center text-xs font-medium text-slate-400">
+                                        No pending certificate approval requests.
+                                    </div>
+                                ) : certRequests.map(cert => (
                                     <div key={cert.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
                                         <div>
                                             <div className="flex justify-between items-start">
                                                 <h4 className="font-bold text-slate-900 text-sm">{cert.studentName}</h4>
-                                                <span className={`text-xxs font-bold px-2 py-0.5 rounded-full ${
-                                                    cert.status === "APPROVED" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"
-                                                }`}>
+                                                <span className={`text-xxs font-bold px-2 py-0.5 rounded-full ${cert.status === "APPROVED" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"
+                                                    }`}>
                                                     {cert.status}
                                                 </span>
                                             </div>
@@ -1356,7 +1264,11 @@ const DashboardPage = () => {
                                 </span>
                             </div>
                             <div className="grid gap-4 md:grid-cols-2">
-                                {leaveRequests.map(req => (
+                                {leaveRequests.length === 0 ? (
+                                    <div className="col-span-full py-6 text-center text-xs font-medium text-slate-400">
+                                        No pending faculty leave requests for your school.
+                                    </div>
+                                ) : leaveRequests.map(req => (
                                     <div key={req.id} className="p-4 rounded-xl border border-slate-200 bg-white shadow-xs flex flex-col justify-between">
                                         <div>
                                             <div className="flex justify-between items-start">
@@ -1364,11 +1276,10 @@ const DashboardPage = () => {
                                                     <h4 className="text-sm font-bold text-slate-800">{req.teacher}</h4>
                                                     <p className="text-xs text-slate-500 font-medium">{req.dept}</p>
                                                 </div>
-                                                <span className={`text-xxs font-bold px-2 py-0.5 rounded-full ${
-                                                    req.status === "APPROVED" ? "bg-emerald-100 text-emerald-700" :
+                                                <span className={`text-xxs font-bold px-2 py-0.5 rounded-full ${req.status === "APPROVED" ? "bg-emerald-100 text-emerald-700" :
                                                     req.status === "REJECTED" ? "bg-red-100 text-red-700" :
-                                                    "bg-amber-100 text-amber-800"
-                                                }`}>
+                                                        "bg-amber-100 text-amber-800"
+                                                    }`}>
                                                     {req.status}
                                                 </span>
                                             </div>
@@ -1404,22 +1315,12 @@ const DashboardPage = () => {
                             <h3 className="font-bold text-slate-800 text-base">Class-Wise Pass Rate & Subject Performance Heatmap</h3>
                             <p className="text-xs text-slate-500">Term 2 performance standards comparison across grade standards</p>
                         </div>
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            {[
-                                { class: "Class 10 (Board)", passRate: 99.2, avgScore: 87.2, topper: "Aarav Sharma (98.4%)" },
-                                { class: "Class 12 (Science)", passRate: 98.8, avgScore: 89.1, topper: "Karan Johar (99.0%)" },
-                                { class: "Class 9 (Secondary)", passRate: 96.4, avgScore: 81.4, topper: "Rahul Kumar (95.0%)" },
-                                { class: "Class 11 (Commerce)", passRate: 97.5, avgScore: 84.6, topper: "Ananya Saxena (96.2%)" }
-                            ].map((c, idx) => (
-                                <div key={idx} className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
-                                    <div className="flex justify-between items-center">
-                                        <span className="font-bold text-slate-800 text-sm">{c.class}</span>
-                                        <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">{c.passRate}% Pass</span>
-                                    </div>
-                                    <p className="text-xs text-slate-600">Batch Average: <strong>{c.avgScore}%</strong></p>
-                                    <p className="text-xxs text-indigo-700 font-semibold">Top Rank: {c.topper}</p>
-                                </div>
-                            ))}
+                        <div className="py-6 text-center text-xs font-medium text-slate-400">
+                            No published examination analytics yet. Publish exam scores in{" "}
+                            <Link to="/academics/results" className="text-indigo-600 font-bold hover:underline">
+                                Examinations &amp; Results
+                            </Link>{" "}
+                            to view class performance heatmaps.
                         </div>
                         <div className="pt-3 border-t border-slate-100 text-right">
                             <Link to="/academics/results" className="text-xs font-bold text-indigo-600 hover:underline">
@@ -1486,26 +1387,26 @@ const DashboardPage = () => {
                             <CheckSquare size={22} />
                             <span className="text-xxs font-bold bg-emerald-50 px-1.5 py-0.5 rounded text-emerald-700">Present</span>
                         </div>
-                        <p className="mt-4 text-2xl font-bold text-slate-800">38 / 40</p>
-                        <p className="text-xs text-slate-500 mt-1">Class 10-A Attendance (95%)</p>
+                        <p className="mt-4 text-2xl font-bold text-slate-800">{summary?.attendance?.avgAttendance ?? 0}%</p>
+                        <p className="text-xs text-slate-500 mt-1">Campus Student Attendance Today</p>
                     </div>
 
                     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                         <div className="flex items-center justify-between text-indigo-600">
                             <FileEdit size={22} />
-                            <span className="text-xxs font-bold bg-indigo-50 px-1.5 py-0.5 rounded text-indigo-700">Pending</span>
+                            <span className="text-xxs font-bold bg-indigo-50 px-1.5 py-0.5 rounded text-indigo-700">Roster</span>
                         </div>
-                        <p className="mt-4 text-2xl font-bold text-slate-800">12 Submissions</p>
-                        <p className="text-xs text-slate-500 mt-1">Assignments to Grade</p>
+                        <p className="mt-4 text-2xl font-bold text-slate-800">{summary?.counts?.totalStudents ?? 0}</p>
+                        <p className="text-xs text-slate-500 mt-1">Enrolled Students</p>
                     </div>
 
                     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                         <div className="flex items-center justify-between text-purple-600">
                             <Award size={22} />
-                            <span className="text-xxs font-bold bg-purple-50 px-1.5 py-0.5 rounded text-purple-700">Track</span>
+                            <span className="text-xxs font-bold bg-purple-50 px-1.5 py-0.5 rounded text-purple-700">Faculty</span>
                         </div>
-                        <p className="mt-4 text-2xl font-bold text-slate-800">92% Covered</p>
-                        <p className="text-xs text-slate-500 mt-1">Unit 4 Electromagnetism & Optics</p>
+                        <p className="mt-4 text-2xl font-bold text-slate-800">{summary?.counts?.totalTeachers ?? 0}</p>
+                        <p className="text-xs text-slate-500 mt-1">Active Teaching Staff</p>
                     </div>
                 </div>
 
@@ -1514,39 +1415,16 @@ const DashboardPage = () => {
                     <div className="md:col-span-8 rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
                         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                             <h3 className="font-bold text-slate-800 text-base">Today's Class Schedule</h3>
-                            <Link to="/students/attendance" className="text-xs font-bold text-blue-600 hover:underline">
-                                Mark Register →
+                            <Link to="/academics/timetable" className="text-xs font-bold text-blue-600 hover:underline">
+                                View Master Timetable →
                             </Link>
                         </div>
-                        <div className="space-y-3">
-                            {[
-                                { class: "Class 10 - A", subject: "Physics (Theory)", topic: "Electromagnetic Induction", time: "09:00 - 10:00 AM", room: "Room 204", status: "Completed" },
-                                { class: "Class 9 - B", subject: "Chemistry (Foundation)", topic: "Atomic Structure & Isotopes", time: "10:30 - 11:30 AM", room: "Room 108", status: "Live Now" },
-                                { class: "Class 11 - A", subject: "Physics Lab", topic: "Prism Refraction & Optics", time: "01:00 - 02:00 PM", room: "Science Lab 2", status: "Upcoming" },
-                                { class: "Class 12 - Sci", subject: "Physics Tutorial", topic: "Semiconductor Diodes", time: "02:15 - 03:00 PM", room: "Room 302", status: "Upcoming" }
-                            ].map((lec, idx) => (
-                                <div key={idx} className="p-3.5 rounded-xl border border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                    <div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-bold text-xs text-slate-800">{lec.class}</span>
-                                            <span className="text-xxs text-slate-400">•</span>
-                                            <span className="font-semibold text-xs text-blue-700">{lec.subject}</span>
-                                            <span className="text-xxs font-mono bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-600">{lec.room}</span>
-                                        </div>
-                                        <p className="text-xxs text-slate-500 mt-1">Topic: {lec.topic}</p>
-                                    </div>
-                                    <div className="flex items-center gap-2 self-start sm:self-auto">
-                                        <span className="text-xxs font-mono font-bold text-slate-600">{lec.time}</span>
-                                        <span className={`text-xxs font-bold px-2 py-0.5 rounded-full ${
-                                            lec.status === "Completed" ? "bg-emerald-100 text-emerald-700" :
-                                            lec.status === "Live Now" ? "bg-blue-100 text-blue-700 animate-pulse" :
-                                            "bg-slate-100 text-slate-600"
-                                        }`}>
-                                            {lec.status}
-                                        </span>
-                                    </div>
-                                </div>
-                            ))}
+                        <div className="py-8 text-center text-xs font-medium text-slate-400">
+                            Open{" "}
+                            <Link to="/academics/timetable" className="text-blue-600 font-bold hover:underline">
+                                Timetable &amp; Periods
+                            </Link>{" "}
+                            to inspect or configure your live teaching schedule.
                         </div>
                     </div>
 
@@ -1555,24 +1433,11 @@ const DashboardPage = () => {
                         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
                             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                                 <h3 className="font-bold text-slate-800 text-sm">Grading Queue</h3>
-                                <span className="text-xxs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">12 Pending</span>
+                                <Link to="/academics/assignments" className="text-xxs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">View All</Link>
                             </div>
-                            <div className="space-y-2 text-xs">
-                                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex justify-between items-center">
-                                    <div>
-                                        <p className="font-bold text-slate-800">Aarav Sharma</p>
-                                        <p className="text-xxs text-slate-400">Class 10-A • Physics Numerical Ch-4</p>
-                                    </div>
-                                    <Link to="/academics/assignments" className="text-xxs font-bold text-blue-600 hover:underline">Grade →</Link>
-                                </div>
-                                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex justify-between items-center">
-                                    <div>
-                                        <p className="font-bold text-slate-800">Rahul Kumar</p>
-                                        <p className="text-xxs text-slate-400">Class 10-A • Physics Numerical Ch-4</p>
-                                    </div>
-                                    <Link to="/academics/assignments" className="text-xxs font-bold text-blue-600 hover:underline">Grade →</Link>
-                                </div>
-                            </div>
+                            <p className="text-xs text-slate-500">
+                                Review submitted student homework and digital assignments from your classes.
+                            </p>
                             <Link to="/academics/assignments" className="block text-center text-xs font-bold text-blue-600 hover:underline pt-2">
                                 Open All Assignments →
                             </Link>
@@ -1582,9 +1447,8 @@ const DashboardPage = () => {
                         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
                             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                                 <h3 className="font-bold text-slate-800 text-sm">Parent Meetings (PTM)</h3>
-                                <span className="text-xxs font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">2 Booked</span>
                             </div>
-                            <p className="text-xs text-slate-500">Scheduled slots for Class 10-A academic discussion.</p>
+                            <p className="text-xs text-slate-500">Manage parent-teacher meeting appointments for your classes.</p>
                             <Link to="/communication/ptm" className="text-xs font-bold text-purple-600 hover:underline block text-right">
                                 Open PTM Scheduler →
                             </Link>
@@ -1649,43 +1513,41 @@ const DashboardPage = () => {
                         </p>
                     </div>
 
-                    {/* Ward Selector (if parent has multiple children) */}
-                    <div className="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 self-start sm:self-auto">
-                        <span className="text-xxs font-bold text-slate-500 uppercase px-2">Select Child:</span>
-                        {mockChildren.map((ch, idx) => (
-                            <button
-                                key={ch.admissionNo}
-                                onClick={() => setSelectedChildIndex(idx)}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    selectedChildIndex === idx
+                    {/* Ward Selector (only when parent has multiple linked children) */}
+                    {parentChildren.length > 0 && (
+                        <div className="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 self-start sm:self-auto flex-wrap">
+                            <span className="text-xxs font-bold text-slate-500 uppercase px-2">Linked Child:</span>
+                            {parentChildren.map((ch, idx) => (
+                                <button
+                                    key={ch.admissionNumber || ch.admissionNo || idx}
+                                    onClick={() => setSelectedChildIndex(idx)}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${selectedChildIndex === idx
                                         ? "bg-blue-600 text-white shadow-xs"
                                         : "bg-white text-slate-700 hover:bg-slate-50"
-                                }`}
-                            >
-                                {ch.name} ({ch.className}-{ch.section})
-                            </button>
-                        ))}
-                    </div>
+                                        }`}
+                                >
+                                    {ch.name || "Student"} ({ch.className || "Class"}-{ch.section || "-"})
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </div>
 
                 {/* Child Quick Bio Card */}
                 <div className="rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50/60 via-indigo-50/40 to-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
                         <div className="h-14 w-14 rounded-2xl bg-blue-600 text-white font-black text-xl flex items-center justify-center shadow-md shrink-0">
-                            {studentData.name.charAt(0)}
+                            {(studentData.name || "S").charAt(0)}
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
                                 <h2 className="text-base font-extrabold text-slate-900">{studentData.name}</h2>
                                 <span className="text-xxs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
-                                    Active Student
+                                    {parentChildren.length > 0 ? "Active Student" : "No Linked Ward Yet"}
                                 </span>
                             </div>
                             <p className="text-xs text-slate-600 mt-0.5">
-                                {studentData.className} - {studentData.section} • Roll #{studentData.rollNo || "12"} • Admission: <span className="font-mono font-bold text-blue-700">{studentData.admissionNo}</span>
-                            </p>
-                            <p className="text-xxs text-slate-400 mt-0.5">
-                                Class Advisor: Mrs. Anjali Sen • Bus Transport: Route A (BUS-01)
+                                {studentData.className} - {studentData.section} • Roll #{studentData.rollNo || "-"} • Admission: <span className="font-mono font-bold text-blue-700">{studentData.admissionNo}</span>
                             </p>
                         </div>
                     </div>
@@ -1927,27 +1789,12 @@ const DashboardPage = () => {
                                 Full Week Timetable →
                             </Link>
                         </div>
-                        <div className="space-y-3">
-                            {[
-                                { period: "Period 1", time: "09:00 - 10:00 AM", subject: "Physics", teacher: "Dr. R. K. Gupta", room: "Room 204" },
-                                { period: "Period 2", time: "10:00 - 11:00 AM", subject: "Chemistry", teacher: "Mr. Ajay Malhotra", room: "Room 204" },
-                                { period: "Period 3", time: "11:30 - 12:30 PM", subject: "Mathematics", teacher: "Mr. Sharma", room: "Room 204" },
-                                { period: "Period 4", time: "01:00 - 02:00 PM", subject: "Physics Lab", teacher: "Dr. R. K. Gupta", room: "Science Lab 2" }
-                            ].map((p, idx) => (
-                                <div key={idx} className="p-3 rounded-xl border border-slate-100 bg-slate-50 flex items-center justify-between text-xs">
-                                    <div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-bold text-slate-900">{p.period}: {p.subject}</span>
-                                            <span className="text-xxs text-slate-400">•</span>
-                                            <span className="text-xxs text-slate-500">{p.teacher}</span>
-                                        </div>
-                                        <p className="text-xxs text-slate-400 mt-0.5">{p.room}</p>
-                                    </div>
-                                    <span className="text-xxs font-mono font-bold bg-white border border-slate-200 px-2 py-1 rounded text-slate-700">
-                                        {p.time}
-                                    </span>
-                                </div>
-                            ))}
+                        <div className="py-6 text-center text-xs font-medium text-slate-400">
+                            Open{" "}
+                            <Link to="/academics/timetable" className="text-blue-600 font-bold hover:underline">
+                                Full Week Timetable
+                            </Link>{" "}
+                            to view your assigned class periods and subject teachers.
                         </div>
                     </div>
 
@@ -1991,12 +1838,12 @@ const DashboardPage = () => {
         role === "PRINCIPAL"
             ? renderPrincipalDashboard()
             : role === "TEACHER"
-            ? renderTeacherDashboard()
-            : role === "PARENT"
-            ? renderParentDashboard()
-            : role === "STUDENT"
-            ? renderStudentDashboard()
-            : renderDirectorExecutiveDashboard();
+                ? renderTeacherDashboard()
+                : role === "PARENT"
+                    ? renderParentDashboard()
+                    : role === "STUDENT"
+                        ? renderStudentDashboard()
+                        : renderDirectorExecutiveDashboard();
 
     const studentData = getStudentData();
     const isAman = studentData.name.toLowerCase().includes("aman");

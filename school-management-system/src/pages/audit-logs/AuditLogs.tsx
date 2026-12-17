@@ -12,14 +12,6 @@ interface AuditLogRecord {
     ipAddress: string;
 }
 
-const INITIAL_LOGS: AuditLogRecord[] = [
-    { id: "log1", timestamp: "2026-08-16T12:30:15Z", actorName: "Dr. Alok Sen", actorRole: "Director", actionEvent: "Updated global CBSE grading standards configurations", ipAddress: "192.168.1.45" },
-    { id: "log2", timestamp: "2026-08-16T11:45:00Z", actorName: "Mrs. Sen", actorRole: "Teacher", actionEvent: "Uploaded Term-1 Chemistry examination grade sheets", ipAddress: "192.168.1.102" },
-    { id: "log3", timestamp: "2026-08-16T09:20:10Z", actorName: "Mr. Sharma", actorRole: "Teacher", actionEvent: "Dispatched attendance warnings SMS reminders to Class 10-A parents", ipAddress: "192.168.1.84" },
-    { id: "log4", timestamp: "2026-08-15T15:10:22Z", actorName: "Principal Mathur", actorRole: "Principal", actionEvent: "Authorized leave application request for Mr. Kumar", ipAddress: "192.168.1.5" },
-    { id: "log5", timestamp: "2026-08-15T10:04:12Z", actorName: "Admin System", actorRole: "Super Admin", actionEvent: "Nightly automated cloud database backup completed successfully", ipAddress: "127.0.0.1" }
-];
-
 const ROLES_FILTER = ["Director", "Principal", "Teacher", "Super Admin"];
 
 const getRoleBadgeColor = (role: string) => {
@@ -36,7 +28,7 @@ const getRoleBadgeColor = (role: string) => {
 
 const AuditLogs = () => {
     const { user } = useAuth();
-    const [logs, setLogs] = useState<AuditLogRecord[]>(INITIAL_LOGS);
+    const [logs, setLogs] = useState<AuditLogRecord[]>([]);
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [selectedRole, setSelectedRole] = useState("all");
@@ -46,7 +38,7 @@ const AuditLogs = () => {
         try {
             setLoading(true);
             const res = await api.get("/audit-logs");
-            if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+            if (res.data?.data && Array.isArray(res.data.data)) {
                 const mapped: AuditLogRecord[] = res.data.data.map((l: any, idx: number) => ({
                     id: l._id || l.id || `log_${idx}`,
                     timestamp: l.createdAt || new Date().toISOString(),

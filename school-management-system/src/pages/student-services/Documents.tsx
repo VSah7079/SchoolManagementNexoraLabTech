@@ -71,7 +71,7 @@ const generateDefaultDocsForStudent = (student: StudentRecord): StudentDocument[
         fileSize: "1.4 MB", 
         uploadedDate: "2026-04-12", 
         issuingAuthority: "UIDAI Government of India",
-        verifiedBy: "Registrar Office (Mr. Sharma)",
+        verifiedBy: "Registrar Office",
         verifiedOn: "2026-04-14",
         status: "VERIFIED" 
     },

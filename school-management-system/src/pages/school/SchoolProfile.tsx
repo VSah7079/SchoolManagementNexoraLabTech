@@ -43,33 +43,33 @@ interface SchoolData {
     description: string;
 }
 
-const INITIAL_SCHOOL_DATA: SchoolData = {
-    name: "Delhi Public Academy",
-    code: "DPA-2026",
+const EMPTY_SCHOOL_DATA: SchoolData = {
+    name: "",
+    code: "",
     logoUrl: "",
-    establishedYear: "2010",
-    principalName: "Dr. Rajesh Sharma",
-    directorName: "Director Vijay Kumar",
+    establishedYear: "",
+    principalName: "",
+    directorName: "",
     principalSignatureUrl: "",
     directorSignatureUrl: "",
-    affiliationBoard: "CBSE (Central Board of Secondary Education)",
-    affiliationNo: "CBSE/AFF/2130849",
-    accreditation: "Grade A++ (National Quality Standard)",
-    email: "info@dpaacademy.edu.in",
-    phone: "+91 98765 43210",
-    website: "www.dpaacademy.edu.in",
-    address: "Sector 15, Dwarka",
-    city: "New Delhi",
-    state: "Delhi",
-    pinCode: "110075",
+    affiliationBoard: "",
+    affiliationNo: "",
+    accreditation: "",
+    email: "",
+    phone: "",
+    website: "",
+    address: "",
+    city: "",
+    state: "",
+    pinCode: "",
     country: "India",
-    description: "Delhi Public Academy is a premier educational institution dedicated to cultivating academic excellence, character development, and critical thinking. We offer comprehensive CBSE curriculum integration with state-of-the-art smart school infrastructure and robotics laboratories."
+    description: ""
 };
 
 const SchoolProfile = () => {
     const [isEditing, setIsEditing] = useState(false);
-    const [school, setSchool] = useState<SchoolData>(INITIAL_SCHOOL_DATA);
-    const [formData, setFormData] = useState<SchoolData>(INITIAL_SCHOOL_DATA);
+    const [school, setSchool] = useState<SchoolData>(EMPTY_SCHOOL_DATA);
+    const [formData, setFormData] = useState<SchoolData>(EMPTY_SCHOOL_DATA);
     const [, setSaving] = useState(false);
 
     const logoInputRef = useRef<HTMLInputElement>(null);
@@ -88,14 +88,14 @@ const SchoolProfile = () => {
                         name: d.name || "",
                         code: d.code || "",
                         logoUrl: d.logo || d.settings?.logoUrl || "",
-                        establishedYear: String(d.establishedYear || "2010"),
-                        principalName: d.principalName || "Dr. Rajesh Sharma",
-                        directorName: d.directorName || "Director Vijay Kumar",
+                        establishedYear: d.establishedYear ? String(d.establishedYear) : "",
+                        principalName: d.principalName || "",
+                        directorName: d.directorName || "",
                         principalSignatureUrl: d.principalSignatureUrl || "",
                         directorSignatureUrl: d.directorSignatureUrl || "",
-                        affiliationBoard: d.affiliationBoard || "CBSE (Central Board of Secondary Education)",
-                        affiliationNo: d.affiliationNo || "CBSE/AFF/2130849",
-                        accreditation: d.accreditation || "Grade A++ (National Quality Standard)",
+                        affiliationBoard: d.affiliationBoard || "",
+                        affiliationNo: d.affiliationNo || "",
+                        accreditation: d.accreditation || "",
                         email: d.email || "",
                         phone: d.phone || "",
                         website: d.website || "",

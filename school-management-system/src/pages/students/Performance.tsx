@@ -1,15 +1,15 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Cell } from "recharts";
-import { 
-    Award, 
-    Search, 
-    TrendingUp, 
-    AlertTriangle, 
-    GraduationCap, 
-    ShieldCheck, 
-    CheckCircle2, 
-    FileSpreadsheet, 
+import {
+    Award,
+    Search,
+    TrendingUp,
+    AlertTriangle,
+    GraduationCap,
+    ShieldCheck,
+    CheckCircle2,
+    FileSpreadsheet,
     ArrowUpRight,
     Star,
     X,
@@ -37,20 +37,6 @@ interface PerformanceRecord {
     rank: number;
     performanceLabel: "exceeding" | "passing" | "needs-attention";
 }
-
-const INITIAL_PERFORMANCE: PerformanceRecord[] = [
-    { id: "p1", admissionNo: "ADM202601", name: "Rahul Kumar", classId: "c10", className: "Class 10", section: "A", mathScore: 92, scienceScore: 88, englishScore: 95, overallAverage: 91.6, rank: 1, performanceLabel: "exceeding" },
-    { id: "p2", admissionNo: "ADM202602", name: "Priya Sharma", classId: "c10", className: "Class 10", section: "A", mathScore: 88, scienceScore: 92, englishScore: 89, overallAverage: 89.6, rank: 2, performanceLabel: "exceeding" },
-    { id: "p3", admissionNo: "ADM202603", name: "Aman Verma", classId: "c9", className: "Class 9", section: "B", mathScore: 45, scienceScore: 52, englishScore: 58, overallAverage: 51.6, rank: 5, performanceLabel: "needs-attention" },
-    { id: "p4", admissionNo: "ADM202604", name: "Ananya Deshmukh", classId: "c11", className: "Class 11", section: "Sci-A", mathScore: 78, scienceScore: 82, englishScore: 75, overallAverage: 78.3, rank: 3, performanceLabel: "passing" },
-    { id: "p5", admissionNo: "ADM202605", name: "Divya Teja", classId: "c10", className: "Class 10", section: "B", mathScore: 61, scienceScore: 58, englishScore: 64, overallAverage: 61.0, rank: 4, performanceLabel: "passing" }
-];
-
-const GRADE_DISTRIBUTION_DATA = [
-    { name: "Exceeding (90%+)", count: 2, fill: "#10B981" },
-    { name: "Passing (60-89%)", count: 2, fill: "#3B82F6" },
-    { name: "Needs Attention (<60%)", count: 1, fill: "#EF4444" }
-];
 
 const CLASSES_LIST = [
     { id: "all", name: "All Classes" },
@@ -103,7 +89,7 @@ interface ReportCardSubjectScore {
 
 const buildPerformanceFromStore = (): PerformanceRecord[] => {
     const students = getStoredReportCards();
-    if (!students || students.length === 0) return INITIAL_PERFORMANCE;
+    if (!students || students.length === 0) return [];
 
     const mapped: PerformanceRecord[] = students.map((st) => {
         const mathSub = st.subjects.find(s => s.name.toLowerCase().includes("math") || s.name.toLowerCase().includes("number"));
@@ -129,7 +115,7 @@ const buildPerformanceFromStore = (): PerformanceRecord[] => {
 
         const classId = st.classId.includes("10") ? "c10" : st.classId.includes("9") ? "c9" : st.classId.includes("11") ? "c11" : st.classId.includes("12") ? "c12" : st.classId.includes("nursery") ? "c_nur" : "c1";
 
-        const performanceLabel: "exceeding" | "passing" | "needs-attention" = 
+        const performanceLabel: "exceeding" | "passing" | "needs-attention" =
             overallAverage >= 90 ? "exceeding" : overallAverage >= 60 ? "passing" : "needs-attention";
 
         return {
@@ -178,12 +164,12 @@ const Performance = () => {
 
     // Filter Logic
     const filteredRecords = performanceData.filter(r => {
-        const matchesSearch = 
-            r.name.toLowerCase().includes(search.toLowerCase()) || 
+        const matchesSearch =
+            r.name.toLowerCase().includes(search.toLowerCase()) ||
             r.admissionNo.toLowerCase().includes(search.toLowerCase());
         const matchesClass = selectedClass === "all" || r.classId === selectedClass;
         const matchesSection = selectedSection === "All" || r.section === selectedSection;
-        const matchesStatus = 
+        const matchesStatus =
             statusFilter === "ALL" ||
             (statusFilter === "EXCEEDING" && r.performanceLabel === "exceeding") ||
             (statusFilter === "PASSING" && r.performanceLabel === "passing") ||
@@ -193,10 +179,17 @@ const Performance = () => {
     });
 
     const failingStudents = performanceData.filter(r => r.performanceLabel === "needs-attention");
-    const classCohortAverage = Math.round(
-        performanceData.reduce((acc, c) => acc + c.overallAverage, 0) / (performanceData.length || 1)
-    );
-    const highestCohortScore = Math.max(...performanceData.map(r => r.overallAverage));
+    const classCohortAverage = performanceData.length > 0
+        ? Math.round(performanceData.reduce((acc, c) => acc + c.overallAverage, 0) / performanceData.length)
+        : 0;
+    const highestCohortScore = performanceData.length > 0
+        ? Math.max(...performanceData.map(r => r.overallAverage))
+        : 0;
+    const gradeDistributionData = [
+        { name: "Exceeding (90%+)", count: performanceData.filter(r => r.performanceLabel === "exceeding").length, fill: "#10B981" },
+        { name: "Passing (60-89%)", count: performanceData.filter(r => r.performanceLabel === "passing").length, fill: "#3B82F6" },
+        { name: "Needs Attention (<60%)", count: failingStudents.length, fill: "#EF4444" }
+    ];
 
     // Dynamic Subject Marks Breakdown for Marksheet
     const getStudentSubjectMarks = (student: PerformanceRecord) => {
@@ -345,17 +338,17 @@ const Performance = () => {
 
                 <div className="h-[220px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={GRADE_DISTRIBUTION_DATA} margin={{ top: 10, right: 20, left: -20, bottom: 5 }}>
+                        <BarChart data={gradeDistributionData} margin={{ top: 10, right: 20, left: -20, bottom: 5 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
                             <XAxis dataKey="name" stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} />
                             <YAxis stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
-                            <RechartsTooltip 
+                            <RechartsTooltip
                                 contentStyle={{ background: "#0F172A", color: "#FFF", borderRadius: 10, border: "none", fontSize: "12px" }}
                                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                 formatter={(value: any) => [`${value} Students`, "Count"]}
                             />
                             <Bar dataKey="count" radius={[8, 8, 0, 0]}>
-                                {GRADE_DISTRIBUTION_DATA.map((entry, index) => (
+                                {gradeDistributionData.map((entry, index) => (
                                     <Cell key={`cell-${index}`} fill={entry.fill} />
                                 ))}
                             </Bar>
@@ -435,11 +428,10 @@ const Performance = () => {
                     <button
                         type="button"
                         onClick={() => setViewMode("grid")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            viewMode === "grid"
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
                                 ? "bg-white text-blue-600 shadow-xs font-bold"
                                 : "text-slate-500 hover:text-slate-800"
-                        }`}
+                            }`}
                     >
                         <LayoutGrid size={13} />
                         <span>Cards</span>
@@ -447,11 +439,10 @@ const Performance = () => {
                     <button
                         type="button"
                         onClick={() => setViewMode("table")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            viewMode === "table"
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
                                 ? "bg-white text-blue-600 shadow-xs font-bold"
                                 : "text-slate-500 hover:text-slate-800"
-                        }`}
+                            }`}
                     >
                         <List size={13} />
                         <span>Table</span>
@@ -498,15 +489,14 @@ const Performance = () => {
                                             </div>
 
                                             {/* Rank Badge */}
-                                            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-black text-xxs border shrink-0 ${
-                                                r.rank === 1
+                                            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-black text-xxs border shrink-0 ${r.rank === 1
                                                     ? "bg-amber-50 border-amber-200 text-amber-700"
                                                     : r.rank === 2
                                                         ? "bg-slate-100 border-slate-200 text-slate-700"
                                                         : r.rank === 3
                                                             ? "bg-orange-50 border-orange-200 text-orange-700"
                                                             : "bg-slate-50 border-slate-200 text-slate-500"
-                                            }`}>
+                                                }`}>
                                                 {r.rank <= 3 && <Star size={11} className={r.rank === 1 ? "fill-amber-500 text-amber-500" : "fill-slate-400 text-slate-400"} />}
                                                 Rank #{r.rank}
                                             </span>
@@ -519,13 +509,12 @@ const Performance = () => {
                                                 <span className="text-blue-600 font-black">Sec {r.section}</span>
                                             </span>
 
-                                            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xxs font-bold border ${
-                                                isExceeding
+                                            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xxs font-bold border ${isExceeding
                                                     ? "bg-emerald-50 border-emerald-200 text-emerald-700"
                                                     : isPassing
                                                         ? "bg-blue-50 border-blue-200 text-blue-700"
                                                         : "bg-rose-50 border-rose-200 text-rose-700"
-                                            }`}>
+                                                }`}>
                                                 {isExceeding ? (
                                                     <>
                                                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -543,13 +532,12 @@ const Performance = () => {
                                         </div>
 
                                         {/* Overall Score Hero Card */}
-                                        <div className={`p-3.5 rounded-xl border ${
-                                            isExceeding
+                                        <div className={`p-3.5 rounded-xl border ${isExceeding
                                                 ? "bg-emerald-50/50 border-emerald-200"
                                                 : isPassing
                                                     ? "bg-blue-50/50 border-blue-200"
                                                     : "bg-rose-50/50 border-rose-200"
-                                        }`}>
+                                            }`}>
                                             <div className="flex items-center justify-between">
                                                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                                                     Aggregate Score
@@ -559,9 +547,8 @@ const Performance = () => {
                                                 </span>
                                             </div>
                                             <div className="flex items-baseline justify-between mt-1">
-                                                <span className={`text-2xl font-black ${
-                                                    isExceeding ? "text-emerald-700" : isPassing ? "text-blue-700" : "text-rose-700"
-                                                }`}>
+                                                <span className={`text-2xl font-black ${isExceeding ? "text-emerald-700" : isPassing ? "text-blue-700" : "text-rose-700"
+                                                    }`}>
                                                     {r.overallAverage}%
                                                 </span>
                                                 <span className="text-xxs font-semibold text-slate-400">
@@ -570,9 +557,8 @@ const Performance = () => {
                                             </div>
                                             <div className="h-1.5 w-full bg-slate-200/80 rounded-full mt-2 overflow-hidden">
                                                 <div
-                                                    className={`h-full rounded-full transition-all duration-500 ${
-                                                        isExceeding ? "bg-emerald-600" : isPassing ? "bg-blue-600" : "bg-rose-600"
-                                                    }`}
+                                                    className={`h-full rounded-full transition-all duration-500 ${isExceeding ? "bg-emerald-600" : isPassing ? "bg-blue-600" : "bg-rose-600"
+                                                        }`}
                                                     style={{ width: `${Math.min(100, r.overallAverage)}%` }}
                                                 />
                                             </div>
@@ -615,130 +601,128 @@ const Performance = () => {
                 <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
-                        <thead>
-                            <tr className="bg-slate-50/80 border-b border-slate-200 text-xxs font-bold text-slate-500 uppercase tracking-wider">
-                                <th className="px-6 py-4">Student Name</th>
-                                <th className="px-6 py-4">Class & Section</th>
-                                <th className="px-6 py-4">Maths</th>
-                                <th className="px-6 py-4">Science</th>
-                                <th className="px-6 py-4">English</th>
-                                <th className="px-6 py-4">Overall Score</th>
-                                <th className="px-6 py-4 text-center">Classification</th>
-                                <th className="px-6 py-4 text-right">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 text-xs sm:text-sm text-slate-700">
-                            {filteredRecords.length === 0 ? (
-                                <tr>
-                                    <td colSpan={8} className="py-12 text-center text-slate-400">
-                                        <p className="text-sm font-semibold text-slate-600">No performance records found</p>
-                                        <p className="text-xs text-slate-400 mt-1">Try adapting search parameters or filters.</p>
-                                    </td>
+                            <thead>
+                                <tr className="bg-slate-50/80 border-b border-slate-200 text-xxs font-bold text-slate-500 uppercase tracking-wider">
+                                    <th className="px-6 py-4">Student Name</th>
+                                    <th className="px-6 py-4">Class & Section</th>
+                                    <th className="px-6 py-4">Maths</th>
+                                    <th className="px-6 py-4">Science</th>
+                                    <th className="px-6 py-4">English</th>
+                                    <th className="px-6 py-4">Overall Score</th>
+                                    <th className="px-6 py-4 text-center">Classification</th>
+                                    <th className="px-6 py-4 text-right">Action</th>
                                 </tr>
-                            ) : (
-                                filteredRecords.map((r) => {
-                                    const initials = getStudentInitials(r.name);
-                                    const colorClass = getAvatarColor(r.name);
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 text-xs sm:text-sm text-slate-700">
+                                {filteredRecords.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={8} className="py-12 text-center text-slate-400">
+                                            <p className="text-sm font-semibold text-slate-600">No performance records found</p>
+                                            <p className="text-xs text-slate-400 mt-1">Try adapting search parameters or filters.</p>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    filteredRecords.map((r) => {
+                                        const initials = getStudentInitials(r.name);
+                                        const colorClass = getAvatarColor(r.name);
 
-                                    return (
-                                        <tr key={r.id} className="hover:bg-slate-50/70 transition">
-                                            {/* Student Name & Initial Avatar */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`h-10 w-10 rounded-xl border flex items-center justify-center font-black text-xs shadow-2xs ${colorClass}`}>
-                                                        {initials}
+                                        return (
+                                            <tr key={r.id} className="hover:bg-slate-50/70 transition">
+                                                {/* Student Name & Initial Avatar */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`h-10 w-10 rounded-xl border flex items-center justify-center font-black text-xs shadow-2xs ${colorClass}`}>
+                                                            {initials}
+                                                        </div>
+                                                        <div>
+                                                            <span className="font-extrabold text-slate-800 text-sm block">
+                                                                {r.name}
+                                                            </span>
+                                                            <span className="font-mono text-[11px] font-semibold text-slate-400 block mt-0.5">
+                                                                {r.admissionNo} • Rank #{r.rank}
+                                                            </span>
+                                                        </div>
                                                     </div>
-                                                    <div>
-                                                        <span className="font-extrabold text-slate-800 text-sm block">
-                                                            {r.name}
-                                                        </span>
-                                                        <span className="font-mono text-[11px] font-semibold text-slate-400 block mt-0.5">
-                                                            {r.admissionNo} • Rank #{r.rank}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </td>
+                                                </td>
 
-                                            {/* Class & Section */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 border border-slate-200 font-bold text-slate-800 text-xs">
-                                                    <span>{r.className}</span>
-                                                    <span className="text-blue-600 font-extrabold">Sec {r.section}</span>
-                                                </span>
-                                            </td>
+                                                {/* Class & Section */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 border border-slate-200 font-bold text-slate-800 text-xs">
+                                                        <span>{r.className}</span>
+                                                        <span className="text-blue-600 font-extrabold">Sec {r.section}</span>
+                                                    </span>
+                                                </td>
 
-                                            {/* Maths Score */}
-                                            <td className="px-6 py-4 whitespace-nowrap font-bold text-slate-800">
-                                                {r.mathScore}%
-                                            </td>
+                                                {/* Maths Score */}
+                                                <td className="px-6 py-4 whitespace-nowrap font-bold text-slate-800">
+                                                    {r.mathScore}%
+                                                </td>
 
-                                            {/* Science Score */}
-                                            <td className="px-6 py-4 whitespace-nowrap font-bold text-slate-800">
-                                                {r.scienceScore}%
-                                            </td>
+                                                {/* Science Score */}
+                                                <td className="px-6 py-4 whitespace-nowrap font-bold text-slate-800">
+                                                    {r.scienceScore}%
+                                                </td>
 
-                                            {/* English Score */}
-                                            <td className="px-6 py-4 whitespace-nowrap font-bold text-slate-800">
-                                                {r.englishScore}%
-                                            </td>
+                                                {/* English Score */}
+                                                <td className="px-6 py-4 whitespace-nowrap font-bold text-slate-800">
+                                                    {r.englishScore}%
+                                                </td>
 
-                                            {/* Overall Average */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className={`text-xs font-black px-2.5 py-1 rounded-lg border ${
-                                                    r.overallAverage >= 90
-                                                        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                                        : r.overallAverage >= 60
-                                                            ? "bg-blue-50 border-blue-200 text-blue-700"
-                                                            : "bg-rose-50 border-rose-200 text-rose-700"
-                                                }`}>
-                                                    {r.overallAverage}% Avg
-                                                </span>
-                                            </td>
+                                                {/* Overall Average */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <span className={`text-xs font-black px-2.5 py-1 rounded-lg border ${r.overallAverage >= 90
+                                                            ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                                            : r.overallAverage >= 60
+                                                                ? "bg-blue-50 border-blue-200 text-blue-700"
+                                                                : "bg-rose-50 border-rose-200 text-rose-700"
+                                                        }`}>
+                                                        {r.overallAverage}% Avg
+                                                    </span>
+                                                </td>
 
-                                            {/* Classification */}
-                                            <td className="px-6 py-4 whitespace-nowrap text-center">
-                                                <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border whitespace-nowrap ${
-                                                    r.performanceLabel === "exceeding" 
-                                                        ? "bg-emerald-50 border-emerald-200 text-emerald-700" 
-                                                        : r.performanceLabel === "passing" 
-                                                            ? "bg-blue-50 border-blue-200 text-blue-700" 
-                                                            : "bg-rose-50 border-rose-200 text-rose-700"
-                                                }`}>
-                                                    {r.performanceLabel === "exceeding" ? (
-                                                        <>
-                                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                                            Exceeding (90%+)
-                                                        </>
-                                                    ) : r.performanceLabel === "passing" ? (
-                                                        "Passing"
-                                                    ) : (
-                                                        <>
-                                                            <AlertTriangle size={12} className="text-rose-600" />
-                                                            Needs Remediation
-                                                        </>
-                                                    )}
-                                                </span>
-                                            </td>
+                                                {/* Classification */}
+                                                <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border whitespace-nowrap ${r.performanceLabel === "exceeding"
+                                                            ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                                            : r.performanceLabel === "passing"
+                                                                ? "bg-blue-50 border-blue-200 text-blue-700"
+                                                                : "bg-rose-50 border-rose-200 text-rose-700"
+                                                        }`}>
+                                                        {r.performanceLabel === "exceeding" ? (
+                                                            <>
+                                                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                                                Exceeding (90%+)
+                                                            </>
+                                                        ) : r.performanceLabel === "passing" ? (
+                                                            "Passing"
+                                                        ) : (
+                                                            <>
+                                                                <AlertTriangle size={12} className="text-rose-600" />
+                                                                Needs Remediation
+                                                            </>
+                                                        )}
+                                                    </span>
+                                                </td>
 
-                                            {/* Actions -> Open Marksheet Dialog! */}
-                                            <td className="px-6 py-4 text-right whitespace-nowrap">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setActiveMarksheetStudent(r)}
-                                                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition cursor-pointer shadow-sm active:scale-95"
-                                                >
-                                                    <Eye size={13} />
-                                                    <span>View Marksheet</span>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
+                                                {/* Actions -> Open Marksheet Dialog! */}
+                                                <td className="px-6 py-4 text-right whitespace-nowrap">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setActiveMarksheetStudent(r)}
+                                                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition cursor-pointer shadow-sm active:scale-95"
+                                                    >
+                                                        <Eye size={13} />
+                                                        <span>View Marksheet</span>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
             )}
 
             {/* ========================================================= */}
@@ -752,7 +736,7 @@ const Performance = () => {
                 return (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
                         <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto animate-in zoom-in-95 duration-200 flex flex-col max-h-[92vh]">
-                            
+
                             {/* Modal Action Header (Not Printed) */}
                             <div className="flex items-center justify-between px-6 py-4 bg-slate-900 text-white border-b border-slate-800 shrink-0">
                                 <div className="flex items-center gap-2.5">
@@ -793,10 +777,10 @@ const Performance = () => {
 
                             {/* Marksheet Printable Body */}
                             <div ref={marksheetPrintRef} className="p-6 sm:p-8 overflow-y-auto bg-slate-50/40 space-y-6">
-                                
+
                                 {/* Marksheet Outer Ornate Frame */}
                                 <div className="bg-white border-4 border-double border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6 relative overflow-hidden">
-                                    
+
                                     {/* Watermark Logo Background */}
                                     <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none select-none">
                                         <GraduationCap size={420} className="text-slate-900" />
@@ -924,7 +908,7 @@ const Performance = () => {
 
                                     {/* 4. Co-Scholastic & Overall Result Summary */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        
+
                                         {/* Co-Scholastic Grades */}
                                         <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-2">
                                             <h5 className="text-[11px] font-black text-slate-800 uppercase tracking-wider">Part 2: Co-Scholastic Activities (3-Point Scale)</h5>
@@ -949,13 +933,12 @@ const Performance = () => {
                                         </div>
 
                                         {/* Result Banner */}
-                                        <div className={`border-2 rounded-xl p-4 flex flex-col justify-between space-y-2 ${
-                                            isExceeding
+                                        <div className={`border-2 rounded-xl p-4 flex flex-col justify-between space-y-2 ${isExceeding
                                                 ? "bg-emerald-50/80 border-emerald-300 text-emerald-900"
                                                 : isPassed
                                                     ? "bg-blue-50/80 border-blue-300 text-blue-900"
                                                     : "bg-rose-50/80 border-rose-300 text-rose-900"
-                                        }`}>
+                                            }`}>
                                             <div>
                                                 <span className="text-[10px] font-bold uppercase tracking-wider block">Final Certified Result</span>
                                                 <h4 className="text-base font-black uppercase tracking-tight mt-0.5">
@@ -993,7 +976,7 @@ const Performance = () => {
 
                                     {/* 6. Official Signatory Stamps & Hologram QR */}
                                     <div className="pt-6 border-t-2 border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-6 text-center text-xs">
-                                        
+
                                         {/* Class Teacher Signature */}
                                         <div className="space-y-1">
                                             <div className="h-9 font-serif italic text-blue-900 font-bold flex items-end justify-center">

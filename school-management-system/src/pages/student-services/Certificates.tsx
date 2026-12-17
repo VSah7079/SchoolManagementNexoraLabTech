@@ -249,18 +249,19 @@ const Certificates = () => {
     const [studentSearch, setStudentSearch] = useState<string>("");
     const [viewScope, setViewScope] = useState<"ALL_CLASS" | "ACTIVE_STUDENT">("ALL_CLASS");
 
-    // Certificate list state
+    // Certificate list state (tenant-scoped, empty by default until issued)
     const [certificates, setCertificates] = useState<CertificateRecord[]>(() => {
         try {
-            const raw = localStorage.getItem(STORAGE_KEY_CERTS);
+            const sub = typeof window !== "undefined" ? (localStorage.getItem("tenantSubdomain") || "default") : "default";
+            const raw = localStorage.getItem(`${STORAGE_KEY_CERTS}_${sub.toLowerCase()}`);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                if (Array.isArray(parsed)) return parsed;
             }
         } catch (e) {
             console.warn("Failed to load certificates from storage:", e);
         }
-        return INITIAL_CERTIFICATES;
+        return [];
     });
 
     const [search, setSearch] = useState("");
@@ -338,7 +339,8 @@ const Certificates = () => {
     const saveCerts = (newCerts: CertificateRecord[]) => {
         setCertificates(newCerts);
         try {
-            localStorage.setItem(STORAGE_KEY_CERTS, JSON.stringify(newCerts));
+            const sub = typeof window !== "undefined" ? (localStorage.getItem("tenantSubdomain") || "default") : "default";
+            localStorage.setItem(`${STORAGE_KEY_CERTS}_${sub.toLowerCase()}`, JSON.stringify(newCerts));
         } catch (e) {
             console.error("Failed to save certificates:", e);
         }

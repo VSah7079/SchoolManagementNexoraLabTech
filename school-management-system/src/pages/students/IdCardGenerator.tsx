@@ -64,97 +64,29 @@ const SCHOOL_CLASSES = [
     { id: "class_12", name: "Class 12" }
 ];
 
-// Sample students across different school tiers (Playgroup to 12th)
-const SAMPLE_STUDENTS: SchoolStudent[] = [
-    {
-        id: "st_1",
-        name: "AARAV SHARMA",
-        admissionNo: "SCH-2026-1042",
-        rollNo: "18",
-        classId: "class_10",
-        className: "Class 10",
-        section: "A",
-        stream: "General Secondary",
-        dob: "14-05-2011",
-        bloodGroup: "O+",
-        house: "Tagore House (Red)",
-        fatherName: "Mr. Rajesh Sharma",
-        motherName: "Mrs. Sunita Sharma",
-        parentPhone: "+91 98765 00001",
-        emergencyPhone: "+91 98111 22233",
-        busRoute: "Route 12",
-        busStop: "Ramphal Chowk, Dwarka",
-        address: "Flat 402, Royal Residency, Sec 14, Dwarka, New Delhi",
-        avatarUrl: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=500&auto=format&fit=crop&q=80",
-        validUntil: "31 March 2027"
-    },
-    {
-        id: "st_2",
-        name: "ANANYA VERMA",
-        admissionNo: "SCH-2026-0914",
-        rollNo: "07",
-        classId: "nursery",
-        className: "Nursery",
-        section: "B",
-        stream: "Early Childhood Foundation",
-        dob: "20-09-2022",
-        bloodGroup: "B+",
-        house: "Sunshine House (Yellow)",
-        fatherName: "Mr. Sanjay Verma",
-        motherName: "Mrs. Neha Verma",
-        parentPhone: "+91 98765 00002",
-        emergencyPhone: "+91 98222 33344",
-        busRoute: "Route 04 (Junior Van)",
-        busStop: "Pocket 1, Sector 9, Rohini",
-        address: "H.No. 45, Sector 9, Rohini, New Delhi 110085",
-        avatarUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?w=500&auto=format&fit=crop&q=80",
-        validUntil: "31 March 2027"
-    },
-    {
-        id: "st_3",
-        name: "ROHAN GUPTA",
-        admissionNo: "SCH-2026-0684",
-        rollNo: "22",
-        classId: "class_5",
-        className: "Class 5",
-        section: "C",
-        stream: "Primary Stage",
-        dob: "11-02-2015",
-        bloodGroup: "A+",
-        house: "Raman House (Blue)",
-        fatherName: "Mr. Manoj Gupta",
-        motherName: "Mrs. Rekha Gupta",
-        parentPhone: "+91 98765 00003",
-        emergencyPhone: "+91 98333 44455",
-        busRoute: "Route 08",
-        busStop: "Main Market, Vasant Kunj",
-        address: "B-12 Vasant Kunj, South West Delhi 110070",
-        avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop&q=80",
-        validUntil: "31 March 2027"
-    },
-    {
-        id: "st_4",
-        name: "PRIYA NAIR",
-        admissionNo: "SCH-2026-1218",
-        rollNo: "31",
-        classId: "class_12",
-        className: "Class 12",
-        section: "A",
-        stream: "Science (PCM + CS)",
-        dob: "30-07-2009",
-        bloodGroup: "AB+",
-        house: "Ashoka House (Green)",
-        fatherName: "Mr. K. Nair",
-        motherName: "Mrs. Lakshmi Nair",
-        parentPhone: "+91 98765 00004",
-        emergencyPhone: "+91 98444 55566",
-        busRoute: "Self / Parent Transit",
-        busStop: "Gate 1 Pick-up Point",
-        address: "Tower 3, Apt 1104, Golf Course Road, Gurugram",
-        avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=80",
-        validUntil: "31 March 2027"
-    }
-];
+// Blank editable ID template used only until real enrolled students are loaded
+const EMPTY_CARD_STUDENT: SchoolStudent = {
+    id: "preview",
+    name: "",
+    admissionNo: "",
+    rollNo: "",
+    classId: "class_10",
+    className: "Class",
+    section: "A",
+    stream: "",
+    dob: "",
+    bloodGroup: "",
+    house: "",
+    fatherName: "",
+    motherName: "",
+    parentPhone: "",
+    emergencyPhone: "",
+    busRoute: "",
+    busStop: "",
+    address: "",
+    avatarUrl: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=500&auto=format&fit=crop&q=80",
+    validUntil: "31 March 2027"
+};
 
 interface BackendIdStudent {
     _id?: string;
@@ -216,12 +148,12 @@ export default function IdCardGenerator() {
     const { tenant } = useTenant();
     const [selectedTemplate, setSelectedTemplate] = useState<CardTemplate>("arch");
     const [activeSide, setActiveSide] = useState<CardSide>("both");
-    const [studentsList, setStudentsList] = useState<SchoolStudent[]>(SAMPLE_STUDENTS);
+    const [studentsList, setStudentsList] = useState<SchoolStudent[]>([]);
     const [selectedClassFilter, setSelectedClassFilter] = useState<string>("ALL");
-    const [selectedStudent, setSelectedStudent] = useState<SchoolStudent>(SAMPLE_STUDENTS[0]);
+    const [selectedStudent, setSelectedStudent] = useState<SchoolStudent>(EMPTY_CARD_STUDENT);
 
     // Bulk / Batch Selection
-    const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([SAMPLE_STUDENTS[0].id]);
+    const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
     const [showBatchPrintModal, setShowBatchPrintModal] = useState(false);
 
     // School Identity & Branding
@@ -249,6 +181,10 @@ export default function IdCardGenerator() {
                     setStudentsList(mapped);
                     setSelectedStudent(mapped[0]);
                     setSelectedStudentIds([mapped[0].id]);
+                } else {
+                    setStudentsList([]);
+                    setSelectedStudent(EMPTY_CARD_STUDENT);
+                    setSelectedStudentIds([]);
                 }
                 if (tenant?.name) {
                     setSchoolName(tenant.name);

@@ -12,29 +12,8 @@ interface FineRecord {
     status: "PAID" | "PENDING";
 }
 
-const INITIAL_FINES: FineRecord[] = [
-    {
-        id: "fn1",
-        bookTitle: "Merchant of Venice",
-        lateDays: 6,
-        fineAmount: 60,
-        dueDate: "2026-08-15",
-        returnDate: "Not Returned Yet",
-        status: "PENDING"
-    },
-    {
-        id: "fn2",
-        bookTitle: "Introduction to Relational Databases",
-        lateDays: 4,
-        fineAmount: 40,
-        dueDate: "2026-04-10",
-        returnDate: "2026-04-14",
-        status: "PAID"
-    }
-];
-
 const FineDetails = () => {
-    const [fines, setFines] = useState<FineRecord[]>(INITIAL_FINES);
+    const [fines, setFines] = useState<FineRecord[]>([]);
     const [processing, setProcessing] = useState(false);
 
     const pendingFines = fines.filter(f => f.status === "PENDING");

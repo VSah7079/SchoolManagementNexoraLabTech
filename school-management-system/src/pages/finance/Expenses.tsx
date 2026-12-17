@@ -30,59 +30,6 @@ interface ExpenseRecord {
     paymentMode: "Bank Transfer" | "NEFT / RTGS" | "Cheque" | "UPI";
 }
 
-const INITIAL_EXPENSES: ExpenseRecord[] = [
-    { 
-        id: "ex1", 
-        expenseCode: "EXP-2026-0012", 
-        payeeName: "Staff Payroll Clearing", 
-        category: "SALARY", 
-        amount: 1250000, 
-        expenseDate: "2026-08-01", 
-        note: "Monthly teaching and non-teaching employee salaries for August session",
-        paymentMode: "Bank Transfer"
-    },
-    { 
-        id: "ex2", 
-        expenseCode: "EXP-2026-0013", 
-        payeeName: "State Electricity Board", 
-        category: "UTILITIES", 
-        amount: 48000, 
-        expenseDate: "2026-08-05", 
-        note: "Main school campus power grid bill & solar grid maintenance",
-        paymentMode: "NEFT / RTGS"
-    },
-    { 
-        id: "ex3", 
-        expenseCode: "EXP-2026-0014", 
-        payeeName: "Rana Tech Solutions", 
-        category: "MAINTENANCE", 
-        amount: 32000, 
-        expenseDate: "2026-08-10", 
-        note: "Smart classroom projector servicing, optical audio repair and cable upgrades",
-        paymentMode: "UPI"
-    },
-    { 
-        id: "ex4", 
-        expenseCode: "EXP-2026-0015", 
-        payeeName: "Office Depot Supplies", 
-        category: "OPERATIONS", 
-        amount: 15000, 
-        expenseDate: "2026-08-12", 
-        note: "Bulk procurement of CBSE examination answer booklets & stamp registers",
-        paymentMode: "Cheque"
-    },
-    { 
-        id: "ex5", 
-        expenseCode: "EXP-2026-0016", 
-        payeeName: "Google Ads & Social Media", 
-        category: "MARKETING", 
-        amount: 25000, 
-        expenseDate: "2026-08-14", 
-        note: "Digital admissions promotional campaign for upcoming academic intake",
-        paymentMode: "Bank Transfer"
-    }
-];
-
 const CATEGORIES = ["ALL", "SALARY", "OPERATIONS", "MAINTENANCE", "UTILITIES", "MARKETING"];
 
 const getCategoryBadge = (cat: ExpenseRecord["category"]) => {
@@ -101,7 +48,7 @@ const getCategoryBadge = (cat: ExpenseRecord["category"]) => {
 };
 
 const Expenses = () => {
-    const [expenses, setExpenses] = useState<ExpenseRecord[]>(INITIAL_EXPENSES);
+    const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("ALL");
@@ -120,7 +67,7 @@ const Expenses = () => {
         try {
             setLoading(true);
             const res = await api.get("/finance/expenses");
-            if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+            if (res.data?.data && Array.isArray(res.data.data)) {
                 const mapped: ExpenseRecord[] = res.data.data.map((item: any, idx: number) => {
                     let cat: ExpenseRecord["category"] = "OPERATIONS";
                     const itemCat = (item.category || "").toUpperCase();

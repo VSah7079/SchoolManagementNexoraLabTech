@@ -389,10 +389,10 @@ export const DEFAULT_STUDENTS: StudentRecord[] = [
 ];
 
 export const DEFAULT_BRANDING: SchoolBranding = {
-    schoolName: "NEXORA INTERNATIONAL ACADEMY",
-    schoolAffiliation: "Affiliated to CBSE, New Delhi | Affiliation No: 894102 | School Code: 14092",
-    schoolAddress: "Main Campus, Knowledge Boulevard, Sector 14, Dwarka, New Delhi - 110078",
-    academicSession: "Academic Session - 2026-27",
+    schoolName: "",
+    schoolAffiliation: "",
+    schoolAddress: "",
+    academicSession: `${new Date().getFullYear()}-${String(new Date().getFullYear() + 1).slice(-2)}`,
     customLogo: null,
     teacherSignLabel: "Class Teacher's Signature",
     customTeacherSign: null,
@@ -401,28 +401,33 @@ export const DEFAULT_BRANDING: SchoolBranding = {
     selectedTemplate: "convent"
 };
 
+const getTenantKeySuffix = () => {
+    const sub = typeof window !== "undefined" ? (localStorage.getItem("tenantSubdomain") || "default") : "default";
+    return `_${sub.toLowerCase()}`;
+};
+
 const STORAGE_KEY_STUDENTS = "nexora_student_report_cards";
 const STORAGE_KEY_BRANDING = "nexora_school_branding";
 const UPDATE_EVENT_NAME = "nexora_report_cards_updated";
 
 export function getStoredReportCards(): StudentRecord[] {
     try {
-        const raw = localStorage.getItem(STORAGE_KEY_STUDENTS);
+        const raw = localStorage.getItem(`${STORAGE_KEY_STUDENTS}${getTenantKeySuffix()}`);
         if (raw) {
             const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) {
+            if (Array.isArray(parsed)) {
                 return parsed;
             }
         }
     } catch (e) {
         console.warn("Failed to load stored report cards:", e);
     }
-    return DEFAULT_STUDENTS;
+    return [];
 }
 
 export function saveStoredReportCards(students: StudentRecord[]): void {
     try {
-        localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(students));
+        localStorage.setItem(`${STORAGE_KEY_STUDENTS}${getTenantKeySuffix()}`, JSON.stringify(students));
         window.dispatchEvent(new CustomEvent(UPDATE_EVENT_NAME, { detail: { type: "students", data: students } }));
     } catch (e) {
         console.error("Failed to save report cards:", e);
@@ -431,13 +436,13 @@ export function saveStoredReportCards(students: StudentRecord[]): void {
 
 export function getStoredBranding(fallbackSchoolName?: string): SchoolBranding {
     try {
-        const raw = localStorage.getItem(STORAGE_KEY_BRANDING);
+        const raw = localStorage.getItem(`${STORAGE_KEY_BRANDING}${getTenantKeySuffix()}`);
         if (raw) {
             const parsed = JSON.parse(raw);
             return {
                 ...DEFAULT_BRANDING,
-                schoolName: fallbackSchoolName || parsed.schoolName || DEFAULT_BRANDING.schoolName,
-                ...parsed
+                ...parsed,
+                schoolName: parsed.schoolName || fallbackSchoolName || ""
             };
         }
     } catch (e) {
@@ -445,7 +450,7 @@ export function getStoredBranding(fallbackSchoolName?: string): SchoolBranding {
     }
     return {
         ...DEFAULT_BRANDING,
-        schoolName: fallbackSchoolName || DEFAULT_BRANDING.schoolName
+        schoolName: fallbackSchoolName || ""
     };
 }
 
@@ -453,7 +458,7 @@ export function saveStoredBranding(branding: Partial<SchoolBranding>): void {
     try {
         const current = getStoredBranding();
         const updated = { ...current, ...branding };
-        localStorage.setItem(STORAGE_KEY_BRANDING, JSON.stringify(updated));
+        localStorage.setItem(`${STORAGE_KEY_BRANDING}${getTenantKeySuffix()}`, JSON.stringify(updated));
         window.dispatchEvent(new CustomEvent(UPDATE_EVENT_NAME, { detail: { type: "branding", data: updated } }));
     } catch (e) {
         console.error("Failed to save branding:", e);
@@ -463,21 +468,40 @@ export function saveStoredBranding(branding: Partial<SchoolBranding>): void {
 export function getStudentReportCard(identifier: string): StudentRecord {
     const students = getStoredReportCards();
     const cleanId = (identifier || "").toLowerCase().trim();
-    
-    // Check by ID
+
     const byId = students.find(s => s.id.toLowerCase() === cleanId);
     if (byId) return byId;
 
-    // Check by Admission No
     const byAdm = students.find(s => s.admissionNo.toLowerCase() === cleanId);
     if (byAdm) return byAdm;
 
-    // Check by Name
     const byName = students.find(s => s.name.toLowerCase().includes(cleanId) || cleanId.includes(s.name.toLowerCase()));
     if (byName) return byName;
 
-    // Default to Rahul Kumar
-    return students[0] || DEFAULT_STUDENTS[0];
+    return {
+        id: cleanId || "pending",
+        name: identifier || "Student",
+        admissionNo: "",
+        rollNo: "",
+        classId: "",
+        className: "",
+        section: "",
+        dob: "",
+        fatherName: "",
+        motherName: "",
+        attendance: 0,
+        totalWorkingDays: 0,
+        promotedTo: "",
+        teacherRemarks: "",
+        subjects: [],
+        coScholastic: {
+            workEducation: "-",
+            artEducation: "-",
+            physicalEducation: "-",
+            discipline: "-",
+            socialSkills: "-"
+        }
+    };
 }
 
 export function subscribeToReportCardUpdates(callback: () => void): () => void {

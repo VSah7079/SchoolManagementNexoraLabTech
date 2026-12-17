@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import api from "../../services/api";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Cell } from "recharts";
 import { 
     Award, 
@@ -32,98 +33,16 @@ interface TeacherPerformanceRecord {
     topSkill: string;
 }
 
-const INITIAL_PERFORMANCE: TeacherPerformanceRecord[] = [
-    { 
-        id: "tp1", 
-        employeeId: "EMP202101", 
-        name: "Mr. Rajesh Sharma", 
-        department: "Mathematics", 
-        wing: "Secondary Wing", 
-        subject: "Pure Mathematics", 
-        classCohort: "Class 10-A", 
-        syllabusCompletionRate: 95, 
-        feedbackRating: 4.9, 
-        studentClassAverage: 91.6, 
-        status: "excellent",
-        topSkill: "Olympiad & Board Problem Solving"
-    },
-    { 
-        id: "tp2", 
-        employeeId: "EMP202203", 
-        name: "Ms. Priya Sharma", 
-        department: "English", 
-        wing: "Secondary Wing", 
-        subject: "English Literature", 
-        classCohort: "Class 10-B", 
-        syllabusCompletionRate: 90, 
-        feedbackRating: 4.7, 
-        studentClassAverage: 84.2, 
-        status: "excellent",
-        topSkill: "Debate Coaching & Critical Writing"
-    },
-    { 
-        id: "tp3", 
-        employeeId: "EMP201905", 
-        name: "Dr. Vikram Kumar", 
-        department: "Physics", 
-        wing: "Sr. Secondary", 
-        subject: "Physics & Astronomy", 
-        classCohort: "Class 11-Sci", 
-        syllabusCompletionRate: 78, 
-        feedbackRating: 4.2, 
-        studentClassAverage: 76.5, 
-        status: "satisfactory",
-        topSkill: "Hands-on Practical Demonstrations"
-    },
-    { 
-        id: "tp4", 
-        employeeId: "EMP202409", 
-        name: "Mrs. Ananya Sen", 
-        department: "Chemistry", 
-        wing: "Sr. Secondary", 
-        subject: "Organic Chemistry", 
-        classCohort: "Class 12-Sci", 
-        syllabusCompletionRate: 68, 
-        feedbackRating: 3.9, 
-        studentClassAverage: 62.4, 
-        status: "needs-improvement",
-        topSkill: "Organic Synthesis Lab Safety"
-    },
-    { 
-        id: "tp5", 
-        employeeId: "EMP202012", 
-        name: "Mrs. Meenakshi Iyer", 
-        department: "Social Science", 
-        wing: "Middle Wing", 
-        subject: "History & Civics", 
-        classCohort: "Class 8-A", 
-        syllabusCompletionRate: 94, 
-        feedbackRating: 4.8, 
-        studentClassAverage: 88.0, 
-        status: "excellent",
-        topSkill: "Interactive Historical Roleplay"
-    },
-    { 
-        id: "tp6", 
-        employeeId: "EMP202307", 
-        name: "Mr. Deepak Jain", 
-        department: "Computer Science", 
-        wing: "Middle Wing", 
-        subject: "Python & Robotics", 
-        classCohort: "Class 7-B", 
-        syllabusCompletionRate: 92, 
-        feedbackRating: 4.8, 
-        studentClassAverage: 86.5, 
-        status: "excellent",
-        topSkill: "Algorithmic Logic & Web Development"
-    }
-];
-
-const PERFORMANCE_SUMMARY_DATA = [
-    { name: "Excellent (4.5+ Rating)", count: 4, fill: "#10B981" },
-    { name: "Satisfactory (4.0-4.4)", count: 1, fill: "#3B82F6" },
-    { name: "Needs Improvement (<4.0)", count: 1, fill: "#EF4444" }
-];
+interface BackendTeacherPerf {
+    _id?: string;
+    id?: string;
+    employeeId?: string;
+    name?: string;
+    department?: string;
+    wing?: string;
+    subjects?: string[];
+    qualification?: string;
+}
 
 const DEPARTMENTS = ["All", "Mathematics", "Physics", "Chemistry", "English", "Social Science", "Computer Science"];
 
@@ -148,7 +67,41 @@ const getAvatarColor = (dept: string) => {
 };
 
 const TeacherPerformance = () => {
-    const [performanceRecords] = useState<TeacherPerformanceRecord[]>(INITIAL_PERFORMANCE);
+    const [performanceRecords, setPerformanceRecords] = useState<TeacherPerformanceRecord[]>([]);
+
+    useEffect(() => {
+        let active = true;
+        api.get<{ data: BackendTeacherPerf[] }>("/teachers")
+            .then((res) => {
+                if (!active || !Array.isArray(res.data?.data)) return;
+                setPerformanceRecords(res.data.data.map((t, idx) => ({
+                    id: t._id || t.id || `tp-${idx}`,
+                    employeeId: t.employeeId || "-",
+                    name: t.name || "Teacher",
+                    department: t.department || "General",
+                    wing: t.wing || "Academic Wing",
+                    subject: t.subjects?.join(", ") || "General",
+                    classCohort: t.wing || "Assigned Wing",
+                    syllabusCompletionRate: 0,
+                    feedbackRating: 0,
+                    studentClassAverage: 0,
+                    status: "satisfactory",
+                    topSkill: t.qualification || "Faculty Member"
+                })));
+            })
+            .catch(() => {
+                if (active) setPerformanceRecords([]);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    const performanceSummaryData = [
+        { name: "Excellent (4.5+ Rating)", count: performanceRecords.filter(r => r.status === "excellent").length, fill: "#10B981" },
+        { name: "Satisfactory (4.0-4.4)", count: performanceRecords.filter(r => r.status === "satisfactory").length, fill: "#3B82F6" },
+        { name: "Needs Improvement (<4.0)", count: performanceRecords.filter(r => r.status === "needs-improvement").length, fill: "#EF4444" }
+    ];
     const [search, setSearch] = useState("");
     const [selectedDept, setSelectedDept] = useState("All");
     const [statusFilter, setStatusFilter] = useState<"ALL" | "EXCELLENT" | "SATISFACTORY" | "NEEDS_IMPROVEMENT">("ALL");
@@ -298,7 +251,7 @@ const TeacherPerformance = () => {
 
                     <div className="h-[200px]">
                         <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={PERFORMANCE_SUMMARY_DATA} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
+                            <BarChart data={performanceSummaryData} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
                                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#F1F5F9" />
                                 <XAxis type="number" stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
                                 <YAxis type="category" dataKey="name" stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} width={150} />
@@ -308,7 +261,7 @@ const TeacherPerformance = () => {
                                     formatter={(value: any) => [`${value} Teachers`, "Count"]}
                                 />
                                 <Bar dataKey="count" radius={[0, 8, 8, 0]} maxBarSize={26}>
-                                    {PERFORMANCE_SUMMARY_DATA.map((entry, index) => (
+                                    {performanceSummaryData.map((entry, index) => (
                                         <Cell key={`cell-${index}`} fill={entry.fill} />
                                     ))}
                                 </Bar>

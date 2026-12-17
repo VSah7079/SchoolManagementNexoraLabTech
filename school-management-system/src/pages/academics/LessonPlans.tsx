@@ -13,15 +13,6 @@ interface SyllabusProgress {
     status: "ON_TRACK" | "DELAYED";
 }
 
-const INITIAL_PROGRESS: SyllabusProgress[] = [
-    { id: "sp1", className: "Class 10 - A", classId: "c2", subjectName: "Mathematics", teacherName: "Mr. Sharma", chaptersCompleted: 10, totalChapters: 12, completionRate: 83.3, status: "ON_TRACK" },
-    { id: "sp2", className: "Class 10 - A", classId: "c2", subjectName: "Physics", teacherName: "Mr. Kumar", chaptersCompleted: 8, totalChapters: 12, completionRate: 66.6, status: "DELAYED" },
-    { id: "sp3", className: "Class 10 - A", classId: "c2", subjectName: "Chemistry", teacherName: "Mrs. Sen", chaptersCompleted: 9, totalChapters: 11, completionRate: 81.8, status: "ON_TRACK" },
-    { id: "sp4", className: "Class 9 - B", classId: "c1", subjectName: "English Literature", teacherName: "Ms. Priya", chaptersCompleted: 8, totalChapters: 10, completionRate: 80.0, status: "ON_TRACK" },
-    { id: "sp5", className: "Class 11 - A", classId: "c3", subjectName: "Computer Science", teacherName: "Mrs. Dutta", chaptersCompleted: 6, totalChapters: 10, completionRate: 60.0, status: "DELAYED" },
-    { id: "sp6", className: "Class 12 - A", classId: "c4", subjectName: "Biology", teacherName: "Dr. Alok Sen", chaptersCompleted: 11, totalChapters: 12, completionRate: 91.6, status: "ON_TRACK" }
-];
-
 const CLASSES_LIST = [
     { id: "all", name: "All Cohort Classes" },
     { id: "c1", name: "Class 9" },
@@ -37,7 +28,7 @@ const getInitials = (name: string) => {
 };
 
 const LessonPlans = () => {
-    const [progressList] = useState<SyllabusProgress[]>(INITIAL_PROGRESS);
+    const [progressList] = useState<SyllabusProgress[]>([]);
     const [search, setSearch] = useState("");
     const [selectedClass, setSelectedClass] = useState("all");
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");

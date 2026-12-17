@@ -90,20 +90,36 @@ interface School {
     email: string;
     phone: string;
     address: string;
-    status: "ACTIVE" | "INACTIVE";
+    status: "PENDING_APPROVAL" | "ACTIVE" | "INACTIVE" | "REJECTED";
     subscriptionPlan: string;
-    subscriptionStatus: "ACTIVE" | "PAST_DUE" | "CANCELED" | "TRIAL";
+    requestedPlan?: string;
+    requestedBillingCycle?: string;
+    subscriptionStatus: "PENDING" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "TRIAL";
     subscriptionExpiresAt: string;
     studentCount?: number;
     teacherCount?: number;
-    director?: { name: string; email: string; phone?: string } | null;
+    director?: { name: string; email: string; phone?: string; status?: string } | null;
+    pendingInvoice?: SubscriptionInvoice | null;
+    rejectionReason?: string;
     createdAt?: string;
+}
+
+interface GeneratedCredentials {
+    schoolName: string;
+    schoolCode: string;
+    subdomain: string;
+    loginEmail: string;
+    generatedPassword: string;
+    plan: string;
+    subscriptionStatus: string;
+    expiresAt: string;
 }
 
 interface PlatformStats {
     totalSchools: number;
     activeSchools: number;
     inactiveSchools: number;
+    pendingSchoolApprovals?: number;
     expiredSchools: number;
     trialSchools: number;
     plans: {
@@ -248,6 +264,16 @@ export default function SuperAdminDashboard() {
     const [showEditPlanModal, setShowEditPlanModal] = useState<Plan | null>(null);
     const [showRecordPaymentModal, setShowRecordPaymentModal] = useState(false);
     const [showCreateAdminModal, setShowCreateAdminModal] = useState(false);
+    const [showApproveSchoolModal, setShowApproveSchoolModal] = useState<School | null>(null);
+    const [approveForm, setApproveForm] = useState({
+        planSlug: "FREE",
+        billingCycle: "YEARLY",
+        customLoginEmail: "",
+        customPassword: "",
+        approvePendingInvoice: true
+    });
+    const [approvingSchool, setApprovingSchool] = useState(false);
+    const [generatedCredentials, setGeneratedCredentials] = useState<GeneratedCredentials | null>(null);
     const [updatingInvoiceId, setUpdatingInvoiceId] = useState<string | null>(null);
 
     // Custom Danger / Confirmation Dialog State
@@ -466,6 +492,10 @@ export default function SuperAdminDashboard() {
             if (e.key !== "Escape") return;
             if (confirmModal.open) {
                 setConfirmModal((prev) => ({ ...prev, open: false }));
+            } else if (generatedCredentials) {
+                setGeneratedCredentials(null);
+            } else if (showApproveSchoolModal) {
+                setShowApproveSchoolModal(null);
             } else if (showResetUserPasswordModal) {
                 setShowResetUserPasswordModal(null);
                 setUserResetPasswordVal("");
@@ -493,6 +523,8 @@ export default function SuperAdminDashboard() {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [
         confirmModal.open,
+        generatedCredentials,
+        showApproveSchoolModal,
         showResetUserPasswordModal,
         showResetDirectorPasswordModal,
         showCreateAdminModal,
@@ -884,6 +916,78 @@ export default function SuperAdminDashboard() {
         [invoices]
     );
 
+    const pendingSchoolRequests = useMemo(
+        () => schools.filter((s) => s.status === "PENDING_APPROVAL"),
+        [schools]
+    );
+
+    const handleOpenApproveSchoolModal = (school: School) => {
+        const preferredPlan = (school.pendingInvoice?.plan || school.requestedPlan || school.subscriptionPlan || "FREE").toUpperCase();
+        const preferredCycle = (school.pendingInvoice?.billingCycle || school.requestedBillingCycle || "YEARLY").toUpperCase();
+        setApproveForm({
+            planSlug: preferredPlan,
+            billingCycle: preferredCycle,
+            customLoginEmail: school.director?.email || "",
+            customPassword: "",
+            approvePendingInvoice: true
+        });
+        setShowApproveSchoolModal(school);
+    };
+
+    const handleApproveSchoolSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!showApproveSchoolModal) return;
+        if (approveForm.customPassword.trim() && approveForm.customPassword.trim().length < 6) {
+            toast.error("Custom password must be at least 6 characters long");
+            return;
+        }
+        setApprovingSchool(true);
+        try {
+            const res = await api.put<{ data: { credentials: GeneratedCredentials } }>(
+                `/super-admin/schools/${showApproveSchoolModal._id}/approve`,
+                {
+                    planSlug: approveForm.planSlug,
+                    billingCycle: approveForm.billingCycle,
+                    customLoginEmail: approveForm.customLoginEmail.trim() || undefined,
+                    customPassword: approveForm.customPassword.trim() || undefined,
+                    approvePendingInvoice: approveForm.approvePendingInvoice
+                }
+            );
+            toast.success(`Approved ${showApproveSchoolModal.name} and generated credentials!`);
+            setShowApproveSchoolModal(null);
+            if (res.data?.data?.credentials) {
+                setGeneratedCredentials(res.data.data.credentials);
+            }
+            fetchAllData();
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to approve school registration"));
+        } finally {
+            setApprovingSchool(false);
+        }
+    };
+
+    const handleRejectSchoolRequest = (school: School) => {
+        setConfirmModal({
+            open: true,
+            title: `Reject Registration for '${school.name}'?`,
+            message: `This will reject the school onboarding request (${school.code}) and keep Director login disabled.`,
+            confirmText: "Reject Registration",
+            danger: true,
+            onConfirm: async () => {
+                setConfirmModal((prev) => ({ ...prev, open: false }));
+                try {
+                    await api.put(`/super-admin/schools/${school._id}/reject`, {
+                        reason: "Declined by Super Admin during verification"
+                    });
+                    toast.success(`Rejected request for ${school.name}`);
+                    fetchAllData();
+                } catch (err: unknown) {
+                    toast.error(getErrorMessage(err, "Failed to reject registration"));
+                }
+            }
+        });
+    };
+
     // ============================================================================
     // USER MANAGEMENT & ADD ADMIN
     // ============================================================================
@@ -970,6 +1074,8 @@ export default function SuperAdminDashboard() {
             const isExpired = checkIsExpired(s.subscriptionExpiresAt);
             let matchesStatus = true;
             if (schoolStatusFilter === "ACTIVE") matchesStatus = s.status === "ACTIVE" && !isExpired;
+            else if (schoolStatusFilter === "PENDING_APPROVAL") matchesStatus = s.status === "PENDING_APPROVAL";
+            else if (schoolStatusFilter === "REJECTED") matchesStatus = s.status === "REJECTED";
             else if (schoolStatusFilter === "INACTIVE") matchesStatus = s.status === "INACTIVE";
             else if (schoolStatusFilter === "EXPIRED") matchesStatus = isExpired;
             else if (schoolStatusFilter === "TRIAL") matchesStatus = s.subscriptionStatus === "TRIAL";
@@ -1160,7 +1266,7 @@ export default function SuperAdminDashboard() {
                 <div className="flex items-center gap-1 min-w-max">
                     {[
                         { id: "overview", label: "Overview & Analytics", count: null, icon: BarChart3 },
-                        { id: "schools", label: "School Tenants", count: schools.length, icon: Building2 },
+                        { id: "schools", label: "School Tenants", count: schools.length, alertCount: pendingSchoolRequests.length, icon: Building2 },
                         { id: "plans", label: "SaaS Plans", count: plans.length, icon: Layers },
                         { id: "billing", label: "Billing & Ledger", count: invoices.length, alertCount: pendingApprovalInvoices.length, icon: CreditCard },
                         { id: "users", label: "Platform Users", count: users.length, icon: Users },
@@ -1207,6 +1313,29 @@ export default function SuperAdminDashboard() {
                ============================================================================ */}
             {currentTab === "overview" && (
                 <div className="space-y-6 animate-fadeIn">
+                    {pendingSchoolRequests.length > 0 && (
+                        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+                            <div className="flex items-start gap-3">
+                                <div className="h-10 w-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                                    <Clock className="h-5 w-5" />
+                                </div>
+                                <div>
+                                    <h3 className="text-sm font-black text-amber-950">
+                                        {pendingSchoolRequests.length} Pending School Registration Request{pendingSchoolRequests.length > 1 ? "s" : ""}
+                                    </h3>
+                                    <p className="text-xs text-amber-900 mt-0.5">
+                                        New schools are awaiting approval to generate their official School ID, Login ID, and Password.
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => setTab("schools")}
+                                className="rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2 text-xs font-black text-white shadow-xs transition cursor-pointer shrink-0"
+                            >
+                                Review &amp; Approve Queue
+                            </button>
+                        </div>
+                    )}
                     {/* Primary KPI Cards Grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                         {/* Card 1: Total Schools */}
@@ -1517,6 +1646,90 @@ export default function SuperAdminDashboard() {
                ============================================================================ */}
             {currentTab === "schools" && (
                 <div className="space-y-4 animate-fadeIn">
+                    {/* Pending School Onboarding Requests Queue */}
+                    {pendingSchoolRequests.length > 0 && (
+                        <div className="bg-gradient-to-br from-amber-50 via-white to-orange-50/40 border border-amber-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5">
+                                    <span className="h-9 w-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                                        <Clock className="h-4 w-4" />
+                                    </span>
+                                    <div>
+                                        <h3 className="text-sm font-black text-slate-900">
+                                            Pending School Registration Requests ({pendingSchoolRequests.length})
+                                        </h3>
+                                        <p className="text-xs text-slate-600">
+                                            Approve to activate workspace and generate official School Code, Director Login ID &amp; Password.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                                {pendingSchoolRequests.map((reqSchool) => (
+                                    <div
+                                        key={reqSchool._id}
+                                        className="bg-white border border-amber-200/80 rounded-xl p-4 flex flex-col justify-between gap-3 shadow-2xs"
+                                    >
+                                        <div className="flex flex-wrap items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <h4 className="font-black text-sm text-slate-900">{reqSchool.name}</h4>
+                                                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">
+                                                        {reqSchool.code}
+                                                    </span>
+                                                </div>
+                                                <p className="font-mono text-[11px] text-blue-600 mt-0.5 truncate">
+                                                    {getTenantDisplayHost(reqSchool.subdomain)}
+                                                </p>
+                                            </div>
+                                            <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black uppercase">
+                                                {reqSchool.requestedPlan || reqSchool.subscriptionPlan || "FREE"} • {reqSchool.requestedBillingCycle || "YEARLY"}
+                                            </span>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+                                            <div>
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase block">Director</span>
+                                                <span className="font-bold text-slate-800">{reqSchool.director?.name || "N/A"}</span>
+                                                <div className="text-[11px] text-slate-500 truncate">{reqSchool.director?.email}</div>
+                                            </div>
+                                            <div>
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase block">School Contact</span>
+                                                <span className="font-semibold text-slate-700">{reqSchool.phone}</span>
+                                                <div className="text-[11px] text-slate-500 truncate">{reqSchool.email}</div>
+                                            </div>
+                                        </div>
+
+                                        {reqSchool.pendingInvoice && (
+                                            <div className="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200 text-[11px] text-emerald-950 flex flex-wrap items-center justify-between gap-2">
+                                                <span>
+                                                    UTR/Ref: <strong className="font-mono">{reqSchool.pendingInvoice.transactionId}</strong> ({reqSchool.pendingInvoice.paymentMethod})
+                                                </span>
+                                                <span className="font-black">₹{reqSchool.pendingInvoice.amount.toLocaleString("en-IN")}</span>
+                                            </div>
+                                        )}
+
+                                        <div className="flex items-center justify-end gap-2 pt-1">
+                                            <button
+                                                onClick={() => handleRejectSchoolRequest(reqSchool)}
+                                                className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer"
+                                            >
+                                                Reject
+                                            </button>
+                                            <button
+                                                onClick={() => handleOpenApproveSchoolModal(reqSchool)}
+                                                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs transition cursor-pointer flex items-center gap-1.5"
+                                            >
+                                                <Key className="h-3.5 w-3.5" /> Approve &amp; Generate ID/Pass
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     {/* Filter & Search Bar */}
                     <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
                         <div className="relative flex-1 xl:max-w-sm">
@@ -1560,10 +1773,12 @@ export default function SuperAdminDashboard() {
                                 className="w-full sm:w-auto rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
                             >
                                 <option value="ALL">All Status</option>
+                                <option value="PENDING_APPROVAL">Pending Approval</option>
                                 <option value="ACTIVE">Active</option>
                                 <option value="TRIAL">In Trial</option>
                                 <option value="EXPIRED">Expired</option>
                                 <option value="INACTIVE">Deactivated</option>
+                                <option value="REJECTED">Rejected</option>
                             </select>
 
                             {/* Sort Filter */}
@@ -1733,24 +1948,37 @@ export default function SuperAdminDashboard() {
                                                         </div>
                                                     </td>
                                                     <td className="px-4 py-3.5 align-middle whitespace-nowrap">
-                                                        <button
-                                                            onClick={() => handleToggleStatus(school._id, school.status)}
-                                                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                                                                school.status === "ACTIVE"
-                                                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                                                                    : "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
-                                                            }`}
-                                                        >
-                                                            {school.status === "ACTIVE" ? (
-                                                                <>
-                                                                    <CheckCircle className="h-3 w-3" /> Active
-                                                                </>
-                                                            ) : (
-                                                                <>
-                                                                    <XCircle className="h-3 w-3" /> Inactive
-                                                                </>
-                                                            )}
-                                                        </button>
+                                                        {school.status === "PENDING_APPROVAL" ? (
+                                                            <button
+                                                                onClick={() => handleOpenApproveSchoolModal(school)}
+                                                                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer"
+                                                            >
+                                                                <Clock className="h-3 w-3" /> Pending Approval
+                                                            </button>
+                                                        ) : school.status === "REJECTED" ? (
+                                                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                                                <XCircle className="h-3 w-3" /> Rejected
+                                                            </span>
+                                                        ) : (
+                                                            <button
+                                                                onClick={() => handleToggleStatus(school._id, school.status)}
+                                                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                                                                    school.status === "ACTIVE"
+                                                                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                                                                        : "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
+                                                                }`}
+                                                            >
+                                                                {school.status === "ACTIVE" ? (
+                                                                    <>
+                                                                        <CheckCircle className="h-3 w-3" /> Active
+                                                                    </>
+                                                                ) : (
+                                                                    <>
+                                                                        <XCircle className="h-3 w-3" /> Inactive
+                                                                    </>
+                                                                )}
+                                                            </button>
+                                                        )}
                                                     </td>
                                                     <td className="px-4 py-3.5 align-middle text-right whitespace-nowrap">
                                                         <div className="inline-flex items-center justify-end gap-1">
@@ -1852,16 +2080,25 @@ export default function SuperAdminDashboard() {
                                                     </div>
                                                 </div>
 
-                                                <button
-                                                    onClick={() => handleToggleStatus(school._id, school.status)}
-                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider transition shrink-0 cursor-pointer ${
-                                                        school.status === "ACTIVE"
-                                                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                            : "bg-rose-50 text-rose-700 border border-rose-200"
-                                                    }`}
-                                                >
-                                                    {school.status}
-                                                </button>
+                                                {school.status === "PENDING_APPROVAL" ? (
+                                                    <button
+                                                        onClick={() => handleOpenApproveSchoolModal(school)}
+                                                        className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200 shrink-0 cursor-pointer"
+                                                    >
+                                                        PENDING
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        onClick={() => handleToggleStatus(school._id, school.status)}
+                                                        className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider transition shrink-0 cursor-pointer ${
+                                                            school.status === "ACTIVE"
+                                                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                                : "bg-rose-50 text-rose-700 border border-rose-200"
+                                                        }`}
+                                                    >
+                                                        {school.status}
+                                                    </button>
+                                                )}
                                             </div>
 
                                             {/* Meta pills */}
@@ -4080,6 +4317,208 @@ export default function SuperAdminDashboard() {
                             </button>
                         </div>
                     </form>
+                </div>
+            )}
+
+            {/* ============================================================================
+                MODAL 11: APPROVE PENDING SCHOOL & GENERATE CREDENTIALS
+               ============================================================================ */}
+            {showApproveSchoolModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+                    <form
+                        onSubmit={handleApproveSchoolSubmit}
+                        className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+                    >
+                        <div className="p-6 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-emerald-50/40">
+                            <div>
+                                <h3 className="text-lg font-black text-slate-900">Approve School &amp; Generate Credentials</h3>
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                    {showApproveSchoolModal.name} ({getTenantDisplayHost(showApproveSchoolModal.subdomain)})
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowApproveSchoolModal(null)}
+                                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        <div className="p-6 space-y-4 overflow-y-auto">
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
+                                        Approved Plan
+                                    </label>
+                                    <select
+                                        value={approveForm.planSlug}
+                                        onChange={(e) => setApproveForm({ ...approveForm, planSlug: e.target.value })}
+                                        className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800"
+                                    >
+                                        {dynamicPlanOptions.map((p) => (
+                                            <option key={p.slug} value={p.slug}>{p.label}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
+                                        Billing Cycle
+                                    </label>
+                                    <select
+                                        value={approveForm.billingCycle}
+                                        onChange={(e) => setApproveForm({ ...approveForm, billingCycle: e.target.value })}
+                                        className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800"
+                                    >
+                                        <option value="YEARLY">Yearly (365 Days)</option>
+                                        <option value="MONTHLY">Monthly (30 Days)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
+                                    Director Login ID (Email)
+                                </label>
+                                <input
+                                    type="email"
+                                    required
+                                    value={approveForm.customLoginEmail}
+                                    onChange={(e) => setApproveForm({ ...approveForm, customLoginEmail: e.target.value })}
+                                    className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs font-mono text-slate-800"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
+                                    Password (Leave blank to auto-generate)
+                                </label>
+                                <input
+                                    type="text"
+                                    value={approveForm.customPassword}
+                                    onChange={(e) => setApproveForm({ ...approveForm, customPassword: e.target.value })}
+                                    placeholder="Auto-generated e.g. Nxr@8K4m2P if left blank"
+                                    className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs font-mono text-slate-800"
+                                />
+                            </div>
+
+                            {showApproveSchoolModal.pendingInvoice && (
+                                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        checked={approveForm.approvePendingInvoice}
+                                        onChange={(e) => setApproveForm({ ...approveForm, approvePendingInvoice: e.target.checked })}
+                                        className="mt-0.5 h-4 w-4 rounded text-indigo-600"
+                                    />
+                                    <span>
+                                        Also mark attached invoice <strong>{showApproveSchoolModal.pendingInvoice.invoiceNumber}</strong> (UTR:{" "}
+                                        <span className="font-mono">{showApproveSchoolModal.pendingInvoice.transactionId}</span>) as <strong>PAID</strong>.
+                                    </span>
+                                </label>
+                            )}
+                        </div>
+
+                        <div className="p-4 border-t border-slate-200/70 flex items-center justify-end gap-2 bg-slate-50 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => setShowApproveSchoolModal(null)}
+                                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 transition cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={approvingSchool}
+                                className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-black text-white shadow-md transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                            >
+                                {approvingSchool ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Key className="h-3.5 w-3.5" />}
+                                Approve &amp; Generate Credentials
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {/* ============================================================================
+                MODAL 12: GENERATED SCHOOL CREDENTIALS SUMMARY
+               ============================================================================ */}
+            {generatedCredentials && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+                    <div className="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+                        <div className="p-6 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="h-10 w-10 rounded-xl bg-white/20 flex items-center justify-center">
+                                    <CheckCircle className="h-5 w-5" />
+                                </div>
+                                <div>
+                                    <h3 className="text-base font-black">School Approved &amp; Activated</h3>
+                                    <p className="text-xs text-emerald-100">{generatedCredentials.schoolName}</p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setGeneratedCredentials(null)}
+                                className="p-1.5 rounded-lg hover:bg-white/15 transition cursor-pointer"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+
+                        <div className="p-6 space-y-3 text-xs">
+                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                                <span className="text-slate-500 font-bold uppercase text-[10px]">Official School ID</span>
+                                <span className="font-mono font-black text-slate-900">{generatedCredentials.schoolCode}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                                <span className="text-slate-500 font-bold uppercase text-[10px] shrink-0">Portal URL</span>
+                                <span className="font-mono font-bold text-indigo-700 truncate">
+                                    {getTenantUrl(generatedCredentials.subdomain)}/login
+                                </span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                                <span className="text-slate-500 font-bold uppercase text-[10px] shrink-0">Director Login ID</span>
+                                <span className="font-mono font-bold text-slate-900 truncate">{generatedCredentials.loginEmail}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
+                                <span className="text-amber-800 font-bold uppercase text-[10px] shrink-0">Generated Password</span>
+                                <span className="font-mono font-black text-sm text-amber-950 select-all">
+                                    {generatedCredentials.generatedPassword}
+                                </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500 leading-relaxed pt-1">
+                                Copy and share these login credentials securely with the School Director. They can change the password later or request a reset anytime.
+                            </p>
+                        </div>
+
+                        <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const credsText = [
+                                        `School: ${generatedCredentials.schoolName}`,
+                                        `School ID: ${generatedCredentials.schoolCode}`,
+                                        `Login URL: ${getTenantUrl(generatedCredentials.subdomain)}/login`,
+                                        `Login ID: ${generatedCredentials.loginEmail}`,
+                                        `Password: ${generatedCredentials.generatedPassword}`,
+                                        `Plan: ${generatedCredentials.plan} (${generatedCredentials.subscriptionStatus})`
+                                    ].join("\n");
+                                    copyToClipboard(credsText, "generated-creds");
+                                    toast.success("Credentials copied to clipboard!");
+                                }}
+                                className="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-xs font-black text-white shadow-xs transition cursor-pointer flex items-center gap-1.5"
+                            >
+                                <Copy className="h-3.5 w-3.5" />
+                                {copiedKey === "generated-creds" ? "Copied!" : "Copy Credentials"}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setGeneratedCredentials(null)}
+                                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer"
+                            >
+                                Done
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

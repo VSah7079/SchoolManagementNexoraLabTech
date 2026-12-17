@@ -12,29 +12,8 @@ interface IssuedBookRecord {
     finesAccumulated: number;
 }
 
-const INITIAL_ISSUED: IssuedBookRecord[] = [
-    {
-        id: "ib1",
-        title: "Concepts of Physics Vol 1",
-        author: "H.C. Verma",
-        issueDate: "2026-08-10",
-        dueDate: "2026-08-24",
-        status: "ACTIVE",
-        finesAccumulated: 0
-    },
-    {
-        id: "ib2",
-        title: "Merchant of Venice",
-        author: "William Shakespeare",
-        issueDate: "2026-08-01",
-        dueDate: "2026-08-15",
-        status: "OVERDUE",
-        finesAccumulated: 60 // 6 days late * Rs 10 per day
-    }
-];
-
 const IssuedBooks = () => {
-    const [issuedList, setIssuedList] = useState<IssuedBookRecord[]>(INITIAL_ISSUED);
+    const [issuedList, setIssuedList] = useState<IssuedBookRecord[]>([]);
 
     const handleRenewBook = (id: string, title: string) => {
         setIssuedList(prev =>

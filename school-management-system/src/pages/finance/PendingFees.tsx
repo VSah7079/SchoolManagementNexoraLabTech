@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { DollarSign, Search, Send, CheckCircle2, HelpCircle, X, MessageSquare, Smartphone, Check, Loader2, QrCode, Wallet, CreditCard, Sparkles, ShieldCheck, AlertCircle, LayoutGrid, List } from "lucide-react";
 import api from "../../services/api";
 import { toast } from "react-hot-toast";
+import { useTenant } from "../../context/TenantProvider";
 
 interface PendingFeeRecord {
     id: string;
@@ -14,14 +15,6 @@ interface PendingFeeRecord {
     status: "OVERDUE" | "FIRST_NOTICE" | "FINAL_NOTICE" | "PAID";
 }
 
-const INITIAL_PENDING: PendingFeeRecord[] = [
-    { id: "pf1", admissionNo: "ADM00125", studentName: "Aman Verma", className: "Class 9", section: "B", outstandingAmount: 12000, dueDate: "2026-08-01", status: "FIRST_NOTICE" },
-    { id: "pf2", admissionNo: "ADM00127", studentName: "Divya Teja", className: "Class 10", section: "B", outstandingAmount: 15000, dueDate: "2026-07-15", status: "FINAL_NOTICE" },
-    { id: "pf3", admissionNo: "ADM00130", studentName: "Ronit Roy", className: "Class 12", section: "A", outstandingAmount: 18000, dueDate: "2026-08-10", status: "OVERDUE" },
-    { id: "pf4", admissionNo: "ADM00135", studentName: "Sana Khan", className: "Class 11", section: "C", outstandingAmount: 9000, dueDate: "2026-08-05", status: "OVERDUE" },
-    { id: "pf5", admissionNo: "ADM00140", studentName: "Karan Johar", className: "Class 10", section: "A", outstandingAmount: 14000, dueDate: "2026-08-12", status: "FIRST_NOTICE" }
-];
-
 const getStudentInitials = (fullName: string) => {
     const parts = fullName.trim().split(" ").filter(Boolean);
     if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
@@ -29,7 +22,8 @@ const getStudentInitials = (fullName: string) => {
 };
 
 const PendingFees = () => {
-    const [pendingList, setPendingList] = useState<PendingFeeRecord[]>(INITIAL_PENDING);
+    const { tenant } = useTenant();
+    const [pendingList, setPendingList] = useState<PendingFeeRecord[]>([]);
     const [search, setSearch] = useState("");
     const [selectedStatus, setSelectedStatus] = useState("all");
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
@@ -39,21 +33,19 @@ const PendingFees = () => {
         const fetchPending = async () => {
             try {
                 const res = await api.get("/finance/fees");
-                if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+                if (Array.isArray(res.data?.data)) {
                     const unpaid = res.data.data.filter((f: any) => f.status !== "PAID" && (f.amount - (f.paidAmount || 0)) > 0);
-                    if (unpaid.length > 0) {
-                        const mapped: PendingFeeRecord[] = unpaid.map((f: any, idx: number) => ({
-                            id: f._id || `pf_${idx}`,
-                            admissionNo: f.studentId?.admissionNumber || `ADM001${idx + 25}`,
-                            studentName: f.studentId?.name || f.title || "Student",
-                            className: f.studentId?.className || "Class 10",
-                            section: f.studentId?.section || "A",
-                            outstandingAmount: (f.amount || 12000) - (f.paidAmount || 0),
-                            dueDate: f.dueDate ? new Date(f.dueDate).toISOString().split("T")[0] : "2026-08-01",
-                            status: "FIRST_NOTICE"
-                        }));
-                        setPendingList(mapped);
-                    }
+                    const mapped: PendingFeeRecord[] = unpaid.map((f: any, idx: number) => ({
+                        id: f._id || `pf_${idx}`,
+                        admissionNo: f.studentId?.admissionNumber || "",
+                        studentName: f.studentId?.name || f.title || "Student",
+                        className: f.studentId?.className || "Class",
+                        section: f.studentId?.section || "-",
+                        outstandingAmount: (f.amount || 0) - (f.paidAmount || 0),
+                        dueDate: f.dueDate ? new Date(f.dueDate).toISOString().split("T")[0] : "",
+                        status: "FIRST_NOTICE"
+                    }));
+                    setPendingList(mapped);
                 }
             } catch (e) {
                 console.error("Failed to fetch pending fees", e);
@@ -93,7 +85,7 @@ const PendingFees = () => {
         } catch (e) {
             console.error(e);
             // Local fallback template
-            setCustomMessage(`*Dear Parent/Guardian*,\n\nThis is a reminder from *ABC Public School* regarding the outstanding fee of *₹${record.outstandingAmount.toLocaleString("en-IN")}* for your ward *${record.studentName}* (Adm: ${record.admissionNo}).\n\nPlease clear the balance promptly via UPI:\n🔗 https://smnexora.com/pay-fees?adm=${record.admissionNo}`);
+            setCustomMessage(`*Dear Parent/Guardian*,\n\nThis is a reminder from *${tenant?.name || "your school"}* regarding the outstanding fee of *₹${record.outstandingAmount.toLocaleString("en-IN")}* for your ward *${record.studentName}* (Adm: ${record.admissionNo}).\n\nPlease clear the balance promptly.`);
         }
     };
 

@@ -28,36 +28,17 @@ interface SubjectItem {
     status: "active" | "inactive";
 }
 
-const INITIAL_SUBJECTS: SubjectItem[] = [
-    { id: "sb1", classId: "c9", className: "Class 9", name: "Mathematics", code: "MATH-09", type: "THEORY", maxMarks: 100, passingMarks: 33, status: "active" },
-    { id: "sb2", classId: "c9", className: "Class 9", name: "Physics & Chemistry Practical", code: "PHY-PRAC-09", type: "PRACTICAL", maxMarks: 50, passingMarks: 17, status: "active" },
-    { id: "sb3", classId: "c9", className: "Class 9", name: "English Language & Literature", code: "ENG-09", type: "BOTH", maxMarks: 100, passingMarks: 33, status: "active" },
-    { id: "sb4", classId: "c10", className: "Class 10", name: "Mathematics (Standard/Basic)", code: "MATH-10", type: "THEORY", maxMarks: 100, passingMarks: 33, status: "active" },
-    { id: "sb5", classId: "c10", className: "Class 10", name: "Science & Lab Work", code: "SCI-10", type: "BOTH", maxMarks: 100, passingMarks: 33, status: "active" },
-    { id: "sb6", classId: "c10", className: "Class 10", name: "Social Science", code: "SST-10", type: "THEORY", maxMarks: 100, passingMarks: 33, status: "active" },
-    { id: "sb7", classId: "c11", className: "Class 11", name: "Computer Science & Python", code: "CS-11", type: "BOTH", maxMarks: 100, passingMarks: 33, status: "active" },
-    { id: "sb8", classId: "c11", className: "Class 11", name: "Physics (Core)", code: "PHY-11", type: "BOTH", maxMarks: 100, passingMarks: 33, status: "active" },
-    { id: "sb9", classId: "c12", className: "Class 12", name: "Chemistry & Lab", code: "CHEM-12", type: "BOTH", maxMarks: 100, passingMarks: 33, status: "active" },
-    { id: "sb10", classId: "c12", className: "Class 12", name: "Accountancy & Taxation", code: "ACC-12", type: "THEORY", maxMarks: 100, passingMarks: 33, status: "active" }
-];
-
-const CLASSES_LIST = [
-    { id: "all", name: "All Classes" },
-    { id: "c9", name: "Class 9" },
-    { id: "c10", name: "Class 10" },
-    { id: "c11", name: "Class 11" },
-    { id: "c12", name: "Class 12" }
-];
+const DEFAULT_CLASSES_FILTER = [{ id: "all", name: "All Classes" }];
 
 const Subjects = () => {
-    const [subjects, setSubjects] = useState<SubjectItem[]>(INITIAL_SUBJECTS);
-    const [classList, setClassList] = useState<{ id: string; name: string }[]>(CLASSES_LIST);
+    const [subjects, setSubjects] = useState<SubjectItem[]>([]);
+    const [classList, setClassList] = useState<{ id: string; name: string }[]>(DEFAULT_CLASSES_FILTER);
     const [selectedClass, setSelectedClass] = useState("all");
     const [selectedType, setSelectedType] = useState<string>("ALL");
     const [searchQuery, setSearchQuery] = useState("");
     const [loadingSubjects, setLoadingSubjects] = useState(false);
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
-    
+
     // Modal states
     const [modalOpen, setModalOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -70,25 +51,25 @@ const Subjects = () => {
     const [maxMarks, setMaxMarks] = useState<number>(100);
     const [passingMarks, setPassingMarks] = useState<number>(33);
 
-interface BackendSubjectItem {
-    _id?: string;
-    id?: string;
-    className?: string;
-    name: string;
-    code: string;
-    type?: SubjectItem["type"];
-    maxMarks?: number;
-    passingMarks?: number;
-    status?: SubjectItem["status"];
-}
-
-const getSubErrorMessage = (err: unknown, fallback: string): string => {
-    if (typeof err === "object" && err !== null && "response" in err) {
-        const resp = (err as { response?: { data?: { message?: string } } }).response;
-        if (resp?.data?.message) return resp.data.message;
+    interface BackendSubjectItem {
+        _id?: string;
+        id?: string;
+        className?: string;
+        name: string;
+        code: string;
+        type?: SubjectItem["type"];
+        maxMarks?: number;
+        passingMarks?: number;
+        status?: SubjectItem["status"];
     }
-    return fallback;
-};
+
+    const getSubErrorMessage = (err: unknown, fallback: string): string => {
+        if (typeof err === "object" && err !== null && "response" in err) {
+            const resp = (err as { response?: { data?: { message?: string } } }).response;
+            if (resp?.data?.message) return resp.data.message;
+        }
+        return fallback;
+    };
 
     const fetchClassesAndSubjects = async () => {
         try {
@@ -97,7 +78,7 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
                 api.get<{ data: BackendSubjectItem[] }>("/school/subjects")
             ]);
 
-            if (classesRes.data?.data && classesRes.data.data.length > 0) {
+            if (Array.isArray(classesRes.data?.data)) {
                 const dynamicClasses = [
                     { id: "all", name: "All Classes" },
                     ...classesRes.data.data.map((c) => ({
@@ -108,11 +89,11 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
                 setClassList(dynamicClasses);
             }
 
-            if (subjectsRes.data?.data && subjectsRes.data.data.length > 0) {
+            if (Array.isArray(subjectsRes.data?.data)) {
                 setSubjects(subjectsRes.data.data.map((s) => ({
                     id: s._id || s.id || "",
-                    classId: s.className || "Class 9",
-                    className: s.className || "Class 9",
+                    classId: s.className || "General",
+                    className: s.className || "General",
                     name: s.name,
                     code: s.code,
                     type: s.type || "THEORY",
@@ -136,7 +117,7 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
         ])
             .then(([classesRes, subjectsRes]) => {
                 if (!active) return;
-                if (classesRes.data?.data && classesRes.data.data.length > 0) {
+                if (Array.isArray(classesRes.data?.data)) {
                     setClassList([
                         { id: "all", name: "All Classes" },
                         ...classesRes.data.data.map((c) => ({
@@ -145,11 +126,11 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
                         }))
                     ]);
                 }
-                if (subjectsRes.data?.data && subjectsRes.data.data.length > 0) {
+                if (Array.isArray(subjectsRes.data?.data)) {
                     setSubjects(subjectsRes.data.data.map((s) => ({
                         id: s._id || s.id || "",
-                        classId: s.className || "Class 9",
-                        className: s.className || "Class 9",
+                        classId: s.className || "General",
+                        className: s.className || "General",
                         name: s.name,
                         code: s.code,
                         type: s.type || "THEORY",
@@ -343,7 +324,7 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
                                     onChange={(e) => setSelectedClass(e.target.value)}
                                     className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs text-slate-800 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-2xs cursor-pointer"
                                 >
-                                    {CLASSES_LIST.map((c) => (
+                                    {classList.map((c) => (
                                         <option key={c.id} value={c.id}>{c.name}</option>
                                     ))}
                                 </select>
@@ -358,11 +339,10 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
                             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
                                 <button
                                     onClick={() => setViewMode("grid")}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "grid"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Card View"
                                 >
                                     <LayoutGrid size={14} />
@@ -370,11 +350,10 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
                                 </button>
                                 <button
                                     onClick={() => setViewMode("table")}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "table"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Table View"
                                 >
                                     <List size={14} />
@@ -406,11 +385,10 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
                             <button
                                 key={t.key}
                                 onClick={() => setSelectedType(t.key)}
-                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    selectedType === t.key
-                                        ? "bg-slate-900 text-white shadow-xs"
-                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                }`}
+                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${selectedType === t.key
+                                    ? "bg-slate-900 text-white shadow-xs"
+                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                    }`}
                             >
                                 {t.label}
                             </button>
@@ -455,11 +433,10 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
                                                 </h4>
                                             </div>
 
-                                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold border shrink-0 ${
-                                                s.status === "active"
-                                                    ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                                    : "bg-slate-100 border-slate-200 text-slate-500"
-                                            }`}>
+                                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold border shrink-0 ${s.status === "active"
+                                                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                                : "bg-slate-100 border-slate-200 text-slate-500"
+                                                }`}>
                                                 {s.status === "active" ? (
                                                     <>
                                                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -505,11 +482,10 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
                                             </button>
                                             <button
                                                 onClick={() => handleStatusToggle(s.id, s.name)}
-                                                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition border cursor-pointer ${
-                                                    s.status === "active"
-                                                        ? "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
-                                                        : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
-                                                }`}
+                                                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition border cursor-pointer ${s.status === "active"
+                                                    ? "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
+                                                    : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                                                    }`}
                                             >
                                                 {s.status === "active" ? "Deactivate" : "Activate"}
                                             </button>
@@ -557,11 +533,10 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
                                             <span className="font-bold text-emerald-600 text-xs">{s.passingMarks}</span>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
-                                            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
-                                                s.status === "active" 
-                                                    ? "bg-emerald-50 border-emerald-200 text-emerald-700" 
-                                                    : "bg-slate-100 border-slate-200 text-slate-500"
-                                            }`}>
+                                            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${s.status === "active"
+                                                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                                : "bg-slate-100 border-slate-200 text-slate-500"
+                                                }`}>
                                                 {s.status === "active" ? (
                                                     <>
                                                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -581,11 +556,10 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
                                                 </button>
                                                 <button
                                                     onClick={() => handleStatusToggle(s.id, s.name)}
-                                                    className={`rounded-lg px-3 py-1 text-xs font-bold transition border cursor-pointer ${
-                                                        s.status === "active" 
-                                                            ? "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100" 
-                                                            : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
-                                                    }`}
+                                                    className={`rounded-lg px-3 py-1 text-xs font-bold transition border cursor-pointer ${s.status === "active"
+                                                        ? "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
+                                                        : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                                                        }`}
                                                 >
                                                     {s.status === "active" ? "Deactivate" : "Activate"}
                                                 </button>
@@ -687,7 +661,7 @@ const getSubErrorMessage = (err: unknown, fallback: string): string => {
                                     onChange={(e) => setClassId(e.target.value)}
                                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition bg-white"
                                 >
-                                    {CLASSES_LIST.filter(c => c.id !== "all").map(c => (
+                                    {classList.filter(c => c.id !== "all").map(c => (
                                         <option key={c.id} value={c.id}>{c.name}</option>
                                     ))}
                                 </select>

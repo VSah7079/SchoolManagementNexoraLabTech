@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import api from "../../services/api";
 import { 
     Activity, 
     Search, 
@@ -38,104 +39,16 @@ interface TeacherActivityRecord {
     recentAction: string;
 }
 
-const INITIAL_ACTIVITIES: TeacherActivityRecord[] = [
-    { 
-        id: "act1", 
-        employeeId: "EMP202101", 
-        name: "Mr. Rajesh Sharma", 
-        department: "Mathematics", 
-        wing: "Secondary Wing", 
-        attendanceRate: 100, 
-        homeworkPublished: 98, 
-        marksSubmitted: 100, 
-        lessonPlansUpdated: 95, 
-        lastActive: "2026-08-14T16:00:00Z", 
-        pendingSyllabus: false,
-        syllabusCovered: 19,
-        totalSyllabus: 20,
-        recentAction: "Published Class 10-A Quadratic Equations Problem Set"
-    },
-    { 
-        id: "act2", 
-        employeeId: "EMP202203", 
-        name: "Ms. Priya Sharma", 
-        department: "English", 
-        wing: "Secondary Wing", 
-        attendanceRate: 96, 
-        homeworkPublished: 92, 
-        marksSubmitted: 94, 
-        lessonPlansUpdated: 88, 
-        lastActive: "2026-08-14T16:45:00Z", 
-        pendingSyllabus: false,
-        syllabusCovered: 16,
-        totalSyllabus: 18,
-        recentAction: "Graded Shakespeare Macbeth Essay Submissions"
-    },
-    { 
-        id: "act3", 
-        employeeId: "EMP201905", 
-        name: "Dr. Vikram Kumar", 
-        department: "Physics", 
-        wing: "Sr. Secondary", 
-        attendanceRate: 91, 
-        homeworkPublished: 85, 
-        marksSubmitted: 90, 
-        lessonPlansUpdated: 76, 
-        lastActive: "2026-08-13T20:15:00Z", 
-        pendingSyllabus: true,
-        syllabusCovered: 12,
-        totalSyllabus: 18,
-        recentAction: "Logged Electrostatics Virtual Simulation Lab"
-    },
-    { 
-        id: "act4", 
-        employeeId: "EMP202409", 
-        name: "Mrs. Ananya Sen", 
-        department: "Chemistry", 
-        wing: "Sr. Secondary", 
-        attendanceRate: 94, 
-        homeworkPublished: 80, 
-        marksSubmitted: 85, 
-        lessonPlansUpdated: 70, 
-        lastActive: "2026-08-14T14:30:00Z", 
-        pendingSyllabus: true,
-        syllabusCovered: 11,
-        totalSyllabus: 17,
-        recentAction: "Submitted Organic Chemistry Chapter 4 Module Notes"
-    },
-    { 
-        id: "act5", 
-        employeeId: "EMP202012", 
-        name: "Mrs. Meenakshi Iyer", 
-        department: "Social Science", 
-        wing: "Middle Wing", 
-        attendanceRate: 98, 
-        homeworkPublished: 95, 
-        marksSubmitted: 96, 
-        lessonPlansUpdated: 92, 
-        lastActive: "2026-08-14T17:10:00Z", 
-        pendingSyllabus: false,
-        syllabusCovered: 18,
-        totalSyllabus: 18,
-        recentAction: "Assigned National Movement Timeline Project for Class 8"
-    },
-    { 
-        id: "act6", 
-        employeeId: "EMP202307", 
-        name: "Mr. Deepak Jain", 
-        department: "Computer Science", 
-        wing: "Middle Wing", 
-        attendanceRate: 97, 
-        homeworkPublished: 96, 
-        marksSubmitted: 92, 
-        lessonPlansUpdated: 90, 
-        lastActive: "2026-08-14T15:20:00Z", 
-        pendingSyllabus: false,
-        syllabusCovered: 15,
-        totalSyllabus: 16,
-        recentAction: "Updated Python Loop Structures Coding Lab for Class 7"
-    }
-];
+interface BackendTeacherActivity {
+    _id?: string;
+    id?: string;
+    employeeId?: string;
+    name?: string;
+    department?: string;
+    wing?: string;
+    subjects?: string[];
+    updatedAt?: string;
+}
 
 const DEPARTMENTS = ["All", "Mathematics", "Physics", "Chemistry", "English", "Social Science", "Computer Science"];
 const WINGS = ["All Wings", "Sr. Secondary", "Secondary Wing", "Middle Wing", "Primary Wing"];
@@ -168,7 +81,37 @@ const getProgressBarColor = (val: number) => {
 };
 
 const TeacherActivity = () => {
-    const [activities, setActivities] = useState<TeacherActivityRecord[]>(INITIAL_ACTIVITIES);
+    const [activities, setActivities] = useState<TeacherActivityRecord[]>([]);
+
+    useEffect(() => {
+        let active = true;
+        api.get<{ data: BackendTeacherActivity[] }>("/teachers")
+            .then((res) => {
+                if (!active || !Array.isArray(res.data?.data)) return;
+                setActivities(res.data.data.map((t, idx) => ({
+                    id: t._id || t.id || `t-${idx}`,
+                    employeeId: t.employeeId || "-",
+                    name: t.name || "Teacher",
+                    department: t.department || "General",
+                    wing: t.wing || "Academic Wing",
+                    attendanceRate: 0,
+                    homeworkPublished: 0,
+                    marksSubmitted: 0,
+                    lessonPlansUpdated: 0,
+                    lastActive: t.updatedAt || new Date().toISOString(),
+                    pendingSyllabus: false,
+                    syllabusCovered: 0,
+                    totalSyllabus: 0,
+                    recentAction: t.subjects?.length ? `Assigned: ${t.subjects.join(", ")}` : "Active faculty profile"
+                })));
+            })
+            .catch(() => {
+                if (active) setActivities([]);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
     const [search, setSearch] = useState("");
     const [selectedDept, setSelectedDept] = useState("All");
     const [selectedWing, setSelectedWing] = useState("All Wings");

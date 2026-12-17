@@ -31,53 +31,6 @@ interface AnnouncementRecord {
     isActive: boolean;
 }
 
-const INITIAL_ANNOUNCEMENTS: AnnouncementRecord[] = [
-    { 
-        id: "an1", 
-        alertCode: "ALT-2026-042",
-        title: "Heavy Rain Red Alert: Campus Physical Closure Tomorrow", 
-        content: "As per the Disaster Management Authority directive regarding torrential rain forecasts, the school campus will remain physically closed on Monday, 17th August. Live online classes will be conducted as per regular timetable via Google Classroom.", 
-        priority: "CRITICAL", 
-        category: "Weather / Closure",
-        broadcastChannel: "All Channels (SMS+WA+App)",
-        datePosted: "2026-08-16T15:00:00Z",
-        isActive: true
-    },
-    { 
-        id: "an2", 
-        alertCode: "ALT-2026-043",
-        title: "Mandatory Term-1 Syllabus & Marks Submission Due Date", 
-        content: "All teaching staff across Middle, Secondary, and Senior Secondary wings must submit their final Term-1 internal assessment marks and syllabus logs before 20th August, 5:00 PM.", 
-        priority: "WARNING", 
-        category: "Academic Urgent",
-        broadcastChannel: "Portal + Push",
-        datePosted: "2026-08-15T09:30:00Z",
-        isActive: true
-    },
-    { 
-        id: "an3", 
-        alertCode: "ALT-2026-044",
-        title: "Smart Classroom Robotics & AI Lab Upgrades Completed", 
-        content: "We have successfully installed new AI-enabled workstations and smart projection units across Class 9-B and 10-A rooms for interactive coding simulations.", 
-        priority: "INFO", 
-        category: "Administrative",
-        broadcastChannel: "Portal + Push",
-        datePosted: "2026-08-14T12:00:00Z",
-        isActive: true
-    },
-    { 
-        id: "an4", 
-        alertCode: "ALT-2026-045",
-        title: "Bus Route 04 Sector 9 Diversion Notification", 
-        content: "Due to ongoing municipal road pipeline repairs, Bus Route 04 will pick up and drop students from Gate 2 Main Chowk instead of Pocket 1 for the next 48 hours.", 
-        priority: "WARNING", 
-        category: "Transport & Safety",
-        broadcastChannel: "Emergency SMS + Push",
-        datePosted: "2026-08-13T08:15:00Z",
-        isActive: true
-    }
-];
-
 const PRIORITIES = ["ALL", "CRITICAL", "WARNING", "INFO"] as const;
 const CATEGORIES = ["All", "Weather / Closure", "Academic Urgent", "Administrative", "Transport & Safety"] as const;
 
@@ -86,7 +39,7 @@ const Announcements = () => {
     const role = user?.role || "DIRECTOR";
     const isManagement = ["DIRECTOR", "PRINCIPAL", "SUPER_ADMIN"].includes(role);
 
-    const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>(INITIAL_ANNOUNCEMENTS);
+    const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
     const [loading, setLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [search, setSearch] = useState("");
@@ -104,7 +57,7 @@ const Announcements = () => {
         try {
             setLoading(true);
             const res = await api.get("/communication/notices");
-            if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+            if (Array.isArray(res.data?.data)) {
                 const mapped: AnnouncementRecord[] = res.data.data.map((item: any, idx: number) => ({
                     id: item._id || item.id || `an_${idx}`,
                     alertCode: `ALT-2026-0${item._id ? item._id.slice(-2) : idx + 40}`,

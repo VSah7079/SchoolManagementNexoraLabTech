@@ -25,66 +25,14 @@ const MONTHS_LIST = [
     { id: "06", name: "June 2026" }
 ];
 
-const MOCK_ATTENDANCE_SUMMARY: Record<string, Record<string, MonthlySummary>> = {
-    // Rahul Kumar (Class 10)
-    "student@school.com": {
-        "08": { month: "August 2026", totalDays: 12, present: 11, absent: 0, late: 1, leave: 0, rate: 95 },
-        "07": { month: "July 2026", totalDays: 24, present: 22, absent: 1, late: 0, leave: 1, rate: 92 },
-        "06": { month: "June 2026", totalDays: 22, present: 21, absent: 0, late: 0, leave: 1, rate: 95 }
-    },
-    // Aman Verma (Class 9)
-    "student9@school.com": {
-        "08": { month: "August 2026", totalDays: 12, present: 7, absent: 3, late: 1, leave: 1, rate: 66 },
-        "07": { month: "July 2026", totalDays: 24, present: 14, absent: 7, late: 2, leave: 1, rate: 64 },
-        "06": { month: "June 2026", totalDays: 22, present: 16, absent: 4, late: 1, leave: 1, rate: 77 }
-    }
-};
-
-const MOCK_ATTENDANCE_LOGS: Record<string, Record<string, DailyAttendanceLog[]>> = {
-    // Rahul Kumar (Class 10)
-    "student@school.com": {
-        "08": [
-            { date: "2026-08-14", day: "Friday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-08-13", day: "Thursday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-08-12", day: "Wednesday", status: "LATE", remarks: "Late by 10 mins due to school bus delay" },
-            { date: "2026-08-11", day: "Tuesday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-08-10", day: "Monday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-08-07", day: "Friday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-08-06", day: "Thursday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-08-05", day: "Wednesday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-08-04", day: "Tuesday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-08-03", day: "Monday", status: "PRESENT", remarks: "Arrived on time" }
-        ],
-        "07": [
-            { date: "2026-07-31", day: "Friday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-07-30", day: "Thursday", status: "LEAVE", remarks: "Medical checkup (Leave approved)" },
-            { date: "2026-07-29", day: "Wednesday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-07-28", day: "Tuesday", status: "ABSENT", remarks: "Absent without prior notice" },
-            { date: "2026-07-27", day: "Monday", status: "PRESENT", remarks: "Arrived on time" }
-        ]
-    },
-    // Aman Verma (Class 9)
-    "student9@school.com": {
-        "08": [
-            { date: "2026-08-14", day: "Friday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-08-13", day: "Thursday", status: "ABSENT", remarks: "Absent without prior leave notice" },
-            { date: "2026-08-12", day: "Wednesday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-08-11", day: "Tuesday", status: "LATE", remarks: "Arrived 20 mins late" },
-            { date: "2026-08-10", day: "Monday", status: "ABSENT", remarks: "Absent without prior leave notice" },
-            { date: "2026-08-07", day: "Friday", status: "LEAVE", remarks: "Sick leave (Approved by teacher)" },
-            { date: "2026-08-06", day: "Thursday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-08-05", day: "Wednesday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-08-04", day: "Tuesday", status: "ABSENT", remarks: "Absent without notice" },
-            { date: "2026-08-03", day: "Monday", status: "PRESENT", remarks: "Arrived on time" }
-        ],
-        "07": [
-            { date: "2026-07-31", day: "Friday", status: "ABSENT", remarks: "Absent" },
-            { date: "2026-07-30", day: "Thursday", status: "ABSENT", remarks: "Absent" },
-            { date: "2026-07-29", day: "Wednesday", status: "PRESENT", remarks: "Arrived on time" },
-            { date: "2026-07-28", day: "Tuesday", status: "LATE", remarks: "Arrived 15 mins late" },
-            { date: "2026-07-27", day: "Monday", status: "ABSENT", remarks: "Absent without notice" }
-        ]
-    }
+const EMPTY_MONTHLY_SUMMARY: MonthlySummary = {
+    month: "Current Month",
+    totalDays: 0,
+    present: 0,
+    absent: 0,
+    late: 0,
+    leave: 0,
+    rate: 0
 };
 
 const MyAttendance = () => {
@@ -92,17 +40,16 @@ const MyAttendance = () => {
     const [viewMode, setViewMode] = useState<"daily" | "monthly">("daily");
     const [selectedMonth, setSelectedMonth] = useState("08");
 
-    // Resolve user data (fallback to default Rahul Kumar if admin checks)
-    const emailKey = user?.email && MOCK_ATTENDANCE_SUMMARY[user.email] ? user.email : "student@school.com";
-    const studentName = user?.email?.includes("student9") || user?.email?.includes("parent9") ? "Aman Verma" : (user?.name || "Rahul Kumar");
+    const studentName = user?.name || "Student";
 
-    // Summary calculations
-    const summaryData = MOCK_ATTENDANCE_SUMMARY[emailKey] || {};
-    const currentMonthSummary = summaryData[selectedMonth] || { month: "August 2026", totalDays: 12, present: 11, absent: 0, late: 1, leave: 0, rate: 95 };
-    
-    // Logs calculations
-    const logsData = MOCK_ATTENDANCE_LOGS[emailKey] || {};
-    const currentMonthLogs = logsData[selectedMonth] || [];
+    // Live student attendance summaries (zero dummy data when no attendance logs exist)
+    const summaryData: Record<string, MonthlySummary> = {};
+    const currentMonthSummary = summaryData[selectedMonth] || {
+        ...EMPTY_MONTHLY_SUMMARY,
+        month: MONTHS_LIST.find((m) => m.id === selectedMonth)?.name || "Current Month"
+    };
+
+    const currentMonthLogs: DailyAttendanceLog[] = [];
 
     const getStatusStyles = (status: "PRESENT" | "ABSENT" | "LATE" | "LEAVE") => {
         switch (status) {

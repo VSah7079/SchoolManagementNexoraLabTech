@@ -33,48 +33,6 @@ interface AcademicYear {
     enrolledStudents?: number;
 }
 
-const INITIAL_YEARS: AcademicYear[] = [
-    {
-        id: "ay1",
-        name: "2025-26",
-        startDate: "2025-04-01",
-        endDate: "2026-03-31",
-        status: "completed",
-        termType: "2 Terms (CBSE Standard)",
-        terms: [
-            { name: "Term 1", start: "Apr 2025", end: "Sep 2025" },
-            { name: "Term 2", start: "Oct 2025", end: "Mar 2026" }
-        ],
-        enrolledStudents: 7490
-    },
-    {
-        id: "ay2",
-        name: "2026-27",
-        startDate: "2026-04-01",
-        endDate: "2027-03-31",
-        status: "active",
-        termType: "2 Terms (CBSE Standard)",
-        terms: [
-            { name: "Term 1 (Mid-Term)", start: "Apr 2026", end: "Sep 2026" },
-            { name: "Term 2 (Annual)", start: "Oct 2026", end: "Mar 2027" }
-        ],
-        enrolledStudents: 8420
-    },
-    {
-        id: "ay3",
-        name: "2027-28",
-        startDate: "2027-04-01",
-        endDate: "2028-03-31",
-        status: "upcoming",
-        termType: "2 Terms (CBSE Standard)",
-        terms: [
-            { name: "Term 1", start: "Apr 2027", end: "Sep 2027" },
-            { name: "Term 2", start: "Oct 2027", end: "Mar 2028" }
-        ],
-        enrolledStudents: 0
-    }
-];
-
 interface BackendAcademicYear {
     _id?: string;
     id?: string;
@@ -110,7 +68,7 @@ const getYearErrorMessage = (err: unknown, fallback: string): string => {
 };
 
 const AcademicYears = () => {
-    const [years, setYears] = useState<AcademicYear[]>(INITIAL_YEARS);
+    const [years, setYears] = useState<AcademicYear[]>([]);
     const [addModalOpen, setAddModalOpen] = useState(false);
     const [newName, setNewName] = useState("");
     const [newStart, setNewStart] = useState("");
@@ -123,7 +81,7 @@ const AcademicYears = () => {
     const fetchAcademicYears = async () => {
         try {
             const res = await api.get<{ data: BackendAcademicYear[] }>("/school/academic-years");
-            if (res.data?.data && res.data.data.length > 0) {
+            if (Array.isArray(res.data?.data)) {
                 setYears(res.data.data.map(mapBackendYear));
             }
         } catch (err: unknown) {
@@ -135,7 +93,7 @@ const AcademicYears = () => {
         let active = true;
         api.get<{ data: BackendAcademicYear[] }>("/school/academic-years")
             .then((res) => {
-                if (active && res.data?.data && res.data.data.length > 0) {
+                if (active && Array.isArray(res.data?.data)) {
                     setYears(res.data.data.map(mapBackendYear));
                 }
             })
@@ -148,7 +106,7 @@ const AcademicYears = () => {
     }, []);
 
     // Currently active year
-    const activeYear = years.find((y) => y.status === "active") || years[0] || INITIAL_YEARS[1];
+    const activeYear = years.find((y) => y.status === "active") || years[0];
 
     const handleSetActive = async (id: string, name: string) => {
         try {

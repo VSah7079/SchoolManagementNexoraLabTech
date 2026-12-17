@@ -15,31 +15,6 @@ interface PaymentTransaction {
     status: "SUCCESS" | "FAILED" | "PENDING";
 }
 
-const FALLBACK_TRANSACTIONS: PaymentTransaction[] = [
-    {
-        id: "tx1",
-        description: "Term 1 Tuition + Lab Fee",
-        amount: 18500,
-        date: "2026-07-10",
-        method: "UPI",
-        reference: "UPI-IND-778899",
-        studentName: "Rahul Kumar",
-        admissionNumber: "ADM00123",
-        status: "SUCCESS"
-    },
-    {
-        id: "tx2",
-        description: "Term 2 Tuition Fee",
-        amount: 18500,
-        date: "2026-10-10",
-        method: "CARD",
-        reference: "TXN-CARD-445566",
-        studentName: "Rahul Kumar",
-        admissionNumber: "ADM00123",
-        status: "SUCCESS"
-    }
-];
-
 const PaymentHistory = () => {
     const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
     const [loading, setLoading] = useState(false);
@@ -49,7 +24,7 @@ const PaymentHistory = () => {
         try {
             setLoading(true);
             const res = await api.get<{ data: any[] }>("/finance/payments");
-            if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+            if (res.data?.data && Array.isArray(res.data.data)) {
                 const mapped: PaymentTransaction[] = res.data.data.map((p: any) => ({
                     id: p._id || p.id,
                     description: p.feeId?.title || "Academic Tuition Fee",
@@ -60,16 +35,16 @@ const PaymentHistory = () => {
                     method: (p.paymentMethod as any) || "UPI",
                     reference: p.receiptNumber || p.transactionId || "REF-OFFICIAL",
                     studentName: p.studentId?.name || "Student",
-                    admissionNumber: p.studentId?.admissionNumber || "ADM00123",
+                    admissionNumber: p.studentId?.admissionNumber || "",
                     status: "SUCCESS"
                 }));
                 setTransactions(mapped);
             } else {
-                setTransactions(FALLBACK_TRANSACTIONS);
+                setTransactions([]);
             }
         } catch (err) {
-            console.warn("Could not load backend payments, using fallback:", err);
-            setTransactions(FALLBACK_TRANSACTIONS);
+            console.warn("Could not load backend payments:", err);
+            setTransactions([]);
         } finally {
             setLoading(false);
         }

@@ -29,63 +29,10 @@ interface SystemNotification {
     actionUrl?: string;
 }
 
-const INITIAL_NOTIFICATIONS: SystemNotification[] = [
-    { 
-        id: "not1", 
-        title: "Faculty Leave Application Pending Sanction", 
-        message: "Dr. Vikram Kumar (Head of Science / PGT) has submitted a 2-day Medical Casual Leave request starting 20th August. Requires Director's authorization.", 
-        category: "LEAVE_REQUEST", 
-        priority: "HIGH",
-        read: false, 
-        dateReceived: "2026-08-16T12:00:00Z",
-        actionUrl: "/student-services/leave"
-    },
-    { 
-        id: "not2", 
-        title: "Class 9-B Low Cohort Attendance Warning", 
-        message: "Class 9-B average present rate has dropped below the 75% threshold this week. Automated SMS alert dispatch triggered to guardians.", 
-        category: "LOW_ATTENDANCE", 
-        priority: "HIGH",
-        read: false, 
-        dateReceived: "2026-08-16T10:15:00Z",
-        actionUrl: "/students/attendance"
-    },
-    { 
-        id: "not3", 
-        title: "Term-3 Fee Collections Target Reached", 
-        message: "Term-3 gross collection volume surpassed ₹42.50 Lakhs (85% target threshold) following online UPI reconciliation.", 
-        category: "FEE_OVERDUE", 
-        priority: "INFO",
-        read: true, 
-        dateReceived: "2026-08-15T18:00:00Z",
-        actionUrl: "/finance/fees"
-    },
-    { 
-        id: "not4", 
-        title: "Nightly Automated Security & Database Backup Complete", 
-        message: "Encrypted campus database snapshot successfully uploaded to AWS Glacier storage with zero checksum errors.", 
-        category: "SECURITY_AUDIT", 
-        priority: "INFO",
-        read: true, 
-        dateReceived: "2026-08-15T02:00:00Z",
-        actionUrl: "/audit-logs"
-    },
-    { 
-        id: "not5", 
-        title: "Class 10 CBSE Pre-Board Question Bank Uploaded", 
-        message: "Academic Coordinator Ms. Priya Sharma uploaded 5 sets of Model Exam Papers for Mathematics and Science.", 
-        category: "ACADEMICS", 
-        priority: "MEDIUM",
-        read: false, 
-        dateReceived: "2026-08-14T14:30:00Z",
-        actionUrl: "/academics/exams"
-    }
-];
-
 const CATEGORIES = ["ALL", "LEAVE_REQUEST", "LOW_ATTENDANCE", "FEE_OVERDUE", "SECURITY_AUDIT", "ACADEMICS"] as const;
 
 const Notifications = () => {
-    const [notifications, setNotifications] = useState<SystemNotification[]>(INITIAL_NOTIFICATIONS);
+    const [notifications, setNotifications] = useState<SystemNotification[]>([]);
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [selectedCategory, setSelectedCategory] = useState<typeof CATEGORIES[number]>("ALL");
@@ -95,7 +42,7 @@ const Notifications = () => {
         try {
             setLoading(true);
             const res = await api.get<{ data: any[] }>("/notifications");
-            if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+            if (Array.isArray(res.data?.data)) {
                 const mapped: SystemNotification[] = res.data.data.map((n: any) => ({
                     id: n._id || n.id,
                     title: n.title,

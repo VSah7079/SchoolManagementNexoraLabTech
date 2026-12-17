@@ -3,8 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
     Building2,
     User,
-    Key,
-    CheckCircle,
+    KeyRound,
     ArrowRight,
     Loader2,
     ShieldCheck,
@@ -14,7 +13,7 @@ import {
     Clock
 } from "lucide-react";
 import api from "../../services/api";
-import { getTenantDisplayHost, getTenantRootSuffix, getTenantUrl } from "../../utils/tenant";
+import { getTenantDisplayHost, getTenantRootSuffix } from "../../utils/tenant";
 import logoImg from "../../assets/nexora-logo.png";
 
 interface PublicPlan {
@@ -88,7 +87,6 @@ export default function RegisterSchool() {
         address: "",
         adminName: "",
         adminEmail: "",
-        adminPassword: "",
         selectedPlan: initialPlan,
         billingCycle: initialCycle as "MONTHLY" | "YEARLY",
         submitUtrNow: false,
@@ -99,6 +97,8 @@ export default function RegisterSchool() {
 
     const [loading, setLoading] = useState(false);
     const [successData, setSuccessData] = useState<{
+        requestCode: string;
+        schoolName: string;
         subdomain: string;
         directorEmail: string;
         invoiceNumber?: string;
@@ -148,6 +148,7 @@ export default function RegisterSchool() {
         try {
             const res = await api.post<{
                 data: {
+                    requestCode?: string;
                     purchaseRequest?: { invoiceNumber: string } | null;
                     requestedPlan: string;
                 };
@@ -159,7 +160,6 @@ export default function RegisterSchool() {
                 address: formData.address,
                 adminName: formData.adminName,
                 adminEmail: formData.adminEmail,
-                adminPassword: formData.adminPassword,
                 selectedPlan: formData.selectedPlan,
                 billingCycle: formData.billingCycle,
                 paymentMethod: formData.submitUtrNow ? formData.paymentMethod : undefined,
@@ -168,8 +168,9 @@ export default function RegisterSchool() {
             });
 
             const sub = formData.subdomain.trim().toLowerCase();
-            localStorage.setItem("tenantSubdomain", sub);
             setSuccessData({
+                requestCode: res.data?.data?.requestCode || "REQ-SUBMITTED",
+                schoolName: formData.name.trim(),
                 subdomain: sub,
                 directorEmail: formData.adminEmail.trim().toLowerCase(),
                 invoiceNumber: res.data?.data?.purchaseRequest?.invoiceNumber,
@@ -185,66 +186,75 @@ export default function RegisterSchool() {
     };
 
     if (successData) {
-        const loginUrl = getTenantUrl(successData.subdomain);
-        const loginHref = loginUrl.startsWith("http") && !loginUrl.includes("/login") ? `${loginUrl}/login` : loginUrl;
         return (
             <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex items-center justify-center px-4 sm:px-6 py-10">
                 <div className="max-w-lg w-full bg-white border border-slate-200 p-6 sm:p-8 rounded-2xl sm:rounded-3xl text-center shadow-xl">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600">
-                        <CheckCircle className="h-7 w-7" />
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 border border-amber-200 text-amber-600">
+                        <Clock className="h-7 w-7" />
                     </div>
-                    <h2 className="mt-5 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">School Registered!</h2>
+                    <h2 className="mt-5 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                        Registration Request Sent!
+                    </h2>
                     <p className="mt-3 text-slate-600 text-sm leading-relaxed">
-                        Your campus workspace is active on a <strong>14-day Free Trial</strong>, and your Director login has been provisioned.
+                        Your onboarding request for <strong>{successData.schoolName}</strong> has been sent to the <strong>Super Admin</strong> for verification.
                     </p>
 
-                    {successData.invoiceNumber ? (
-                        <div className="mt-5 p-4 rounded-xl bg-amber-50 border border-amber-200 text-left space-y-1">
-                            <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-800 uppercase tracking-wider">
-                                <Clock className="h-3.5 w-3.5" /> Plan Upgrade Request Submitted
-                            </div>
-                            <p className="text-xs text-amber-900 leading-relaxed">
-                                Request <strong>{successData.invoiceNumber}</strong> for the <strong>{successData.requestedPlan}</strong> plan is awaiting Super Admin verification. Meanwhile, you can start using your workspace right away!
-                            </p>
-                        </div>
-                    ) : successData.requestedPlan !== "FREE" ? (
+                    <div className="mt-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider">
+                        <Clock className="h-3.5 w-3.5" /> Status: Pending Super Admin Approval
+                    </div>
+
+                    {successData.invoiceNumber && (
                         <div className="mt-5 p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-left space-y-1">
-                            <div className="text-xs font-extrabold text-indigo-800 uppercase tracking-wider">
-                                Next Step: Complete {successData.requestedPlan} Checkout
+                            <div className="flex items-center gap-1.5 text-xs font-extrabold text-indigo-800 uppercase tracking-wider">
+                                <CreditCard className="h-3.5 w-3.5" /> Payment Reference Recorded
                             </div>
                             <p className="text-xs text-indigo-900 leading-relaxed">
-                                Sign in as Director and open <strong>Settings &rarr; Subscription</strong> to pay online via Razorpay or submit your UPI/NEFT UTR reference for approval.
+                                Invoice Request <strong>{successData.invoiceNumber}</strong> for the <strong>{successData.requestedPlan}</strong> plan has been attached for Super Admin review.
                             </p>
                         </div>
-                    ) : null}
+                    )}
 
-                    <div className="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 text-left space-y-2">
-                        <div>
-                            <span className="text-[11px] text-slate-500 uppercase font-bold tracking-wider block">Your Workspace</span>
+                    <div className="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 text-left space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-slate-500 uppercase font-bold tracking-wider">Request Ref</span>
+                            <span className="font-mono text-xs font-extrabold text-slate-800">{successData.requestCode}</span>
+                        </div>
+                        <div className="pt-2 border-t border-slate-200">
+                            <span className="text-[11px] text-slate-500 uppercase font-bold tracking-wider block">Requested Workspace</span>
                             <div className="mt-0.5 font-mono text-xs text-indigo-700 font-semibold break-all">
                                 {getTenantDisplayHost(successData.subdomain)}
                             </div>
                         </div>
                         <div className="pt-2 border-t border-slate-200">
-                            <span className="text-[11px] text-slate-500 uppercase font-bold tracking-wider block">Director Login Email</span>
+                            <span className="text-[11px] text-slate-500 uppercase font-bold tracking-wider block">Director Contact Email</span>
                             <div className="mt-0.5 font-mono text-xs text-slate-800 font-semibold break-all">
                                 {successData.directorEmail}
                             </div>
                         </div>
+                        <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-slate-500 uppercase font-bold tracking-wider">Requested Plan</span>
+                            <span className="text-xs font-extrabold text-indigo-700">{successData.requestedPlan}</span>
+                        </div>
                     </div>
 
-                    <Link
-                        to="/login"
-                        onClick={(e) => {
-                            if (loginHref.startsWith("http")) {
-                                e.preventDefault();
-                                window.location.href = loginHref;
-                            }
-                        }}
-                        className="mt-7 flex items-center justify-center gap-2 w-full rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 py-3.5 text-sm font-bold text-white shadow-md transition cursor-pointer"
-                    >
-                        Go to Workspace Login <ArrowRight className="h-4 w-4" />
-                    </Link>
+                    <div className="mt-5 p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-left text-xs text-emerald-950 leading-relaxed">
+                        <strong>What happens next?</strong> Once the Super Admin approves your registration request, your official <strong>School ID (SCH code)</strong>, <strong>Director Login ID</strong>, and <strong>Password</strong> will be generated and shared with you before login is enabled.
+                    </div>
+
+                    <div className="mt-6 flex flex-col sm:flex-row gap-3">
+                        <Link
+                            to="/"
+                            className="flex-1 flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 py-3 text-sm font-bold text-slate-700 transition cursor-pointer"
+                        >
+                            <ArrowLeft className="h-4 w-4" /> Back to Home
+                        </Link>
+                        <Link
+                            to="/login"
+                            className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 py-3 text-sm font-bold text-white shadow-md transition cursor-pointer"
+                        >
+                            Login Portal <ArrowRight className="h-4 w-4" />
+                        </Link>
+                    </div>
                 </div>
             </div>
         );
@@ -431,7 +441,7 @@ export default function RegisterSchool() {
                             <div className="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-3">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <div className="text-xs text-indigo-950 font-semibold">
-                                        Selected: <strong>{activePlan?.name}</strong> (₹{selectedPlanPrice.toLocaleString("en-IN")}). You get an instant <strong>14-day Trial</strong> while payment is verified.
+                                        Selected: <strong>{activePlan?.name}</strong> (₹{selectedPlanPrice.toLocaleString("en-IN")}). Your request goes to Super Admin for verification &amp; account activation.
                                     </div>
                                     <label className="inline-flex items-center gap-2 text-xs font-bold text-indigo-800 cursor-pointer shrink-0">
                                         <input
@@ -538,19 +548,10 @@ export default function RegisterSchool() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Password * (Min 6 chars)</label>
-                                <div className="relative flex items-center">
-                                    <input
-                                        type="password"
-                                        name="adminPassword"
-                                        required
-                                        minLength={6}
-                                        value={formData.adminPassword}
-                                        onChange={handleChange}
-                                        placeholder="••••••••"
-                                        className="w-full rounded-xl bg-slate-50 border border-slate-200 pl-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white transition"
-                                    />
-                                    <Key className="absolute right-3 h-4 w-4 text-slate-400" />
+                                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Credentials &amp; Password</label>
+                                <div className="rounded-xl bg-indigo-50/70 border border-indigo-200 px-3.5 py-2.5 text-[11px] text-indigo-900 font-medium flex items-center gap-2.5 min-h-[42px]">
+                                    <KeyRound className="h-4 w-4 text-indigo-600 shrink-0" />
+                                    <span>Official School ID &amp; Password will be auto-generated once Super Admin approves your request.</span>
                                 </div>
                             </div>
                         </div>
@@ -562,7 +563,7 @@ export default function RegisterSchool() {
                         </Link>
                         <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
                             <span className="text-[11px] text-slate-500 flex items-center gap-1">
-                                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> AES-256 Encrypted
+                                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> Super Admin Verified Onboarding
                             </span>
                             <button
                                 type="submit"
@@ -571,15 +572,15 @@ export default function RegisterSchool() {
                             >
                                 {loading ? (
                                     <>
-                                        <Loader2 className="h-4 w-4 animate-spin" /> Provisioning Workspace...
+                                        <Loader2 className="h-4 w-4 animate-spin" /> Submitting Request...
                                     </>
                                 ) : isPaidPlanSelected && formData.submitUtrNow ? (
                                     <>
-                                        <CreditCard className="h-4 w-4" /> Register &amp; Submit Payment
+                                        <CreditCard className="h-4 w-4" /> Submit Request &amp; Payment
                                     </>
                                 ) : (
                                     <>
-                                        Register School <ArrowRight className="h-4 w-4" />
+                                        Submit Registration Request <ArrowRight className="h-4 w-4" />
                                     </>
                                 )}
                             </button>

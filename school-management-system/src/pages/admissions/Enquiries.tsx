@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import api from "../../services/api";
 import toast from "react-hot-toast";
+import { useTenant } from "../../context/TenantProvider";
 
 interface EnquiryRecord {
     id: string;
@@ -96,6 +97,7 @@ const getAvatarColor = (name: string) => {
 };
 
 const Enquiries = () => {
+    const { tenant } = useTenant();
     const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
@@ -249,7 +251,7 @@ const Enquiries = () => {
             console.error(e);
             setChatHistory([{
                 sender: "bot",
-                text: `Namaste ${record.parentName}! Thank you for inquiring about ABC Public School for ${record.studentName}.\n\nHow can I assist you today? Please choose an option:\n1. Download School Prospectus 📄\n2. View Fee Structure & Slabs 💰\n3. Schedule Campus Tour 🏫`,
+                text: `Namaste ${record.parentName}! Thank you for inquiring about ${tenant?.name || "our school"} for ${record.studentName}.\n\nHow can I assist you today? Please choose an option:\n1. Download School Prospectus 📄\n2. View Fee Structure & Slabs 💰\n3. Schedule Campus Tour 🏫`,
                 time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
             }]);
         } finally {

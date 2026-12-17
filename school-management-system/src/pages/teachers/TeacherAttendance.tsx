@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import api from "../../services/api";
 import { 
     CheckSquare, 
     Check, 
@@ -46,119 +47,15 @@ interface LeaveRequest {
     status: "pending" | "approved" | "rejected";
 }
 
-const INITIAL_ATTENDANCE: TeacherAttendanceRecord[] = [
-    { 
-        id: "ta1", 
-        employeeId: "EMP202101", 
-        name: "Mr. Rajesh Sharma", 
-        department: "Mathematics", 
-        designation: "Sr. PGT Maths", 
-        presentDays: 24, 
-        totalDays: 24, 
-        attendanceRate: 100, 
-        casualLeaves: 0, 
-        sickLeaves: 0,
-        todayStatus: "present",
-        checkInTime: "08:12 AM"
-    },
-    { 
-        id: "ta2", 
-        employeeId: "EMP202203", 
-        name: "Ms. Priya Sharma", 
-        department: "English", 
-        designation: "TGT English", 
-        presentDays: 23, 
-        totalDays: 24, 
-        attendanceRate: 95.8, 
-        casualLeaves: 1, 
-        sickLeaves: 0,
-        todayStatus: "present",
-        checkInTime: "08:20 AM"
-    },
-    { 
-        id: "ta3", 
-        employeeId: "EMP201905", 
-        name: "Dr. Vikram Kumar", 
-        department: "Physics", 
-        designation: "Head of Science / PGT", 
-        presentDays: 22, 
-        totalDays: 24, 
-        attendanceRate: 91.6, 
-        casualLeaves: 1, 
-        sickLeaves: 1,
-        todayStatus: "on_leave",
-        checkInTime: "--"
-    },
-    { 
-        id: "ta4", 
-        employeeId: "EMP202409", 
-        name: "Mrs. Ananya Sen", 
-        department: "Chemistry", 
-        designation: "PGT Chemistry", 
-        presentDays: 22, 
-        totalDays: 24, 
-        attendanceRate: 91.6, 
-        casualLeaves: 2, 
-        sickLeaves: 0,
-        todayStatus: "on_leave",
-        checkInTime: "--"
-    },
-    { 
-        id: "ta5", 
-        employeeId: "EMP202012", 
-        name: "Mrs. Meenakshi Iyer", 
-        department: "Social Science", 
-        designation: "TGT Social Studies", 
-        presentDays: 24, 
-        totalDays: 24, 
-        attendanceRate: 100, 
-        casualLeaves: 0, 
-        sickLeaves: 0,
-        todayStatus: "present",
-        checkInTime: "08:05 AM"
-    },
-    { 
-        id: "ta6", 
-        employeeId: "EMP202307", 
-        name: "Mr. Deepak Jain", 
-        department: "Computer Science", 
-        designation: "IT & CS Mentor", 
-        presentDays: 23, 
-        totalDays: 24, 
-        attendanceRate: 95.8, 
-        casualLeaves: 1, 
-        sickLeaves: 0,
-        todayStatus: "present",
-        checkInTime: "08:18 AM"
-    }
-];
-
-const INITIAL_LEAVES: LeaveRequest[] = [
-    { 
-        id: "l1", 
-        employeeId: "EMP201905", 
-        name: "Dr. Vikram Kumar", 
-        department: "Physics", 
-        type: "Casual Leave", 
-        duration: "2 Days", 
-        startDate: "2026-08-20", 
-        endDate: "2026-08-21", 
-        reason: "Family medical consultation in hometown", 
-        status: "pending" 
-    },
-    { 
-        id: "l2", 
-        employeeId: "EMP202409", 
-        name: "Mrs. Ananya Sen", 
-        department: "Chemistry", 
-        type: "Sick Leave", 
-        duration: "1 Day", 
-        startDate: "2026-08-18", 
-        endDate: "2026-08-18", 
-        reason: "Severe migraine and ophthalmologist examination", 
-        status: "pending" 
-    }
-];
+interface BackendTeacherRow {
+    _id?: string;
+    id?: string;
+    employeeId?: string;
+    name?: string;
+    department?: string;
+    qualification?: string;
+    status?: string;
+}
 
 const DEPARTMENTS = ["All", "Mathematics", "Physics", "Chemistry", "English", "Social Science", "Computer Science"];
 
@@ -183,8 +80,36 @@ const getAvatarColor = (dept: string) => {
 };
 
 const TeacherAttendance = () => {
-    const [records, setRecords] = useState<TeacherAttendanceRecord[]>(INITIAL_ATTENDANCE);
-    const [leaves, setLeaves] = useState<LeaveRequest[]>(INITIAL_LEAVES);
+    const [records, setRecords] = useState<TeacherAttendanceRecord[]>([]);
+    const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
+
+    useEffect(() => {
+        let active = true;
+        api.get<{ data: BackendTeacherRow[] }>("/teachers")
+            .then((res) => {
+                if (!active || !Array.isArray(res.data?.data)) return;
+                setRecords(res.data.data.map((t, idx) => ({
+                    id: t._id || t.id || `ta-${idx}`,
+                    employeeId: t.employeeId || "-",
+                    name: t.name || "Teacher",
+                    department: t.department || "General",
+                    designation: t.qualification || "Faculty",
+                    presentDays: 0,
+                    totalDays: 0,
+                    attendanceRate: 0,
+                    casualLeaves: 0,
+                    sickLeaves: 0,
+                    todayStatus: t.status === "ON_LEAVE" ? "on_leave" : "present",
+                    checkInTime: t.status === "ON_LEAVE" ? "--" : "Active"
+                })));
+            })
+            .catch(() => {
+                if (active) setRecords([]);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
     const [search, setSearch] = useState("");
     const [selectedDept, setSelectedDept] = useState("All");
     const [statusFilter, setStatusFilter] = useState<"ALL" | "PRESENT" | "ON_LEAVE">("ALL");

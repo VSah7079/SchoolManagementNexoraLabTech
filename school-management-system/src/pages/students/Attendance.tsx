@@ -36,14 +36,6 @@ interface AttendanceRecord {
     lastActiveDate: string;
 }
 
-const INITIAL_ATTENDANCE: AttendanceRecord[] = [
-    { id: "at1", admissionNo: "ADM00123", name: "Rahul Kumar", classId: "c10", className: "Class 10", section: "A", presentDays: 28, totalDays: 30, attendanceRate: 93.3, lastActiveDate: "2026-08-14" },
-    { id: "at2", admissionNo: "ADM00124", name: "Priya Sharma", classId: "c10", className: "Class 10", section: "A", presentDays: 29, totalDays: 30, attendanceRate: 96.6, lastActiveDate: "2026-08-14" },
-    { id: "at3", admissionNo: "ADM00125", name: "Aman Verma", classId: "c9", className: "Class 9", section: "B", presentDays: 19, totalDays: 30, attendanceRate: 63.3, lastActiveDate: "2026-08-13" },
-    { id: "at4", admissionNo: "ADM00126", name: "Suresh Raina", classId: "c11", className: "Class 11", section: "A", presentDays: 22, totalDays: 30, attendanceRate: 73.3, lastActiveDate: "2026-08-14" },
-    { id: "at5", admissionNo: "ADM00127", name: "Divya Teja", classId: "c10", className: "Class 10", section: "B", presentDays: 20, totalDays: 30, attendanceRate: 66.6, lastActiveDate: "2026-08-12" }
-];
-
 const CLASSES_LIST = [
     { id: "c_nur", name: "Nursery" },
     { id: "c_lkg", name: "LKG" },
@@ -92,7 +84,7 @@ const Attendance = () => {
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
 
     // Live Database Students
-    const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>(INITIAL_ATTENDANCE);
+    const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
 
     // Summary Mode State
     const [search, setSearch] = useState("");
@@ -101,7 +93,7 @@ const Attendance = () => {
     const [notifiedIds, setNotifiedIds] = useState<Record<string, boolean>>({});
 
     // RFID Gate Simulator States
-    const [selectedRfidStudentId, setSelectedRfidStudentId] = useState(INITIAL_ATTENDANCE[0].id);
+    const [selectedRfidStudentId, setSelectedRfidStudentId] = useState("");
     const [rfidGateMode, setRfidGateMode] = useState<"ENTRY" | "EXIT">("ENTRY");
     const [rfidScanStatus, setRfidScanStatus] = useState<"idle" | "scanning" | "success" | "error">("idle");
     const [scannedName, setScannedName] = useState("");
@@ -114,12 +106,12 @@ const Attendance = () => {
         api.get<{ data: BackendAttendanceStudent[] }>("/students")
             .then((res) => {
                 if (!active) return;
-                if (res.data?.data && res.data.data.length > 0) {
+                if (Array.isArray(res.data?.data)) {
                     const students = res.data.data;
                     const records: AttendanceRecord[] = students.map((s) => {
                         const classClean = (s.className || "Class 10").toLowerCase().replace(/\s+/g, "");
                         const classId = classClean.includes("9") ? "c9" : classClean.includes("11") ? "c11" : classClean.includes("12") ? "c12" : classClean.includes("nur") ? "c_nur" : "c10";
-                        const rate = s.attendancePercentage || 94.0;
+                        const rate = s.attendancePercentage ?? 0;
                         return {
                             id: s._id,
                             admissionNo: s.admissionNumber || "",
@@ -134,9 +126,7 @@ const Attendance = () => {
                         };
                     });
                     setAttendanceRecords(records);
-                    if (records.length > 0) {
-                        setSelectedRfidStudentId(records[0].id);
-                    }
+                    setSelectedRfidStudentId(records[0]?.id || "");
                 }
             })
             .catch((err: unknown) => {
@@ -148,7 +138,8 @@ const Attendance = () => {
     }, []);
 
     const handleTriggerRfidScan = async () => {
-        const student = attendanceRecords.find(s => s.id === selectedRfidStudentId) || attendanceRecords[0] || INITIAL_ATTENDANCE[0];
+        const student = attendanceRecords.find(s => s.id === selectedRfidStudentId) || attendanceRecords[0];
+        if (!student) return;
         setRfidScanStatus("scanning");
         setShowRfidMobileAlert(false);
 

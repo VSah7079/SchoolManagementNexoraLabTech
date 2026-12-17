@@ -27,24 +27,6 @@ interface ClassItem {
     status: "active" | "inactive";
 }
 
-const INITIAL_CLASSES: ClassItem[] = [
-    { id: "c_nur", name: "Nursery", code: "NUR", wing: "Pre-Primary", sections: ["A", "B"], studentsCount: 420, displayOrder: 1, status: "active" },
-    { id: "c_lkg", name: "LKG", code: "LKG", wing: "Pre-Primary", sections: ["A", "B", "C"], studentsCount: 410, displayOrder: 2, status: "active" },
-    { id: "c_ukg", name: "UKG", code: "UKG", wing: "Pre-Primary", sections: ["A", "B", "C"], studentsCount: 410, displayOrder: 3, status: "active" },
-    { id: "c1", name: "Class 1", code: "01", wing: "Primary", sections: ["A", "B", "C", "D"], studentsCount: 520, displayOrder: 4, status: "active" },
-    { id: "c2", name: "Class 2", code: "02", wing: "Primary", sections: ["A", "B", "C", "D"], studentsCount: 490, displayOrder: 5, status: "active" },
-    { id: "c3", name: "Class 3", code: "03", wing: "Primary", sections: ["A", "B", "C"], studentsCount: 480, displayOrder: 6, status: "active" },
-    { id: "c4", name: "Class 4", code: "04", wing: "Primary", sections: ["A", "B", "C", "D"], studentsCount: 500, displayOrder: 7, status: "active" },
-    { id: "c5", name: "Class 5", code: "05", wing: "Primary", sections: ["A", "B", "C", "D"], studentsCount: 470, displayOrder: 8, status: "active" },
-    { id: "c6", name: "Class 6", code: "06", wing: "Middle", sections: ["A", "B", "C", "D"], studentsCount: 720, displayOrder: 9, status: "active" },
-    { id: "c7", name: "Class 7", code: "07", wing: "Middle", sections: ["A", "B", "C", "D"], studentsCount: 700, displayOrder: 10, status: "active" },
-    { id: "c8", name: "Class 8", code: "08", wing: "Middle", sections: ["A", "B", "C", "D"], studentsCount: 700, displayOrder: 11, status: "active" },
-    { id: "c9", name: "Class 9", code: "09", wing: "Secondary", sections: ["A", "B", "C", "D"], studentsCount: 750, displayOrder: 12, status: "active" },
-    { id: "c10", name: "Class 10", code: "10", wing: "Secondary", sections: ["A", "B", "C", "D"], studentsCount: 730, displayOrder: 13, status: "active" },
-    { id: "c11", name: "Class 11", code: "11", wing: "Senior Secondary", sections: ["Sci-A", "Sci-B", "Com", "Arts"], studentsCount: 560, displayOrder: 14, status: "active" },
-    { id: "c12", name: "Class 12", code: "12", wing: "Senior Secondary", sections: ["Sci-A", "Sci-B", "Com", "Arts"], studentsCount: 560, displayOrder: 15, status: "active" }
-];
-
 const WINGS = ["All", "Pre-Primary", "Primary", "Middle", "Secondary", "Senior Secondary"] as const;
 
 interface BackendClassItem {
@@ -79,7 +61,7 @@ const getClassErrorMessage = (err: unknown, fallback: string): string => {
 };
 
 const Classes = () => {
-    const [classes, setClasses] = useState<ClassItem[]>(INITIAL_CLASSES);
+    const [classes, setClasses] = useState<ClassItem[]>([]);
     const [selectedWing, setSelectedWing] = useState<typeof WINGS[number]>("All");
 
     const [searchQuery, setSearchQuery] = useState("");
@@ -99,7 +81,7 @@ const Classes = () => {
     const fetchClasses = async () => {
         try {
             const res = await api.get<{ data: BackendClassItem[] }>("/school/classes");
-            if (res.data?.data && res.data.data.length > 0) {
+            if (Array.isArray(res.data?.data)) {
                 setClasses(res.data.data.map(mapBackendClass));
             }
         } catch (err: unknown) {
@@ -111,7 +93,7 @@ const Classes = () => {
         let active = true;
         api.get<{ data: BackendClassItem[] }>("/school/classes")
             .then((res) => {
-                if (active && res.data?.data && res.data.data.length > 0) {
+                if (active && Array.isArray(res.data?.data)) {
                     setClasses(res.data.data.map(mapBackendClass));
                 }
             })

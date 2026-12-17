@@ -14,7 +14,7 @@ const ROUTE_STOPS: Stop[] = [
     { name: "Metro Station Gate 2", eta: "08:15 AM", studentsCount: 12, coords: { x: 180, y: 140 } },
     { name: "Sector 12 Market", eta: "08:25 AM", studentsCount: 8, coords: { x: 300, y: 260 } },
     { name: "Greenfield Heights", eta: "08:35 AM", studentsCount: 10, coords: { x: 420, y: 100 } },
-    { name: "ABC Public School", eta: "08:45 AM", studentsCount: 0, coords: { x: 550, y: 180 } }
+    { name: "School Campus Gate", eta: "08:45 AM", studentsCount: 0, coords: { x: 550, y: 180 } }
 ];
 
 const Transport = () => {

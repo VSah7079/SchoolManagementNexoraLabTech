@@ -16,7 +16,6 @@ import {
     TrendingUp,
     FileText,
     AlertCircle,
-    UserCheck,
     ArrowRight,
     BookOpen,
     LayoutGrid,
@@ -57,15 +56,6 @@ interface SubjectResultSummary {
     passingPercentage: number;
 }
 
-const INITIAL_STUDENT_RESULTS: StudentResultRecord[] = [
-    { id: "sr1", studentName: "Rahul Kumar", classId: "c2", className: "Class 10", examId: "ex1", examName: "Half Yearly Examination", subjectName: "Mathematics", marksObtained: 98, maxMarks: 100, passingMarks: 33, percentage: 98, grade: "A+", status: "Pass" },
-    { id: "sr2", studentName: "Priya Sharma", classId: "c2", className: "Class 10", examId: "ex1", examName: "Half Yearly Examination", subjectName: "Physics", marksObtained: 96, maxMarks: 100, passingMarks: 33, percentage: 96, grade: "A", status: "Pass" },
-    { id: "sr3", studentName: "Rohan Malhotra", classId: "c2", className: "Class 10", examId: "ex1", examName: "Half Yearly Examination", subjectName: "Chemistry", marksObtained: 95, maxMarks: 100, passingMarks: 33, percentage: 95, grade: "A", status: "Pass" },
-    { id: "sr4", studentName: "Aman Verma", classId: "c1", className: "Class 9", examId: "ex1", examName: "Half Yearly Examination", subjectName: "Mathematics", marksObtained: 90, maxMarks: 100, passingMarks: 33, percentage: 90, grade: "A", status: "Pass" },
-    { id: "sr5", studentName: "Pooja Hegde", classId: "c2", className: "Class 10", examId: "ex1", examName: "Half Yearly Examination", subjectName: "Mathematics", marksObtained: 58, maxMarks: 100, passingMarks: 33, percentage: 58, grade: "D", status: "Pass" },
-    { id: "sr6", studentName: "Rahul Sharma", classId: "c2", className: "Class 10", examId: "ex1", examName: "Half Yearly Examination", subjectName: "Physics", marksObtained: 68, maxMarks: 100, passingMarks: 33, percentage: 68, grade: "C", status: "Pass" }
-];
-
 const CLASSES_LIST = [
     { id: "all", name: "All Classes" },
     { id: "c1", name: "Class 9" },
@@ -89,14 +79,6 @@ const SUBJECTS_LIST = [
     "Hindi Course - A",
     "Social Science (Hist, Civ, Geo)",
     "Computer Applications & AI"
-];
-
-const STUDENTS_LIST = [
-    "RAHUL KUMAR",
-    "AMAN VERMA",
-    "AARAV SHARMA",
-    "ANANYA VERMA",
-    "ROHAN GUPTA"
 ];
 
 const getStudentInitials = (fullName: string) => {
@@ -195,7 +177,7 @@ const buildResultsFromStore = (): StudentResultRecord[] => {
             }
         });
     });
-    return records.length > 0 ? records : INITIAL_STUDENT_RESULTS;
+    return records;
 };
 
 const Results = () => {
@@ -206,7 +188,7 @@ const Results = () => {
 
     // Lookup logged-in student record
     const currentStudent = isStudentOrParent
-        ? getStudentReportCard(user?.name || user?.email || "Rahul Kumar")
+        ? getStudentReportCard(user?.name || user?.email || "")
         : null;
 
     const studentEnrolledClassId = currentStudent ? mapClassIdToStandard(currentStudent.classId) : "c2";
@@ -230,8 +212,10 @@ const Results = () => {
         return () => unsub();
     }, []);
 
+    const storedStudentNames = getStoredReportCards().map((s) => s.name);
+
     // Form inputs (For Staff Only)
-    const [formStudent, setFormStudent] = useState(STUDENTS_LIST[0]);
+    const [formStudent, setFormStudent] = useState(storedStudentNames[0] || "");
     const [formClassId, setFormClassId] = useState("c2");
     const [formExamId, setFormExamId] = useState("ex1");
     const [formSubject, setFormSubject] = useState(SUBJECTS_LIST[0]);
@@ -309,7 +293,7 @@ const Results = () => {
 
     const handleFormOpen = () => {
         setEditingRecordId(null);
-        setFormStudent(STUDENTS_LIST[0]);
+        setFormStudent(storedStudentNames[0] || "");
         setFormClassId("c2");
         setFormExamId("ex1");
         setFormSubject(SUBJECTS_LIST[0]);
@@ -623,11 +607,10 @@ const Results = () => {
                     <button
                         type="button"
                         onClick={() => setViewMode("grid")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            viewMode === "grid"
-                                ? "bg-white text-blue-600 shadow-xs font-bold"
-                                : "text-slate-500 hover:text-slate-800"
-                        }`}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                            ? "bg-white text-blue-600 shadow-xs font-bold"
+                            : "text-slate-500 hover:text-slate-800"
+                            }`}
                     >
                         <LayoutGrid size={13} />
                         <span>Cards</span>
@@ -635,11 +618,10 @@ const Results = () => {
                     <button
                         type="button"
                         onClick={() => setViewMode("table")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            viewMode === "table"
-                                ? "bg-white text-blue-600 shadow-xs font-bold"
-                                : "text-slate-500 hover:text-slate-800"
-                        }`}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                            ? "bg-white text-blue-600 shadow-xs font-bold"
+                            : "text-slate-500 hover:text-slate-800"
+                            }`}
                     >
                         <List size={13} />
                         <span>Table</span>
@@ -799,16 +781,14 @@ const Results = () => {
                                                     </div>
                                                 </div>
 
-                                                <span className={`px-2.5 py-0.5 rounded-full text-xxs font-bold border shrink-0 ${
-                                                    isPass ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-red-50 text-red-700 border-red-200"
-                                                }`}>
+                                                <span className={`px-2.5 py-0.5 rounded-full text-xxs font-bold border shrink-0 ${isPass ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-red-50 text-red-700 border-red-200"
+                                                    }`}>
                                                     {r.status}
                                                 </span>
                                             </div>
 
-                                            <div className={`p-3.5 rounded-xl border ${
-                                                isPass ? "bg-blue-50/50 border-blue-200" : "bg-red-50/50 border-red-200"
-                                            }`}>
+                                            <div className={`p-3.5 rounded-xl border ${isPass ? "bg-blue-50/50 border-blue-200" : "bg-red-50/50 border-red-200"
+                                                }`}>
                                                 <div className="flex items-center justify-between text-xs">
                                                     <span className="text-[10px] font-bold text-slate-500 uppercase">Score Obtained</span>
                                                     <span className="font-black text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200 text-xxs">Grade: {r.grade}</span>
@@ -1115,17 +1095,28 @@ const Results = () => {
 
                         <form onSubmit={handleSubmitResult} className="space-y-4">
                             <div className="space-y-1">
-                                <label className="text-xxs font-bold text-slate-500 uppercase tracking-wider">Select Student *</label>
-                                <select
-                                    value={formStudent}
-                                    onChange={(e) => setFormStudent(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-blue-600 outline-none cursor-pointer"
-                                    disabled={editingRecordId !== null}
-                                >
-                                    {STUDENTS_LIST.map(st => (
-                                        <option key={st} value={st}>{st}</option>
-                                    ))}
-                                </select>
+                                <label className="text-xxs font-bold text-slate-500 uppercase tracking-wider">Student Name *</label>
+                                {storedStudentNames.length > 0 ? (
+                                    <select
+                                        value={formStudent}
+                                        onChange={(e) => setFormStudent(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-blue-600 outline-none cursor-pointer"
+                                        disabled={editingRecordId !== null}
+                                    >
+                                        {storedStudentNames.map(st => (
+                                            <option key={st} value={st}>{st}</option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <input
+                                        type="text"
+                                        value={formStudent}
+                                        onChange={(e) => setFormStudent(e.target.value)}
+                                        placeholder="Enter student full name"
+                                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-blue-600 outline-none"
+                                        disabled={editingRecordId !== null}
+                                    />
+                                )}
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">

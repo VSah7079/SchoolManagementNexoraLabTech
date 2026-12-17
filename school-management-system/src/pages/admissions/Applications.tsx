@@ -31,57 +31,6 @@ interface ApplicationRecord {
     phone: string;
 }
 
-const INITIAL_APPLICATIONS: ApplicationRecord[] = [
-    { 
-        id: "ap1", 
-        applicationNo: "APP-2026-081", 
-        studentName: "Rohan Gupta", 
-        parentName: "Rajesh Gupta", 
-        gradeLevel: "Class 9", 
-        testScore: 82, 
-        interviewStatus: "CLEARED", 
-        status: "UNDER_REVIEW", 
-        dateSubmitted: "2026-08-15",
-        phone: "+91 98765 43210"
-    },
-    { 
-        id: "ap2", 
-        applicationNo: "APP-2026-082", 
-        studentName: "Sana Sen", 
-        parentName: "Meenakshi Sen", 
-        gradeLevel: "Class 10", 
-        testScore: 75, 
-        interviewStatus: "CLEARED", 
-        status: "APPROVED", 
-        dateSubmitted: "2026-08-14",
-        phone: "+91 98765 43211"
-    },
-    { 
-        id: "ap3", 
-        applicationNo: "APP-2026-083", 
-        studentName: "Dia Malhotra", 
-        parentName: "Karan Malhotra", 
-        gradeLevel: "Class 11", 
-        testScore: 58, 
-        interviewStatus: "PENDING", 
-        status: "SUBMITTED", 
-        dateSubmitted: "2026-08-12",
-        phone: "+91 98765 43212"
-    },
-    { 
-        id: "ap4", 
-        applicationNo: "APP-2026-084", 
-        studentName: "Aarav Nair", 
-        parentName: "Sunil Nair", 
-        gradeLevel: "Class 1", 
-        testScore: 90, 
-        interviewStatus: "CLEARED", 
-        status: "APPROVED", 
-        dateSubmitted: "2026-08-10",
-        phone: "+91 98765 43213"
-    }
-];
-
 const GRADES = ["All Grades", "Nursery", "Class 1", "Class 9", "Class 10", "Class 11", "Class 12"];
 
 const getStudentInitials = (fullName: string) => {
@@ -104,7 +53,7 @@ const getAvatarColor = (name: string) => {
 };
 
 const Applications = () => {
-    const [applications, setApplications] = useState<ApplicationRecord[]>(INITIAL_APPLICATIONS);
+    const [applications, setApplications] = useState<ApplicationRecord[]>([]);
     const [search, setSearch] = useState("");
     const [selectedGrade, setSelectedGrade] = useState("All Grades");
     const [selectedStatus, setSelectedStatus] = useState("all");
@@ -122,7 +71,7 @@ const Applications = () => {
     const fetchApplications = async () => {
         try {
             const res = await api.get("/admissions");
-            if (res.data?.data && res.data.data.length > 0) {
+            if (Array.isArray(res.data?.data)) {
                 const list: ApplicationRecord[] = res.data.data.map((item: any) => ({
                     id: item._id,
                     applicationNo: item.applicationNumber || `APP-2026-${item._id.toString().slice(-3)}`,
