@@ -67,5 +67,8 @@ export const storage = {
     clear: () => {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
+        localStorage.removeItem("tenantSubdomain");
+        localStorage.removeItem("superadmin_school_id");
+        localStorage.removeItem("superadmin_school_subdomain");
     },
 };

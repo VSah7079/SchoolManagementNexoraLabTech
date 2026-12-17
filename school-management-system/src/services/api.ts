@@ -1,4 +1,5 @@
 import axios from "axios";
+import { extractHostSubdomain } from "../context/TenantProvider";
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -9,13 +10,9 @@ const api = axios.create({
 });
 
 const getSubdomainName = (): string => {
-    const hostname = window.location.hostname;
-    const parts = hostname.split(".");
-    if (parts.length >= 3) {
-        const first = parts[0].toLowerCase();
-        if (first !== "www" && first !== "localhost" && first !== "127") {
-            return first;
-        }
+    const hostSub = extractHostSubdomain(window.location.hostname);
+    if (hostSub) {
+        return hostSub;
     }
     const superAdminSubdomain = localStorage.getItem("superadmin_school_subdomain");
     if (superAdminSubdomain) {

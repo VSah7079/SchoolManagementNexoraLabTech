@@ -33,7 +33,9 @@ export default function RegisterSchool() {
 
         try {
             await api.post("/auth/register-school", formData);
-            setRegisteredSubdomain(formData.subdomain.toLowerCase());
+            const sub = formData.subdomain.toLowerCase();
+            localStorage.setItem("tenantSubdomain", sub);
+            setRegisteredSubdomain(sub);
             setSuccess(true);
         } catch (err: unknown) {
             console.error("Registration error:", err);
@@ -45,8 +47,20 @@ export default function RegisterSchool() {
     };
 
     const getTenantRedirectionUrl = () => {
+        const hostname = window.location.hostname.toLowerCase();
         const port = window.location.port ? `:${window.location.port}` : "";
-        return `${window.location.protocol}//${registeredSubdomain}.lvh.me${port}/login`;
+        if (hostname === "localhost" || hostname === "127.0.0.1" || hostname.endsWith(".lvh.me")) {
+            return `${window.location.protocol}//${registeredSubdomain}.lvh.me${port}/login`;
+        }
+        return "/login";
+    };
+
+    const getWorkspaceDisplayUrl = () => {
+        const hostname = window.location.hostname.toLowerCase();
+        if (hostname === "localhost" || hostname === "127.0.0.1" || hostname.endsWith(".lvh.me")) {
+            return `${registeredSubdomain}.lvh.me`;
+        }
+        return `${window.location.origin}/login`;
     };
 
     if (success) {
@@ -64,16 +78,23 @@ export default function RegisterSchool() {
                     <div className="mt-6 p-4 rounded-xl bg-slate-50 border border-slate-200 text-left">
                         <span className="text-[11px] text-slate-500 uppercase font-bold tracking-wider">Your Workspace URL</span>
                         <div className="mt-1 font-mono text-xs text-indigo-700 font-semibold select-all overflow-x-auto whitespace-nowrap">
-                            {registeredSubdomain}.lvh.me
+                            {getWorkspaceDisplayUrl()}
                         </div>
                     </div>
 
-                    <a
-                        href={getTenantRedirectionUrl()}
+                    <Link
+                        to={getTenantRedirectionUrl().startsWith("http") ? "/login" : getTenantRedirectionUrl()}
+                        onClick={(e) => {
+                            const url = getTenantRedirectionUrl();
+                            if (url.startsWith("http")) {
+                                e.preventDefault();
+                                window.location.href = url;
+                            }
+                        }}
                         className="mt-7 flex items-center justify-center gap-2 w-full rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 py-3.5 text-sm font-bold text-white shadow-md transition cursor-pointer"
                     >
                         Go to Workspace Login <ArrowRight className="h-4 w-4" />
-                    </a>
+                    </Link>
                 </div>
             </div>
         );

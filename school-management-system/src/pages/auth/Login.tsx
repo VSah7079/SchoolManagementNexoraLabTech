@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import useAuth from "../../hooks/useAuth";
+import { useTenant } from "../../context/TenantProvider";
 import { login as loginApi } from "../../services/auth.service";
 import { Mail, Lock, Eye, EyeOff, ShieldAlert, Compass, UserCheck, Briefcase, GraduationCap, Users, ArrowLeft, CheckCircle2 } from "lucide-react";
 import logoImg from "../../assets/nexora-logo.png";
@@ -16,6 +17,7 @@ const DEMO_ACCOUNTS = [
 
 const Login = () => {
     const { login } = useAuth();
+    const { reloadTenant } = useTenant();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const isSessionExpired = searchParams.get("expired") === "1";
@@ -98,6 +100,7 @@ const Login = () => {
             }
 
             login(data.token, data.user);
+            await reloadTenant();
 
             // Redirect based on role
             if (data.user.role === "SUPER_ADMIN") {

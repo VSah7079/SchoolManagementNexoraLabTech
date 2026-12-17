@@ -67,6 +67,49 @@ const applyThemeColor = (hex: string) => {
     }
 };
 
+const PAAS_ROOT_DOMAINS = [
+    "vercel.app",
+    "netlify.app",
+    "onrender.com",
+    "pages.dev",
+    "github.io",
+    "railway.app",
+    "herokuapp.com",
+    "web.app",
+    "firebaseapp.com",
+];
+
+const SECOND_LEVEL_CCTLD = new Set(["co", "org", "edu", "ac", "gov", "net", "com"]);
+
+export const extractHostSubdomain = (hostname: string): string | null => {
+    const host = hostname.toLowerCase();
+    if (!host || host === "localhost" || host === "127.0.0.1" || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+        return null;
+    }
+
+    const parts = host.split(".");
+    if (host.endsWith(".lvh.me")) {
+        return parts.length >= 3 && parts[0] !== "www" ? parts[0] : null;
+    }
+
+    if (PAAS_ROOT_DOMAINS.some((suffix) => host === suffix || host.endsWith(`.${suffix}`))) {
+        return parts.length >= 4 && parts[0] !== "www" ? parts[0] : null;
+    }
+
+    if (parts.length === 3 && SECOND_LEVEL_CCTLD.has(parts[1])) {
+        return null;
+    }
+
+    if (parts.length >= 3) {
+        const first = parts[0];
+        if (first !== "www" && first !== "api" && first !== "localhost" && first !== "127") {
+            return first;
+        }
+    }
+
+    return null;
+};
+
 export const TenantProvider = ({ children }: { children: ReactNode }) => {
     const [tenant, setTenant] = useState<Tenant | null>(null);
     const [loading, setLoading] = useState(true);
@@ -74,30 +117,20 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
     const [subdomain, setSubdomain] = useState<string | null>(null);
     const [isPlatformRoot, setIsPlatformRoot] = useState(true);
 
-    const detectSubdomain = () => {
-        const hostname = window.location.hostname;
-        const parts = hostname.split(".");
-        if (parts.length >= 3) {
-            const first = parts[0].toLowerCase();
-            if (first !== "www" && first !== "localhost" && first !== "127") {
-                return first;
-            }
-        }
-        return localStorage.getItem("tenantSubdomain") || null;
-    };
-
     const fetchTenantProfile = async () => {
-        const sub = detectSubdomain();
-        setSubdomain(sub);
+        const hostSub = extractHostSubdomain(window.location.hostname);
+        const storedSub = localStorage.getItem("tenantSubdomain");
+        const activeSub = hostSub || storedSub || null;
 
-        if (!sub) {
-            setIsPlatformRoot(true);
+        setIsPlatformRoot(!hostSub);
+        setSubdomain(activeSub);
+
+        if (!activeSub) {
             setTenant(null);
             setLoading(false);
             return;
         }
 
-        setIsPlatformRoot(false);
         try {
             const response = await api.get<{ data: Tenant }>("/auth/school-profile");
             const data = response.data.data;
@@ -108,9 +141,10 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
                 applyThemeColor(data.settings.themeColor);
             }
             setError(null);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error("Failed to load school tenant:", err);
-            setError(err.response?.data?.message || "School organization not found.");
+            const axiosErr = err as { response?: { data?: { message?: string } } };
+            setError(axiosErr.response?.data?.message || "School organization not found.");
             setTenant(null);
         } finally {
             setLoading(false);
