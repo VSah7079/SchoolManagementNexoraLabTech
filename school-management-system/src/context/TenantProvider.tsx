@@ -1,11 +1,14 @@
+/* eslint-disable react-refresh/only-export-components */
 import {
     createContext,
+    useCallback,
     useContext,
     useEffect,
     useState,
     type ReactNode,
 } from "react";
 import api from "../services/api";
+import { extractHostSubdomain } from "../utils/tenant";
 
 interface TenantSettings {
     themeColor: string;
@@ -67,57 +70,19 @@ const applyThemeColor = (hex: string) => {
     }
 };
 
-const PAAS_ROOT_DOMAINS = [
-    "vercel.app",
-    "netlify.app",
-    "onrender.com",
-    "pages.dev",
-    "github.io",
-    "railway.app",
-    "herokuapp.com",
-    "web.app",
-    "firebaseapp.com",
-];
-
-const SECOND_LEVEL_CCTLD = new Set(["co", "org", "edu", "ac", "gov", "net", "com"]);
-
-export const extractHostSubdomain = (hostname: string): string | null => {
-    const host = hostname.toLowerCase();
-    if (!host || host === "localhost" || host === "127.0.0.1" || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-        return null;
-    }
-
-    const parts = host.split(".");
-    if (host.endsWith(".lvh.me")) {
-        return parts.length >= 3 && parts[0] !== "www" ? parts[0] : null;
-    }
-
-    if (PAAS_ROOT_DOMAINS.some((suffix) => host === suffix || host.endsWith(`.${suffix}`))) {
-        return parts.length >= 4 && parts[0] !== "www" ? parts[0] : null;
-    }
-
-    if (parts.length === 3 && SECOND_LEVEL_CCTLD.has(parts[1])) {
-        return null;
-    }
-
-    if (parts.length >= 3) {
-        const first = parts[0];
-        if (first !== "www" && first !== "api" && first !== "localhost" && first !== "127") {
-            return first;
-        }
-    }
-
-    return null;
-};
-
 export const TenantProvider = ({ children }: { children: ReactNode }) => {
     const [tenant, setTenant] = useState<Tenant | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [subdomain, setSubdomain] = useState<string | null>(null);
-    const [isPlatformRoot, setIsPlatformRoot] = useState(true);
+    const [subdomain, setSubdomain] = useState<string | null>(() => {
+        const hostSub = extractHostSubdomain(window.location.hostname);
+        return hostSub || localStorage.getItem("tenantSubdomain") || null;
+    });
+    const [isPlatformRoot, setIsPlatformRoot] = useState<boolean>(() => {
+        return !extractHostSubdomain(window.location.hostname);
+    });
 
-    const fetchTenantProfile = async () => {
+    const fetchTenantProfile = useCallback(async () => {
         const hostSub = extractHostSubdomain(window.location.hostname);
         const storedSub = localStorage.getItem("tenantSubdomain");
         const activeSub = hostSub || storedSub || null;
@@ -135,7 +100,7 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
             const response = await api.get<{ data: Tenant }>("/auth/school-profile");
             const data = response.data.data;
             setTenant(data);
-            
+
             // Apply school branding
             if (data.settings?.themeColor) {
                 applyThemeColor(data.settings.themeColor);
@@ -149,10 +114,40 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        fetchTenantProfile();
+        const hostSub = extractHostSubdomain(window.location.hostname);
+        const storedSub = localStorage.getItem("tenantSubdomain");
+        if (!hostSub && !storedSub) {
+            return;
+        }
+
+        let cancelled = false;
+        api.get<{ data: Tenant }>("/auth/school-profile")
+            .then((response) => {
+                if (cancelled) return;
+                const data = response.data.data;
+                setTenant(data);
+                if (data.settings?.themeColor) {
+                    applyThemeColor(data.settings.themeColor);
+                }
+                setError(null);
+            })
+            .catch((err: unknown) => {
+                if (cancelled) return;
+                console.error("Failed to load school tenant:", err);
+                const axiosErr = err as { response?: { data?: { message?: string } } };
+                setError(axiosErr.response?.data?.message || "School organization not found.");
+                setTenant(null);
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     return (
