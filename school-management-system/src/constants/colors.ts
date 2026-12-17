@@ -1,0 +1,26 @@
+export const COLORS = {
+    PRIMARY: "#2563EB",
+    PRIMARY_DARK: "#1D4ED8",
+
+    SECONDARY: "#7C3AED",
+
+    SUCCESS: "#22C55E",
+    WARNING: "#F59E0B",
+    DANGER: "#EF4444",
+    INFO: "#0EA5E9",
+
+    WHITE: "#FFFFFF",
+    BLACK: "#000000",
+
+    BACKGROUND: "#F8FAFC",
+    SURFACE: "#FFFFFF",
+
+    BORDER: "#E2E8F0",
+
+    TEXT_PRIMARY: "#0F172A",
+    TEXT_SECONDARY: "#64748B",
+    TEXT_LIGHT: "#94A3B8",
+
+    SIDEBAR: "#0F172A",
+    SIDEBAR_HOVER: "#1E293B",
+};

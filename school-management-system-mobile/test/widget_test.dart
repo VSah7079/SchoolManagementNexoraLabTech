@@ -1,0 +1,106 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:school_management_system_mobile/main.dart';
+import 'package:school_management_system_mobile/config/api_constants.dart';
+import 'package:school_management_system_mobile/config/role_style.dart';
+import 'package:school_management_system_mobile/models/user_model.dart';
+import 'package:school_management_system_mobile/services/auth_service.dart';
+import 'package:school_management_system_mobile/widgets/app_shell.dart';
+
+void main() {
+  testWidgets('App smoke test', (WidgetTester tester) async {
+    await tester.pumpWidget(const SchoolApp());
+    expect(find.byType(SchoolApp), findsOneWidget);
+  });
+
+  testWidgets('AppShell mounts tabs on first visit and retains them', (
+    tester,
+  ) async {
+    var homeMounts = 0;
+    var deferredMounts = 0;
+    final user = UserModel(
+      id: 'user-id',
+      name: 'Test User',
+      email: 'test@example.com',
+      role: 'DIRECTOR',
+      token: 'test-token',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppShell(
+          user: user,
+          role: RoleStyle.of(user),
+          tabs: [
+            ShellTab(
+              label: 'Home',
+              icon: Icons.home,
+              child: _MountCounter(onMount: () => homeMounts++),
+            ),
+            ShellTab(
+              label: 'Deferred',
+              icon: Icons.school,
+              child: _MountCounter(onMount: () => deferredMounts++),
+            ),
+          ],
+          modules: const [],
+        ),
+      ),
+    );
+
+    expect(homeMounts, 1);
+    expect(deferredMounts, 0);
+
+    await tester.tap(find.text('Deferred'));
+    await tester.pumpAndSettle();
+    expect(deferredMounts, 1);
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(deferredMounts, 1);
+  });
+
+  test('does not sign in as a demo user without a cached session', () async {
+    SharedPreferences.setMockInitialValues({});
+    await AuthService().init();
+
+    expect(AuthService().currentUser, isNull);
+  });
+
+  test('uses the configured API URL when no custom URL is saved', () async {
+    SharedPreferences.setMockInitialValues({});
+    await ApiConstants.init();
+
+    const buildTimeUrl = String.fromEnvironment('API_BASE_URL');
+    final expectedUrl = buildTimeUrl.isEmpty
+        ? ApiConstants.defaultEmulatorUrl
+        : buildTimeUrl;
+    final preferences = await SharedPreferences.getInstance();
+
+    expect(ApiConstants.baseUrl, expectedUrl);
+    if (buildTimeUrl.isNotEmpty) {
+      expect(preferences.getString(ApiConstants.keyCustomBaseUrl), expectedUrl);
+    }
+  });
+}
+
+class _MountCounter extends StatefulWidget {
+  final VoidCallback onMount;
+
+  const _MountCounter({required this.onMount});
+
+  @override
+  State<_MountCounter> createState() => _MountCounterState();
+}
+
+class _MountCounterState extends State<_MountCounter> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onMount();
+  }
+
+  @override
+  Widget build(BuildContext context) => const Text('Mounted tab');
+}

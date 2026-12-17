@@ -1,0 +1,201 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../config/api_constants.dart';
+
+class ApiException implements Exception {
+  final String message;
+  final int? statusCode;
+
+  const ApiException(this.message, {this.statusCode});
+
+  @override
+  String toString() => message;
+}
+
+class OfflineData {
+  final dynamic data;
+  final bool isStale;
+
+  const OfflineData(this.data, {required this.isStale});
+}
+
+class ApiService {
+  static Future<dynamic> get(
+    String path, {
+    required String token,
+    Map<String, String>? queryParameters,
+  }) {
+    return _request(
+      'GET',
+      path,
+      token: token,
+      queryParameters: queryParameters,
+    );
+  }
+
+  static Future<dynamic> post(
+    String path, {
+    String? token,
+    required Map<String, dynamic> body,
+  }) {
+    return _request('POST', path, token: token, body: body);
+  }
+
+  static Future<dynamic> patch(
+    String path, {
+    required String token,
+    required Map<String, dynamic> body,
+  }) {
+    return _request('PATCH', path, token: token, body: body);
+  }
+
+  static Future<dynamic> put(
+    String path, {
+    required String token,
+    required Map<String, dynamic> body,
+  }) {
+    return _request('PUT', path, token: token, body: body);
+  }
+
+  static Future<dynamic> delete(String path, {required String token}) {
+    return _request('DELETE', path, token: token);
+  }
+
+  static Future<OfflineData> getWithCache(
+    String path, {
+    required String token,
+    required String cacheKey,
+    Duration maxAge = const Duration(days: 7),
+  }) async {
+    try {
+      final data = await get(path, token: token);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final saved = await prefs.setString(
+          'api_cache_$cacheKey',
+          jsonEncode({
+            'cachedAt': DateTime.now().toIso8601String(),
+            'data': data,
+          }),
+        );
+        if (!saved) debugPrint('Offline cache was not saved for $cacheKey.');
+      } on Exception catch (error) {
+        debugPrint('Offline cache write failed for $cacheKey: $error');
+      }
+      return OfflineData(data, isStale: false);
+    } on ApiException catch (error) {
+      if (error.statusCode != null && error.statusCode! < 500) rethrow;
+
+      final prefs = await SharedPreferences.getInstance();
+      final cachedJson = prefs.getString('api_cache_$cacheKey');
+      if (cachedJson == null) rethrow;
+
+      try {
+        final cached = jsonDecode(cachedJson) as Map<String, dynamic>;
+        final cachedAt = DateTime.tryParse(
+          cached['cachedAt']?.toString() ?? '',
+        );
+        if (cachedAt == null ||
+            DateTime.now().difference(cachedAt) > maxAge ||
+            !cached.containsKey('data')) {
+          await prefs.remove('api_cache_$cacheKey');
+          rethrow;
+        }
+        return OfflineData(cached['data'], isStale: true);
+      } on FormatException {
+        await prefs.remove('api_cache_$cacheKey');
+        throw const ApiException(
+          'Saved offline data is damaged. Reconnect to refresh it.',
+        );
+      }
+    }
+  }
+
+  static Future<void> clearCacheForUser(String userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final prefix = 'api_cache_${userId}_';
+    for (final key in prefs.getKeys().where((key) => key.startsWith(prefix))) {
+      await prefs.remove(key);
+    }
+  }
+
+  static Future<dynamic> _request(
+    String method,
+    String path, {
+    String? token,
+    Map<String, String>? queryParameters,
+    Map<String, dynamic>? body,
+  }) async {
+    final uri = Uri.parse(
+      '${ApiConstants.baseUrl}$path',
+    ).replace(queryParameters: queryParameters);
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    };
+    if (token?.isNotEmpty == true) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+
+    late final http.Response response;
+    try {
+      if (method == 'GET') {
+        response = await http
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 15));
+      } else if (method == 'PATCH') {
+        response = await http
+            .patch(uri, headers: headers, body: jsonEncode(body))
+            .timeout(const Duration(seconds: 15));
+      } else if (method == 'PUT') {
+        response = await http
+            .put(uri, headers: headers, body: jsonEncode(body))
+            .timeout(const Duration(seconds: 15));
+      } else if (method == 'DELETE') {
+        response = await http
+            .delete(uri, headers: headers)
+            .timeout(const Duration(seconds: 15));
+      } else {
+        response = await http
+            .post(uri, headers: headers, body: jsonEncode(body))
+            .timeout(const Duration(seconds: 15));
+      }
+    } on Exception catch (error) {
+      throw ApiException('Could not connect to the school server: $error');
+    }
+
+    dynamic payload;
+    try {
+      payload = jsonDecode(response.body);
+    } on FormatException {
+      throw ApiException(
+        'The school server returned an invalid response '
+        '(HTTP ${response.statusCode}).',
+        statusCode: response.statusCode,
+      );
+    }
+
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        (payload is Map<String, dynamic> && payload['success'] == false)) {
+      final message = payload is Map<String, dynamic>
+          ? payload['message']?.toString()
+          : null;
+      throw ApiException(
+        message?.isNotEmpty == true
+            ? message!
+            : 'Request failed (HTTP ${response.statusCode}).',
+        statusCode: response.statusCode,
+      );
+    }
+
+    if (payload is Map<String, dynamic> && payload.containsKey('data')) {
+      return payload['data'];
+    }
+    return payload;
+  }
+}
