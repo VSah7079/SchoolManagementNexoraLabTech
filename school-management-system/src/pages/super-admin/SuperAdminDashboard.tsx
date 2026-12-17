@@ -43,25 +43,29 @@ const getTenantRootSuffix = (): string => {
     return `.${host}`;
 };
 
-const getTenantDisplayHost = (subdomain: string): string => {
-    if (typeof window === "undefined") return `${subdomain}.lvh.me`;
+const getTenantDisplayHost = (subdomain?: string | null): string => {
+    const clean = (subdomain || "").trim().toLowerCase();
+    if (!clean) return "Not assigned";
+    if (typeof window === "undefined") return `${clean}.lvh.me`;
     const host = window.location.hostname.toLowerCase().replace(/^www\./, "");
-    if (isLocalDevHost(host)) return `${subdomain}.lvh.me`;
-    if (isPaaSHost(host)) return `${host} / ${subdomain}`;
-    return `${subdomain}.${host}`;
+    if (isLocalDevHost(host)) return `${clean}.lvh.me`;
+    if (isPaaSHost(host)) return `${host} / ${clean}`;
+    return `${clean}.${host}`;
 };
 
-const getTenantUrl = (subdomain: string): string => {
-    if (typeof window === "undefined") return `http://${subdomain}.lvh.me:5173`;
+const getTenantUrl = (subdomain?: string | null): string => {
+    const clean = (subdomain || "").trim().toLowerCase();
+    if (typeof window === "undefined") return clean ? `http://${clean}.lvh.me:5173` : "";
     const { protocol, hostname, port, origin } = window.location;
+    if (!clean) return origin;
     const cleanHost = hostname.toLowerCase().replace(/^www\./, "");
     if (isLocalDevHost(cleanHost)) {
-        return `${protocol}//${subdomain}.lvh.me${port ? `:${port}` : ""}`;
+        return `${protocol}//${clean}.lvh.me${port ? `:${port}` : ""}`;
     }
     if (isPaaSHost(cleanHost)) {
         return `${origin}/login`;
     }
-    return `${protocol}//${subdomain}.${cleanHost}${port ? `:${port}` : ""}`;
+    return `${protocol}//${clean}.${cleanHost}${port ? `:${port}` : ""}`;
 };
 
 const getErrorMessage = (err: unknown, fallback: string): string => {
@@ -984,26 +988,26 @@ export default function SuperAdminDashboard() {
     }
 
     return (
-        <div className="min-h-screen bg-slate-50/70 text-slate-800 font-sans pb-24 space-y-5">
+        <div className="w-full max-w-full overflow-x-clip bg-slate-50/70 text-slate-800 font-sans pb-16 space-y-5">
             {/* Active Impersonation Top Banner */}
             {activeImpersonation && (
-                <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white px-4 py-2.5 rounded-2xl shadow-lg flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-semibold">
-                    <div className="flex items-center gap-2">
-                        <AlertCircle className="h-4 w-4 shrink-0 animate-bounce" />
-                        <span>
-                            Active Workspace Session in memory: <strong className="underline underline-offset-2">{getTenantDisplayHost(activeSubdomain || "school")}</strong>
+                <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white px-4 py-3 rounded-2xl shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-semibold">
+                    <div className="flex items-start sm:items-center gap-2 min-w-0">
+                        <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 sm:mt-0 animate-bounce" />
+                        <span className="break-words min-w-0">
+                            Active Workspace Session in memory: <strong className="underline underline-offset-2 break-all">{getTenantDisplayHost(activeSubdomain || "school")}</strong>
                         </span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                         <a
                             href="/dashboard"
-                            className="bg-white text-orange-700 hover:bg-orange-50 px-3 py-1 rounded-xl text-xxs font-black transition uppercase tracking-wider flex items-center gap-1 shadow-sm"
+                            className="bg-white text-orange-700 hover:bg-orange-50 px-3 py-1.5 rounded-xl text-xxs font-black transition uppercase tracking-wider flex items-center gap-1 shadow-sm"
                         >
                             Return to School &rarr;
                         </a>
                         <button
                             onClick={handleClearImpersonation}
-                            className="bg-orange-700/60 hover:bg-orange-800 text-white px-2.5 py-1 rounded-xl text-xxs font-bold transition cursor-pointer"
+                            className="bg-orange-700/60 hover:bg-orange-800 text-white px-3 py-1.5 rounded-xl text-xxs font-bold transition cursor-pointer"
                         >
                             Clear
                         </button>
@@ -1012,27 +1016,27 @@ export default function SuperAdminDashboard() {
             )}
 
             {/* Platform Master Header */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-6 md:p-8 text-white shadow-xl shadow-slate-900/10 border border-slate-700/40">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-4 sm:p-6 md:p-8 text-white shadow-xl shadow-slate-900/10 border border-slate-700/40">
                 {/* Background ambient glow circles */}
                 <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-blue-500/15 blur-3xl pointer-events-none" />
                 <div className="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
 
-                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-                    <div>
-                        <div className="flex items-center gap-2.5">
-                            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-500/30">
+                <div className="relative z-10 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 sm:gap-5">
+                    <div className="min-w-0">
+                        <div className="flex items-start sm:items-center gap-3">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-500/30">
                                 <Sparkles className="h-5 w-5" />
                             </span>
-                            <div>
-                                <div className="flex items-center gap-2">
-                                    <h1 className="text-xl md:text-2xl font-black tracking-tight text-white">
+                            <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h1 className="text-lg sm:text-xl md:text-2xl font-black tracking-tight text-white">
                                         SaaS Platform Control Center
                                     </h1>
-                                    <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black tracking-widest uppercase bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black tracking-widest uppercase bg-blue-500/20 text-blue-300 border border-blue-400/30 shrink-0">
                                         Multi-Tenant
                                     </span>
                                 </div>
-                                <p className="text-xs text-slate-300/80 font-normal mt-0.5">
+                                <p className="text-xs text-slate-300/80 font-normal mt-1 leading-relaxed">
                                     Full orchestration: provision school tenants, configure subscription plans, inspect billing, and manage platform operators.
                                 </p>
                             </div>
@@ -1040,52 +1044,52 @@ export default function SuperAdminDashboard() {
                     </div>
 
                     {/* Header Action Buttons */}
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
                         <button
                             onClick={() => fetchAllData(true)}
                             disabled={refreshing}
-                            className="flex items-center gap-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-600/50 px-3.5 py-2 text-xs font-bold text-slate-200 transition active:scale-95 cursor-pointer backdrop-blur-xs disabled:opacity-50"
+                            className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-600/50 px-3.5 py-2.5 sm:py-2 text-xs font-bold text-slate-200 transition active:scale-95 cursor-pointer backdrop-blur-xs disabled:opacity-50"
                             title="Refresh live multi-tenant state"
                         >
-                            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-blue-400" : ""}`} />
+                            <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${refreshing ? "animate-spin text-blue-400" : ""}`} />
                             <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
                         </button>
                         <button
                             onClick={() => setShowRecordPaymentModal(true)}
-                            className="flex items-center gap-1.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/40 px-3.5 py-2 text-xs font-bold text-indigo-200 transition active:scale-95 cursor-pointer backdrop-blur-xs"
+                            className="flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/40 px-3.5 py-2.5 sm:py-2 text-xs font-bold text-indigo-200 transition active:scale-95 cursor-pointer backdrop-blur-xs"
                         >
-                            <CreditCard className="h-3.5 w-3.5 text-indigo-400" />
+                            <CreditCard className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
                             <span>Record Payment</span>
                         </button>
                         <button
                             onClick={() => setShowCreateSchoolModal(true)}
-                            className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 px-4 py-2 text-xs font-black text-white shadow-lg shadow-blue-600/30 transition active:scale-95 cursor-pointer"
+                            className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 px-4 py-2.5 sm:py-2 text-xs font-black text-white shadow-lg shadow-blue-600/30 transition active:scale-95 cursor-pointer"
                         >
-                            <Plus className="h-4 w-4" />
+                            <Plus className="h-4 w-4 shrink-0" />
                             <span>Provision School</span>
                         </button>
                     </div>
                 </div>
 
                 {/* Platform Ticker Bar */}
-                <div className="mt-6 pt-5 border-t border-slate-700/60 grid grid-cols-2 sm:grid-cols-4 gap-3 text-slate-300 tabular-nums">
-                    <div>
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Total Tenants</span>
-                        <span className="text-base sm:text-lg font-black text-white">{stats?.totalSchools || 0} Schools</span>
+                <div className="mt-5 sm:mt-6 pt-4 sm:pt-5 border-t border-slate-700/60 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-slate-300 tabular-nums">
+                    <div className="min-w-0">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block truncate">Total Tenants</span>
+                        <span className="text-sm sm:text-lg font-black text-white block truncate">{stats?.totalSchools || 0} Schools</span>
                     </div>
-                    <div>
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Monthly Recurring (MRR)</span>
-                        <span className="text-base sm:text-lg font-black text-emerald-400">₹{(stats?.estimatedMRR || 0).toLocaleString("en-IN")}</span>
+                    <div className="min-w-0">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block truncate">Monthly Recurring (MRR)</span>
+                        <span className="text-sm sm:text-lg font-black text-emerald-400 block truncate">₹{(stats?.estimatedMRR || 0).toLocaleString("en-IN")}</span>
                     </div>
-                    <div>
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Active Students</span>
-                        <span className="text-base sm:text-lg font-black text-blue-300">{(stats?.totalStudents || 0).toLocaleString("en-IN")}</span>
+                    <div className="min-w-0">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block truncate">Active Students</span>
+                        <span className="text-sm sm:text-lg font-black text-blue-300 block truncate">{(stats?.totalStudents || 0).toLocaleString("en-IN")}</span>
                     </div>
-                    <div>
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Active Status</span>
-                        <span className="text-base sm:text-lg font-black text-emerald-300 flex items-center gap-1">
-                            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
-                            Online 100%
+                    <div className="min-w-0">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block truncate">Active Status</span>
+                        <span className="text-sm sm:text-lg font-black text-emerald-300 flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+                            <span className="truncate">Online 100%</span>
                         </span>
                     </div>
                 </div>
@@ -1151,99 +1155,107 @@ export default function SuperAdminDashboard() {
             {currentTab === "overview" && (
                 <div className="space-y-6 animate-fadeIn">
                     {/* Primary KPI Cards Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                         {/* Card 1: Total Schools */}
-                        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition relative overflow-hidden group">
+                        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition relative overflow-hidden group flex flex-col justify-between">
                             <div className="absolute top-0 right-0 h-24 w-24 bg-blue-500/5 rounded-full -mr-8 -mt-8 pointer-events-none group-hover:scale-110 transition" />
-                            <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
-                                    School Tenants
-                                </span>
-                                <span className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
-                                    <Building2 className="h-5 w-5" />
-                                </span>
+                            <div>
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider truncate">
+                                        School Tenants
+                                    </span>
+                                    <span className="p-2.5 rounded-xl bg-blue-50 text-blue-600 shrink-0">
+                                        <Building2 className="h-5 w-5" />
+                                    </span>
+                                </div>
+                                <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tabular-nums">{stats?.totalSchools || 0}</h3>
                             </div>
-                            <h3 className="text-3xl font-black text-slate-900 mt-2">{stats?.totalSchools || 0}</h3>
-                            <div className="flex items-center gap-2 mt-3 pt-3 border-t border-slate-100 text-[11px] font-bold">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-3 pt-3 border-t border-slate-100 text-[11px] font-bold tabular-nums">
                                 <span className="text-emerald-600 flex items-center gap-1">
-                                    <CheckCircle className="h-3.5 w-3.5" /> {stats?.activeSchools || 0} Active
+                                    <CheckCircle className="h-3.5 w-3.5 shrink-0" /> {stats?.activeSchools || 0} Active
                                 </span>
                                 <span className="text-slate-300">•</span>
                                 <span className="text-amber-600 flex items-center gap-1">
-                                    <Clock className="h-3.5 w-3.5" /> {stats?.trialSchools || 0} Trial
+                                    <Clock className="h-3.5 w-3.5 shrink-0" /> {stats?.trialSchools || 0} Trial
                                 </span>
                                 <span className="text-slate-300">•</span>
                                 <span className="text-rose-600 flex items-center gap-1">
-                                    <AlertTriangle className="h-3.5 w-3.5" /> {stats?.expiredSchools || 0} Expired
+                                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {stats?.expiredSchools || 0} Expired
                                 </span>
                             </div>
                         </div>
 
                         {/* Card 2: Estimated MRR */}
-                        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition relative overflow-hidden group">
+                        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition relative overflow-hidden group flex flex-col justify-between">
                             <div className="absolute top-0 right-0 h-24 w-24 bg-emerald-500/5 rounded-full -mr-8 -mt-8 pointer-events-none group-hover:scale-110 transition" />
-                            <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
-                                    Estimated Monthly MRR
-                                </span>
-                                <span className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600">
-                                    <TrendingUp className="h-5 w-5" />
-                                </span>
+                            <div>
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider truncate">
+                                        Estimated Monthly MRR
+                                    </span>
+                                    <span className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
+                                        <TrendingUp className="h-5 w-5" />
+                                    </span>
+                                </div>
+                                <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tabular-nums">
+                                    ₹{(stats?.estimatedMRR || 0).toLocaleString("en-IN")}
+                                </h3>
                             </div>
-                            <h3 className="text-3xl font-black text-slate-900 mt-2">
-                                ₹{(stats?.estimatedMRR || 0).toLocaleString("en-IN")}
-                            </h3>
-                            <div className="mt-3 pt-3 border-t border-slate-100 text-[11px] font-semibold text-slate-500 flex items-center justify-between">
+                            <div className="mt-3 pt-3 border-t border-slate-100 text-[11px] font-semibold text-slate-500 flex flex-wrap items-center justify-between gap-2 tabular-nums">
                                 <span>Platform Total Ledger:</span>
                                 <span className="font-bold text-slate-800">₹{(stats?.totalRevenue || 0).toLocaleString("en-IN")}</span>
                             </div>
                         </div>
 
                         {/* Card 3: Platform Students */}
-                        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition relative overflow-hidden group">
+                        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition relative overflow-hidden group flex flex-col justify-between">
                             <div className="absolute top-0 right-0 h-24 w-24 bg-purple-500/5 rounded-full -mr-8 -mt-8 pointer-events-none group-hover:scale-110 transition" />
-                            <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
-                                    Platform Students
-                                </span>
-                                <span className="p-2.5 rounded-xl bg-purple-50 text-purple-600">
-                                    <Users className="h-5 w-5" />
-                                </span>
+                            <div>
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider truncate">
+                                        Platform Students
+                                    </span>
+                                    <span className="p-2.5 rounded-xl bg-purple-50 text-purple-600 shrink-0">
+                                        <Users className="h-5 w-5" />
+                                    </span>
+                                </div>
+                                <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tabular-nums">
+                                    {(stats?.totalStudents || 0).toLocaleString("en-IN")}
+                                </h3>
                             </div>
-                            <h3 className="text-3xl font-black text-slate-900 mt-2">
-                                {(stats?.totalStudents || 0).toLocaleString("en-IN")}
-                            </h3>
-                            <div className="mt-3 pt-3 border-t border-slate-100 text-[11px] font-semibold text-slate-500 flex items-center justify-between">
+                            <div className="mt-3 pt-3 border-t border-slate-100 text-[11px] font-semibold text-slate-500 flex flex-wrap items-center justify-between gap-2 tabular-nums">
                                 <span>Teaching Faculty:</span>
                                 <span className="font-bold text-purple-700">{(stats?.totalTeachers || 0).toLocaleString("en-IN")} Teachers</span>
                             </div>
                         </div>
 
                         {/* Card 4: Platform Users */}
-                        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition relative overflow-hidden group">
+                        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition relative overflow-hidden group flex flex-col justify-between">
                             <div className="absolute top-0 right-0 h-24 w-24 bg-indigo-500/5 rounded-full -mr-8 -mt-8 pointer-events-none group-hover:scale-110 transition" />
-                            <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
-                                    Total Auth Accounts
-                                </span>
-                                <span className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600">
-                                    <UserCheck className="h-5 w-5" />
-                                </span>
+                            <div>
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider truncate">
+                                        Total Auth Accounts
+                                    </span>
+                                    <span className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600 shrink-0">
+                                        <UserCheck className="h-5 w-5" />
+                                    </span>
+                                </div>
+                                <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tabular-nums">
+                                    {(stats?.totalUsers || 0).toLocaleString("en-IN")}
+                                </h3>
                             </div>
-                            <h3 className="text-3xl font-black text-slate-900 mt-2">
-                                {(stats?.totalUsers || 0).toLocaleString("en-IN")}
-                            </h3>
-                            <div className="mt-3 pt-3 border-t border-slate-100 text-[11px] font-semibold text-slate-500 flex items-center justify-between">
+                            <div className="mt-3 pt-3 border-t border-slate-100 text-[11px] font-semibold text-slate-500 flex flex-wrap items-center justify-between gap-2">
                                 <span>Multi-Tenant Auth:</span>
                                 <span className="font-bold text-emerald-600 flex items-center gap-1">
-                                    <ShieldCheck className="h-3.5 w-3.5" /> JWT Secure
+                                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> JWT Secure
                                 </span>
                             </div>
                         </div>
                     </div>
 
                     {/* Breakdown & Quick Links Row */}
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                         {/* Subscription Tier Distribution */}
                         <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
                             <div className="flex items-center justify-between">
@@ -1346,18 +1358,18 @@ export default function SuperAdminDashboard() {
                         </div>
 
                         {/* Recent Provisioned Schools Feed */}
-                        <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-                            <div className="flex items-center justify-between">
-                                <div>
+                        <div className="xl:col-span-2 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4 min-w-0">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="min-w-0">
                                     <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                                        <Building2 className="h-4 w-4 text-blue-600" />
-                                        Recently Provisioned School Tenants
+                                        <Building2 className="h-4 w-4 text-blue-600 shrink-0" />
+                                        <span className="truncate">Recently Provisioned School Tenants</span>
                                     </h4>
                                     <p className="text-[11px] text-slate-400 mt-0.5">Quick access to the newest onboarded institutions</p>
                                 </div>
                                 <button
                                     onClick={() => setTab("schools")}
-                                    className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+                                    className="text-xs font-bold text-blue-600 hover:underline cursor-pointer shrink-0"
                                 >
                                     View All ({schools.length}) &rarr;
                                 </button>
@@ -1368,31 +1380,37 @@ export default function SuperAdminDashboard() {
                                     const isExpired = checkIsExpired(school.subscriptionExpiresAt);
                                     return (
                                         <div key={school._id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 rounded-xl px-2.5 transition">
-                                            <div className="flex items-center gap-3">
+                                            <div className="flex items-center gap-3 min-w-0 flex-1">
                                                 <div className="h-10 w-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-sm shadow-sm shrink-0">
                                                     {school.name.charAt(0).toUpperCase()}
                                                 </div>
-                                                <div>
-                                                    <h5 className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                                                        <span>{school.name}</span>
-                                                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 font-bold">
+                                                <div className="min-w-0 flex-1">
+                                                    <h5 className="font-bold text-xs text-slate-900 flex flex-wrap items-center gap-1.5 min-w-0">
+                                                        <span className="truncate">{school.name}</span>
+                                                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 font-bold shrink-0">
                                                             {school.code}
                                                         </span>
                                                     </h5>
-                                                    <p className="text-[11px] text-blue-600 font-mono mt-0.5 flex items-center gap-1">
-                                                        <span>{getTenantDisplayHost(school.subdomain)}</span>
-                                                        <button
-                                                            onClick={() => copyToClipboard(getTenantUrl(school.subdomain), school._id)}
-                                                            className="text-slate-400 hover:text-blue-600 cursor-pointer"
-                                                            title="Copy Tenant URL"
-                                                        >
-                                                            {copiedKey === school._id ? <CheckCheck className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
-                                                        </button>
+                                                    <p className="text-[11px] font-mono mt-0.5 flex items-center gap-1 min-w-0">
+                                                        {school.subdomain ? (
+                                                            <>
+                                                                <span className="text-blue-600 truncate">{getTenantDisplayHost(school.subdomain)}</span>
+                                                                <button
+                                                                    onClick={() => copyToClipboard(getTenantUrl(school.subdomain), school._id)}
+                                                                    className="text-slate-400 hover:text-blue-600 cursor-pointer shrink-0"
+                                                                    title="Copy Tenant URL"
+                                                                >
+                                                                    {copiedKey === school._id ? <CheckCheck className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                                                                </button>
+                                                            </>
+                                                        ) : (
+                                                            <span className="text-slate-400 italic font-sans">Subdomain not set</span>
+                                                        )}
                                                     </p>
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center gap-2.5 self-end sm:self-center">
+                                            <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
                                                 <span
                                                     className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
                                                         school.subscriptionPlan === "PREMIUM"
@@ -1402,7 +1420,7 @@ export default function SuperAdminDashboard() {
                                                             : "bg-slate-100 text-slate-700 border border-slate-200"
                                                     }`}
                                                 >
-                                                    {school.subscriptionPlan}
+                                                    {school.subscriptionPlan || "FREE"}
                                                 </span>
 
                                                 <span
@@ -1447,32 +1465,32 @@ export default function SuperAdminDashboard() {
             {currentTab === "schools" && (
                 <div className="space-y-4 animate-fadeIn">
                     {/* Filter & Search Bar */}
-                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-                        <div className="relative flex-1 max-w-md">
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+                        <div className="relative flex-1 xl:max-w-sm">
                             <Search className="h-4 w-4 absolute left-3.5 top-3 text-slate-400" />
                             <input
                                 type="text"
                                 placeholder="Search by school, subdomain, code, email, or director..."
                                 value={schoolSearch}
                                 onChange={(e) => setSchoolSearch(e.target.value)}
-                                className="w-full rounded-xl bg-slate-50 border border-slate-200 pl-10 pr-4 py-2.5 text-xs focus:bg-white focus:outline-none focus:border-blue-600 transition"
+                                className="w-full rounded-xl bg-slate-50 border border-slate-200 pl-10 pr-8 py-2.5 text-xs focus:bg-white focus:outline-none focus:border-blue-600 transition"
                             />
                             {schoolSearch && (
                                 <button
                                     onClick={() => setSchoolSearch("")}
-                                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs"
+                                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
                                 >
                                     &times;
                                 </button>
                             )}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                             {/* Plan Filter */}
                             <select
                                 value={schoolPlanFilter}
                                 onChange={(e) => setSchoolPlanFilter(e.target.value)}
-                                className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
+                                className="w-full sm:w-auto rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
                             >
                                 <option value="ALL">All Plans</option>
                                 {dynamicPlanOptions.map((p) => (
@@ -1486,7 +1504,7 @@ export default function SuperAdminDashboard() {
                             <select
                                 value={schoolStatusFilter}
                                 onChange={(e) => setSchoolStatusFilter(e.target.value)}
-                                className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
+                                className="w-full sm:w-auto rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
                             >
                                 <option value="ALL">All Status</option>
                                 <option value="ACTIVE">Active</option>
@@ -1499,7 +1517,7 @@ export default function SuperAdminDashboard() {
                             <select
                                 value={schoolSort}
                                 onChange={(e) => setSchoolSort(e.target.value)}
-                                className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
+                                className="w-full sm:w-auto rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
                             >
                                 <option value="NEWEST">Newest First</option>
                                 <option value="NAME">Name (A-Z)</option>
@@ -1508,7 +1526,7 @@ export default function SuperAdminDashboard() {
                             </select>
 
                             {/* Grid / Table Toggle */}
-                            <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+                            <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 justify-self-end sm:justify-self-auto">
                                 <button
                                     onClick={() => setSchoolViewMode("table")}
                                     className={`p-1.5 rounded-lg transition cursor-pointer ${
@@ -1531,7 +1549,7 @@ export default function SuperAdminDashboard() {
 
                             <button
                                 onClick={() => setShowCreateSchoolModal(true)}
-                                className="flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-black text-white shadow-md shadow-blue-600/20 transition cursor-pointer shrink-0 ml-auto md:ml-0"
+                                className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-black text-white shadow-md shadow-blue-600/20 transition cursor-pointer shrink-0 sm:ml-auto xl:ml-0"
                             >
                                 <Plus className="h-3.5 w-3.5" /> Provision School
                             </button>
@@ -1539,7 +1557,7 @@ export default function SuperAdminDashboard() {
                     </div>
 
                     {/* Results count indicator */}
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 px-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500 px-1">
                         <span>Showing <b>{filteredSchools.length}</b> of {schools.length} total institutions</span>
                         {(schoolSearch || schoolStatusFilter !== "ALL" || schoolPlanFilter !== "ALL") && (
                             <button
@@ -1557,17 +1575,17 @@ export default function SuperAdminDashboard() {
 
                     {/* Desktop Table View */}
                     {schoolViewMode === "table" && (
-                        <div className="hidden lg:block bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
-                            <table className="w-full text-left border-collapse">
+                        <div className="hidden xl:block bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-x-auto">
+                            <table className="w-full min-w-[1060px] text-left border-collapse">
                                 <thead>
-                                    <tr className="bg-slate-50/80 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-200">
-                                        <th className="px-5 py-3.5">School Details</th>
-                                        <th className="px-5 py-3.5">Subdomain & URL</th>
-                                        <th className="px-5 py-3.5">Director Account</th>
-                                        <th className="px-5 py-3.5">Enrolled Metrics</th>
-                                        <th className="px-5 py-3.5">Subscription Tier</th>
-                                        <th className="px-5 py-3.5">Status</th>
-                                        <th className="px-5 py-3.5 text-right">Actions</th>
+                                    <tr className="bg-slate-50/80 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-200 whitespace-nowrap">
+                                        <th className="px-4 py-3.5">School Details</th>
+                                        <th className="px-4 py-3.5">Subdomain & URL</th>
+                                        <th className="px-4 py-3.5">Director Account</th>
+                                        <th className="px-4 py-3.5">Enrolled Metrics</th>
+                                        <th className="px-4 py-3.5">Subscription Tier</th>
+                                        <th className="px-4 py-3.5">Status</th>
+                                        <th className="px-4 py-3.5 text-right">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 text-xs">
@@ -1581,42 +1599,50 @@ export default function SuperAdminDashboard() {
                                     ) : (
                                         filteredSchools.map((school) => {
                                             const isExpired = checkIsExpired(school.subscriptionExpiresAt);
+                                            const planLabel = school.subscriptionPlan || "FREE";
+                                            const subStatusLabel = isExpired ? "EXPIRED" : (school.subscriptionStatus || "TRIAL");
                                             return (
                                                 <tr key={school._id} className="hover:bg-slate-50/60 transition group">
-                                                    <td className="px-5 py-4">
-                                                        <div className="font-black text-slate-900 group-hover:text-blue-600 transition flex items-center gap-2">
-                                                            <span>{school.name}</span>
+                                                    <td className="px-4 py-3.5 align-middle">
+                                                        <div className="font-black text-slate-900 group-hover:text-blue-600 transition">
+                                                            {school.name}
                                                         </div>
-                                                        <div className="text-[11px] text-slate-400 font-mono mt-0.5 flex items-center gap-1.5">
-                                                            <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-bold">{school.code}</span>
-                                                            <span>{school.phone}</span>
+                                                        <div className="text-[11px] text-slate-500 font-mono mt-1 flex items-center gap-2 whitespace-nowrap">
+                                                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold shrink-0">
+                                                                {school.code}
+                                                            </span>
+                                                            <span className="shrink-0">{school.phone}</span>
                                                         </div>
                                                     </td>
-                                                    <td className="px-5 py-4">
-                                                        <div className="flex items-center gap-1.5 font-mono text-xs text-blue-600 font-semibold">
-                                                            <span>{getTenantDisplayHost(school.subdomain)}</span>
-                                                            <button
-                                                                onClick={() => copyToClipboard(getTenantUrl(school.subdomain), `sub-${school._id}`)}
-                                                                className="text-slate-400 hover:text-blue-600 cursor-pointer"
-                                                                title="Copy Tenant URL"
-                                                            >
-                                                                {copiedKey === `sub-${school._id}` ? <CheckCheck className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
-                                                            </button>
-                                                        </div>
-                                                        <div className="text-[11px] text-slate-400 mt-0.5 truncate max-w-[180px]">{school.email}</div>
-                                                    </td>
-                                                    <td className="px-5 py-4">
-                                                        {school.director ? (
-                                                            <div>
-                                                                <div className="font-bold text-slate-800">{school.director.name}</div>
-                                                                <div className="text-[11px] text-slate-400">{school.director.email}</div>
+                                                    <td className="px-4 py-3.5 align-middle">
+                                                        {school.subdomain ? (
+                                                            <div className="flex items-center gap-1.5 font-mono text-xs text-blue-600 font-semibold whitespace-nowrap">
+                                                                <span>{getTenantDisplayHost(school.subdomain)}</span>
+                                                                <button
+                                                                    onClick={() => copyToClipboard(getTenantUrl(school.subdomain), `sub-${school._id}`)}
+                                                                    className="text-slate-400 hover:text-blue-600 cursor-pointer shrink-0"
+                                                                    title="Copy Tenant URL"
+                                                                >
+                                                                    {copiedKey === `sub-${school._id}` ? <CheckCheck className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                                                                </button>
                                                             </div>
                                                         ) : (
-                                                            <span className="text-[11px] text-slate-400 italic">No Director Linked</span>
+                                                            <span className="text-[11px] text-slate-400 italic whitespace-nowrap">No subdomain assigned</span>
+                                                        )}
+                                                        <div className="text-[11px] text-slate-400 mt-0.5 truncate max-w-[210px]">{school.email}</div>
+                                                    </td>
+                                                    <td className="px-4 py-3.5 align-middle">
+                                                        {school.director ? (
+                                                            <div>
+                                                                <div className="font-bold text-slate-800 whitespace-nowrap">{school.director.name}</div>
+                                                                <div className="text-[11px] text-slate-400 truncate max-w-[200px]">{school.director.email}</div>
+                                                            </div>
+                                                        ) : (
+                                                            <span className="text-[11px] text-slate-400 italic whitespace-nowrap">No Director Linked</span>
                                                         )}
                                                     </td>
-                                                    <td className="px-5 py-4">
-                                                        <div className="flex items-center gap-2 text-[11px] font-bold text-slate-700">
+                                                    <td className="px-4 py-3.5 align-middle whitespace-nowrap">
+                                                        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 tabular-nums">
                                                             <span className="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700">
                                                                 🎓 {school.studentCount || 0}
                                                             </span>
@@ -1625,18 +1651,18 @@ export default function SuperAdminDashboard() {
                                                             </span>
                                                         </div>
                                                     </td>
-                                                    <td className="px-5 py-4">
-                                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                                    <td className="px-4 py-3.5 align-middle whitespace-nowrap">
+                                                        <div className="flex items-center gap-1.5">
                                                             <span
                                                                 className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${
-                                                                    school.subscriptionPlan === "PREMIUM"
+                                                                    planLabel === "PREMIUM"
                                                                         ? "bg-purple-50 text-purple-700 border border-purple-200"
-                                                                        : school.subscriptionPlan === "STANDARD"
+                                                                        : planLabel === "STANDARD"
                                                                         ? "bg-blue-50 text-blue-700 border border-blue-200"
-                                                                        : "bg-slate-100 text-slate-700"
+                                                                        : "bg-slate-100 text-slate-700 border border-slate-200"
                                                                 }`}
                                                             >
-                                                                {school.subscriptionPlan}
+                                                                {planLabel}
                                                             </span>
                                                             <span
                                                                 className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${
@@ -1645,15 +1671,15 @@ export default function SuperAdminDashboard() {
                                                                         : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                                                 }`}
                                                             >
-                                                                {isExpired ? "EXPIRED" : school.subscriptionStatus}
+                                                                {subStatusLabel}
                                                             </span>
                                                         </div>
-                                                        <div className="text-[10px] text-slate-400 mt-1 flex items-center gap-1 font-medium">
-                                                            <Calendar className="h-3 w-3" />
+                                                        <div className="text-[10px] text-slate-400 mt-1 flex items-center gap-1 font-medium tabular-nums">
+                                                            <Calendar className="h-3 w-3 shrink-0" />
                                                             Expires: {formatExpiryDate(school.subscriptionExpiresAt)}
                                                         </div>
                                                     </td>
-                                                    <td className="px-5 py-4">
+                                                    <td className="px-4 py-3.5 align-middle whitespace-nowrap">
                                                         <button
                                                             onClick={() => handleToggleStatus(school._id, school.status)}
                                                             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
@@ -1673,49 +1699,49 @@ export default function SuperAdminDashboard() {
                                                             )}
                                                         </button>
                                                     </td>
-                                                    <td className="px-5 py-4 text-right">
-                                                        <div className="flex items-center justify-end gap-1">
+                                                    <td className="px-4 py-3.5 align-middle text-right whitespace-nowrap">
+                                                        <div className="inline-flex items-center justify-end gap-1">
                                                             <button
                                                                 onClick={() => handleEnterSchoolWorkspace(school)}
-                                                                className="p-2 hover:bg-blue-100 rounded-xl text-blue-600 transition cursor-pointer bg-blue-50"
+                                                                className="p-1.5 hover:bg-blue-100 rounded-lg text-blue-600 transition cursor-pointer bg-blue-50"
                                                                 title="Enter School Workspace (Impersonate)"
                                                             >
-                                                                <Eye className="h-4 w-4" />
+                                                                <Eye className="h-3.5 w-3.5" />
                                                             </button>
                                                             <button
                                                                 onClick={() => setShowSchoolDetailsModal(school)}
-                                                                className="p-2 hover:bg-slate-100 rounded-xl text-slate-600 transition cursor-pointer"
+                                                                className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition cursor-pointer"
                                                                 title="View Details"
                                                             >
-                                                                <ExternalLink className="h-4 w-4" />
+                                                                <ExternalLink className="h-3.5 w-3.5" />
                                                             </button>
                                                             <button
                                                                 onClick={() => handleOpenEditSchool(school)}
-                                                                className="p-2 hover:bg-slate-100 rounded-xl text-slate-600 transition cursor-pointer"
+                                                                className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition cursor-pointer"
                                                                 title="Edit School Profile"
                                                             >
-                                                                <Edit2 className="h-4 w-4" />
+                                                                <Edit2 className="h-3.5 w-3.5" />
                                                             </button>
                                                             <button
                                                                 onClick={() => handleOpenRenew(school)}
-                                                                className="p-2 hover:bg-purple-100 rounded-xl text-purple-600 transition cursor-pointer bg-purple-50"
+                                                                className="p-1.5 hover:bg-purple-100 rounded-lg text-purple-600 transition cursor-pointer bg-purple-50"
                                                                 title="Renew / Modify Subscription"
                                                             >
-                                                                <ArrowRightLeft className="h-4 w-4" />
+                                                                <ArrowRightLeft className="h-3.5 w-3.5" />
                                                             </button>
                                                             <button
                                                                 onClick={() => setShowResetDirectorPasswordModal(school)}
-                                                                className="p-2 hover:bg-amber-100 rounded-xl text-amber-600 transition cursor-pointer bg-amber-50"
+                                                                className="p-1.5 hover:bg-amber-100 rounded-lg text-amber-600 transition cursor-pointer bg-amber-50"
                                                                 title="Reset Director Password"
                                                             >
-                                                                <Key className="h-4 w-4" />
+                                                                <Key className="h-3.5 w-3.5" />
                                                             </button>
                                                             <button
                                                                 onClick={() => promptDeleteSchool(school)}
-                                                                className="p-2 hover:bg-rose-100 rounded-xl text-rose-600 transition cursor-pointer bg-rose-50"
+                                                                className="p-1.5 hover:bg-rose-100 rounded-lg text-rose-600 transition cursor-pointer bg-rose-50"
                                                                 title="Permanently Delete School"
                                                             >
-                                                                <Trash2 className="h-4 w-4" />
+                                                                <Trash2 className="h-3.5 w-3.5" />
                                                             </button>
                                                         </div>
                                                     </td>
@@ -1729,7 +1755,7 @@ export default function SuperAdminDashboard() {
                     )}
 
                     {/* Mobile & Tablet Responsive Cards (Or Grid View on Desktop) */}
-                    <div className={`${schoolViewMode === "table" ? "lg:hidden" : ""} grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4`}>
+                    <div className={`${schoolViewMode === "table" ? "xl:hidden" : ""} grid grid-cols-1 md:grid-cols-2 ${schoolViewMode === "grid" ? "xl:grid-cols-3" : ""} gap-4`}>
                         {filteredSchools.length === 0 ? (
                             <div className="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-400">
                                 <Building2 className="h-10 w-10 mx-auto text-slate-300 mb-2" />
@@ -1741,35 +1767,41 @@ export default function SuperAdminDashboard() {
                                 return (
                                     <div
                                         key={school._id}
-                                        className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between space-y-4"
+                                        className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between space-y-4 min-w-0"
                                     >
-                                        <div>
+                                        <div className="min-w-0">
                                             {/* Card Header */}
-                                            <div className="flex items-start justify-between gap-3">
-                                                <div className="flex items-center gap-3">
+                                            <div className="flex items-start justify-between gap-2.5">
+                                                <div className="flex items-center gap-3 min-w-0 flex-1">
                                                     <div className="h-11 w-11 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">
                                                         {school.name.charAt(0).toUpperCase()}
                                                     </div>
-                                                    <div>
-                                                        <h4 className="font-black text-sm text-slate-900 leading-tight">
+                                                    <div className="min-w-0 flex-1">
+                                                        <h4 className="font-black text-sm text-slate-900 leading-tight truncate">
                                                             {school.name}
                                                         </h4>
-                                                        <div className="flex items-center gap-1.5 font-mono text-[11px] text-blue-600 mt-0.5">
-                                                            <span>{getTenantDisplayHost(school.subdomain)}</span>
-                                                            <button
-                                                                onClick={() => copyToClipboard(getTenantUrl(school.subdomain), `card-${school._id}`)}
-                                                                className="text-slate-400 hover:text-blue-600 cursor-pointer"
-                                                                title="Copy Tenant URL"
-                                                            >
-                                                                {copiedKey === `card-${school._id}` ? <CheckCheck className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
-                                                            </button>
+                                                        <div className="flex items-center gap-1.5 font-mono text-[11px] mt-0.5 min-w-0">
+                                                            {school.subdomain ? (
+                                                                <>
+                                                                    <span className="text-blue-600 truncate">{getTenantDisplayHost(school.subdomain)}</span>
+                                                                    <button
+                                                                        onClick={() => copyToClipboard(getTenantUrl(school.subdomain), `card-${school._id}`)}
+                                                                        className="text-slate-400 hover:text-blue-600 cursor-pointer shrink-0"
+                                                                        title="Copy Tenant URL"
+                                                                    >
+                                                                        {copiedKey === `card-${school._id}` ? <CheckCheck className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                                                                    </button>
+                                                                </>
+                                                            ) : (
+                                                                <span className="text-slate-400 italic font-sans">No subdomain assigned</span>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </div>
 
                                                 <button
                                                     onClick={() => handleToggleStatus(school._id, school.status)}
-                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider transition ${
+                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider transition shrink-0 cursor-pointer ${
                                                         school.status === "ACTIVE"
                                                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                                             : "bg-rose-50 text-rose-700 border border-rose-200"
@@ -1783,14 +1815,14 @@ export default function SuperAdminDashboard() {
                                             <div className="flex items-center gap-2 mt-3 flex-wrap">
                                                 <span
                                                     className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                                        school.subscriptionPlan === "PREMIUM"
+                                                        (school.subscriptionPlan || "FREE") === "PREMIUM"
                                                             ? "bg-purple-50 text-purple-700 border border-purple-200"
-                                                            : school.subscriptionPlan === "STANDARD"
+                                                            : (school.subscriptionPlan || "FREE") === "STANDARD"
                                                             ? "bg-blue-50 text-blue-700 border border-blue-200"
-                                                            : "bg-slate-100 text-slate-700"
+                                                            : "bg-slate-100 text-slate-700 border border-slate-200"
                                                     }`}
                                                 >
-                                                    {school.subscriptionPlan}
+                                                    {school.subscriptionPlan || "FREE"}
                                                 </span>
                                                 <span
                                                     className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
@@ -1799,7 +1831,7 @@ export default function SuperAdminDashboard() {
                                                             : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                                     }`}
                                                 >
-                                                    {isExpired ? "EXPIRED" : school.subscriptionStatus}
+                                                    {isExpired ? "EXPIRED" : (school.subscriptionStatus || "TRIAL")}
                                                 </span>
                                                 <span className="text-[10px] text-slate-400 font-mono">
                                                     ID: {school.code}
@@ -1819,18 +1851,18 @@ export default function SuperAdminDashboard() {
                                             </div>
 
                                             {school.director && (
-                                                <div className="mt-3 text-xs text-slate-600 bg-slate-50/80 p-2.5 rounded-xl border border-slate-100 flex items-center justify-between">
-                                                    <div>
+                                                <div className="mt-3 text-xs text-slate-600 bg-slate-50/80 p-2.5 rounded-xl border border-slate-100 flex items-center justify-between gap-2 min-w-0">
+                                                    <div className="min-w-0 flex-1">
                                                         <span className="text-[10px] font-bold text-slate-400 uppercase block">Director</span>
-                                                        <span className="font-bold text-slate-800">{school.director.name}</span>
+                                                        <span className="font-bold text-slate-800 block truncate">{school.director.name}</span>
                                                     </div>
-                                                    <span className="text-[10px] text-slate-400 truncate max-w-[120px]">{school.director.email}</span>
+                                                    <span className="text-[10px] text-slate-400 truncate max-w-[130px] shrink-0">{school.director.email}</span>
                                                 </div>
                                             )}
 
-                                            <div className="mt-3 text-[11px] text-slate-400 flex items-center justify-between">
-                                                <span className="flex items-center gap-1">
-                                                    <Calendar className="h-3 w-3" />
+                                            <div className="mt-3 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+                                                <span className="flex items-center gap-1 shrink-0">
+                                                    <Calendar className="h-3 w-3 shrink-0" />
                                                     Expires: {formatExpiryDate(school.subscriptionExpiresAt)}
                                                 </span>
                                                 <span className="text-slate-400 truncate max-w-[140px]">{school.phone}</span>
@@ -1838,12 +1870,12 @@ export default function SuperAdminDashboard() {
                                         </div>
 
                                         {/* Card Actions Bottom Bar */}
-                                        <div className="pt-3 border-t border-slate-200/70 flex items-center justify-between gap-1.5">
+                                        <div className="pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
                                             <button
                                                 onClick={() => handleEnterSchoolWorkspace(school)}
-                                                className="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                                                className="flex-1 min-w-[110px] py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
                                             >
-                                                <Eye className="h-3.5 w-3.5" />
+                                                <Eye className="h-3.5 w-3.5 shrink-0" />
                                                 <span>Workspace</span>
                                             </button>
 
@@ -1891,13 +1923,13 @@ export default function SuperAdminDashboard() {
                ============================================================================ */}
             {currentTab === "plans" && (
                 <div className="space-y-6 animate-fadeIn">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-                        <div>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div className="min-w-0">
                             <h3 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                                <Layers className="h-4 w-4 text-blue-600" />
-                                SaaS Multi-Tenant Pricing Architecture
+                                <Layers className="h-4 w-4 text-blue-600 shrink-0" />
+                                <span>SaaS Multi-Tenant Pricing Architecture</span>
                             </h3>
-                            <p className="text-xs text-slate-400 mt-0.5">
+                            <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
                                 Define student capacity quotas, cloud storage limits, annual billing rates, and module privileges.
                             </p>
                         </div>
@@ -1917,17 +1949,17 @@ export default function SuperAdminDashboard() {
                                     isPopular: false
                                 });
                             }}
-                            className="flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-xs font-black text-white shadow-md shadow-blue-600/20 transition cursor-pointer shrink-0"
+                            className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-xs font-black text-white shadow-md shadow-blue-600/20 transition cursor-pointer shrink-0 w-full sm:w-auto"
                         >
                             <Plus className="h-4 w-4" /> Add New Tier
                         </button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6">
                         {plans.map((plan) => (
                             <div
                                 key={plan._id}
-                                className={`rounded-3xl border bg-white p-6 md:p-7 shadow-xs flex flex-col justify-between transition hover:shadow-lg relative ${
+                                className={`rounded-3xl border bg-white p-5 sm:p-6 md:p-7 shadow-xs flex flex-col justify-between transition hover:shadow-lg relative min-w-0 ${
                                     plan.isPopular
                                         ? "border-blue-500 ring-2 ring-blue-500/20 shadow-blue-500/5"
                                         : "border-slate-200/80"
@@ -1939,15 +1971,15 @@ export default function SuperAdminDashboard() {
                                     </span>
                                 )}
 
-                                <div>
-                                    <div className="flex items-center justify-between">
-                                        <div>
-                                            <h4 className="font-black text-xl text-slate-900 tracking-tight">{plan.name}</h4>
-                                            <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest block mt-0.5">
+                                <div className="min-w-0">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0 flex-1">
+                                            <h4 className="font-black text-lg sm:text-xl text-slate-900 tracking-tight truncate">{plan.name}</h4>
+                                            <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest block mt-0.5 truncate">
                                                 {plan.slug}
                                             </span>
                                         </div>
-                                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-50 text-blue-700 border border-blue-200/80">
+                                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-50 text-blue-700 border border-blue-200/80 shrink-0 tabular-nums">
                                             {plan.schoolCount || 0} Schools
                                         </span>
                                     </div>
@@ -1989,11 +2021,11 @@ export default function SuperAdminDashboard() {
                                             Included Modules
                                         </span>
                                         {plan.features.map((f, i) => (
-                                            <div key={i} className="flex items-center gap-2 text-xs text-slate-700">
-                                                <span className="h-4 w-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                            <div key={i} className="flex items-start gap-2 text-xs text-slate-700">
+                                                <span className="h-4 w-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
                                                     <Check className="h-3 w-3 stroke-[3]" />
                                                 </span>
-                                                <span>{f}</span>
+                                                <span className="min-w-0 break-words leading-relaxed">{f}</span>
                                             </div>
                                         ))}
                                     </div>
@@ -2025,8 +2057,8 @@ export default function SuperAdminDashboard() {
             {currentTab === "billing" && (
                 <div className="space-y-4 animate-fadeIn">
                     {/* Invoice Filter Bar */}
-                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-                        <div className="relative flex-1 max-w-md">
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+                        <div className="relative flex-1 xl:max-w-md">
                             <Search className="h-4 w-4 absolute left-3.5 top-3 text-slate-400" />
                             <input
                                 type="text"
@@ -2037,11 +2069,11 @@ export default function SuperAdminDashboard() {
                             />
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
                             <select
                                 value={invoiceStatusFilter}
                                 onChange={(e) => setInvoiceStatusFilter(e.target.value)}
-                                className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
+                                className="w-full sm:w-auto rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
                             >
                                 <option value="ALL">All Invoices</option>
                                 <option value="PAID">PAID</option>
@@ -2052,7 +2084,7 @@ export default function SuperAdminDashboard() {
 
                             <button
                                 onClick={() => setShowRecordPaymentModal(true)}
-                                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 px-4 py-2 text-xs font-black text-white shadow-md shadow-indigo-600/20 transition cursor-pointer shrink-0"
+                                className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 px-4 py-2 text-xs font-black text-white shadow-md shadow-indigo-600/20 transition cursor-pointer shrink-0"
                             >
                                 <CreditCard className="h-3.5 w-3.5" /> Record Payment
                             </button>
@@ -2060,10 +2092,10 @@ export default function SuperAdminDashboard() {
                     </div>
 
                     {/* Desktop Invoice Table */}
-                    <div className="hidden lg:block bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
-                        <table className="w-full text-left border-collapse">
+                    <div className="hidden xl:block bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-x-auto">
+                        <table className="w-full min-w-[920px] text-left border-collapse">
                             <thead>
-                                <tr className="bg-slate-50/80 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                                <tr className="bg-slate-50/80 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-200 whitespace-nowrap">
                                     <th className="px-5 py-3.5">Invoice #</th>
                                     <th className="px-5 py-3.5">School Tenant</th>
                                     <th className="px-5 py-3.5">Plan / Cycle</th>
@@ -2157,21 +2189,21 @@ export default function SuperAdminDashboard() {
                     </div>
 
                     {/* Mobile & Tablet Invoice Cards */}
-                    <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
                         {filteredInvoices.length === 0 ? (
                             <div className="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-xs">
                                 No invoice records found.
                             </div>
                         ) : (
                             filteredInvoices.map((inv) => (
-                                <div key={inv._id} className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
-                                    <div className="flex items-start justify-between">
-                                        <div>
-                                            <span className="font-mono text-xs font-black text-slate-900 block">{inv.invoiceNumber}</span>
-                                            <span className="text-xs font-bold text-slate-700">{inv.schoolName}</span>
+                                <div key={inv._id} className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3 min-w-0">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0 flex-1">
+                                            <span className="font-mono text-xs font-black text-slate-900 block truncate">{inv.invoiceNumber}</span>
+                                            <span className="text-xs font-bold text-slate-700 block truncate">{inv.schoolName}</span>
                                         </div>
                                         <span
-                                            className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                                            className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${
                                                 inv.status === "PAID"
                                                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                                     : inv.status === "FAILED"
@@ -2185,17 +2217,36 @@ export default function SuperAdminDashboard() {
                                         </span>
                                     </div>
 
-                                    <div className="flex items-baseline justify-between pt-2 border-t border-slate-100">
-                                        <div>
-                                            <span className="text-[10px] text-slate-400 font-bold uppercase block">{inv.plan} • {inv.billingCycle}</span>
-                                            <span className="text-xs text-slate-500 font-mono">{inv.paymentMethod} • {inv.transactionId}</span>
+                                    <div className="flex flex-wrap items-end justify-between gap-2 pt-2 border-t border-slate-100">
+                                        <div className="min-w-0 flex-1">
+                                            <span className="text-[10px] text-slate-400 font-bold uppercase block truncate">{inv.plan} • {inv.billingCycle}</span>
+                                            <span className="text-xs text-slate-500 font-mono block truncate">{inv.paymentMethod} • {inv.transactionId}</span>
                                         </div>
-                                        <span className="text-lg font-black text-slate-900">₹{inv.amount.toLocaleString("en-IN")}</span>
+                                        <span className="text-lg font-black text-slate-900 tabular-nums shrink-0">₹{inv.amount.toLocaleString("en-IN")}</span>
                                     </div>
 
-                                    <div className="text-[10px] text-slate-400 pt-2 border-t border-slate-100 flex items-center justify-between">
-                                        <span>{inv.notes || "Recorded transaction"}</span>
-                                        <span>{new Date(inv.createdAt).toLocaleDateString()}</span>
+                                    <div className="text-[10px] text-slate-400 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                                        <span className="truncate max-w-[200px]">{inv.notes || "Recorded transaction"}</span>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <select
+                                                value={inv.status}
+                                                disabled={updatingInvoiceId === inv._id}
+                                                onChange={(e) =>
+                                                    handleUpdateInvoiceStatus(
+                                                        inv._id,
+                                                        e.target.value as SubscriptionInvoice["status"]
+                                                    )
+                                                }
+                                                aria-label={`Change status for ${inv.invoiceNumber}`}
+                                                className="rounded-lg bg-slate-50 border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-600 focus:outline-none cursor-pointer disabled:opacity-50"
+                                            >
+                                                <option value="PAID">PAID</option>
+                                                <option value="PENDING">PENDING</option>
+                                                <option value="FAILED">FAILED</option>
+                                                <option value="CANCELLED">CANCELLED</option>
+                                            </select>
+                                            <span className="tabular-nums">{new Date(inv.createdAt).toLocaleDateString()}</span>
+                                        </div>
                                     </div>
                                 </div>
                             ))
@@ -2209,8 +2260,8 @@ export default function SuperAdminDashboard() {
                ============================================================================ */}
             {currentTab === "users" && (
                 <div className="space-y-4 animate-fadeIn">
-                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-                        <div className="relative flex-1 max-w-md">
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+                        <div className="relative flex-1 xl:max-w-md">
                             <Search className="h-4 w-4 absolute left-3.5 top-3 text-slate-400" />
                             <input
                                 type="text"
@@ -2221,11 +2272,11 @@ export default function SuperAdminDashboard() {
                             />
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                             <select
                                 value={userRoleFilter}
                                 onChange={(e) => setUserRoleFilter(e.target.value)}
-                                className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
+                                className="w-full sm:w-auto rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
                             >
                                 <option value="ALL">All Roles</option>
                                 <option value="SUPER_ADMIN">SUPER_ADMIN</option>
@@ -2239,7 +2290,7 @@ export default function SuperAdminDashboard() {
                             <select
                                 value={userStatusFilter}
                                 onChange={(e) => setUserStatusFilter(e.target.value)}
-                                className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
+                                className="w-full sm:w-auto rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
                             >
                                 <option value="ALL">All Status</option>
                                 <option value="ACTIVE">Active</option>
@@ -2248,7 +2299,7 @@ export default function SuperAdminDashboard() {
 
                             <button
                                 onClick={() => setShowCreateAdminModal(true)}
-                                className="flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-black text-white shadow-md shadow-blue-600/20 transition cursor-pointer shrink-0"
+                                className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-black text-white shadow-md shadow-blue-600/20 transition cursor-pointer shrink-0 sm:ml-auto xl:ml-0"
                             >
                                 <ShieldCheck className="h-3.5 w-3.5" /> Add Super Admin
                             </button>
@@ -2256,10 +2307,10 @@ export default function SuperAdminDashboard() {
                     </div>
 
                     {/* Desktop Users Table */}
-                    <div className="hidden lg:block bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
-                        <table className="w-full text-left border-collapse">
+                    <div className="hidden xl:block bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-x-auto">
+                        <table className="w-full min-w-[820px] text-left border-collapse">
                             <thead>
-                                <tr className="bg-slate-50/80 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                                <tr className="bg-slate-50/80 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-200 whitespace-nowrap">
                                     <th className="px-5 py-3.5">User Identity</th>
                                     <th className="px-5 py-3.5">Access Role</th>
                                     <th className="px-5 py-3.5">School Affiliation</th>
@@ -2353,27 +2404,27 @@ export default function SuperAdminDashboard() {
                     </div>
 
                     {/* Mobile & Tablet User Cards */}
-                    <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
                         {filteredUsers.length === 0 ? (
                             <div className="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-xs">
                                 No users found.
                             </div>
                         ) : (
                             filteredUsers.map((u) => (
-                                <div key={u._id} className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
-                                    <div className="flex items-start justify-between">
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="h-9 w-9 rounded-xl bg-slate-100 flex items-center justify-center font-black text-slate-700 text-sm">
+                                <div key={u._id} className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3 min-w-0">
+                                    <div className="flex items-start justify-between gap-2.5">
+                                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                            <div className="h-9 w-9 rounded-xl bg-slate-100 flex items-center justify-center font-black text-slate-700 text-sm shrink-0">
                                                 {u.name.charAt(0).toUpperCase()}
                                             </div>
-                                            <div>
-                                                <h5 className="font-black text-xs text-slate-900">{u.name}</h5>
-                                                <span className="text-[10px] text-slate-400 block">{u.email}</span>
+                                            <div className="min-w-0 flex-1">
+                                                <h5 className="font-black text-xs text-slate-900 truncate">{u.name}</h5>
+                                                <span className="text-[10px] text-slate-400 block truncate">{u.email}</span>
                                             </div>
                                         </div>
 
                                         <span
-                                            className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                                            className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${
                                                 u.role === "SUPER_ADMIN"
                                                     ? "bg-rose-50 text-rose-700 border border-rose-200"
                                                     : "bg-purple-50 text-purple-700 border border-purple-200"
@@ -2421,15 +2472,15 @@ export default function SuperAdminDashboard() {
                 TAB 6: SAAS SETTINGS & SYSTEM BROADCASTS
                ============================================================================ */}
             {currentTab === "settings" && settingsForm && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fadeIn">
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 animate-fadeIn">
                     {/* Platform Identity */}
-                    <form onSubmit={handleSaveSettings} className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-                        <div className="flex items-center gap-2.5 border-b border-slate-200/70 pb-3">
-                            <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                    <form onSubmit={handleSaveSettings} className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4 min-w-0">
+                        <div className="flex items-center gap-2.5 border-b border-slate-200/70 pb-3 min-w-0">
+                            <span className="p-2 rounded-xl bg-blue-50 text-blue-600 shrink-0">
                                 <Globe className="h-5 w-5" />
                             </span>
-                            <div>
-                                <h3 className="font-black text-slate-900 text-sm">Platform Identity & Contact</h3>
+                            <div className="min-w-0">
+                                <h3 className="font-black text-slate-900 text-sm truncate">Platform Identity & Contact</h3>
                                 <p className="text-[11px] text-slate-400">Controls branding and global support coordinates</p>
                             </div>
                         </div>
@@ -2512,19 +2563,19 @@ export default function SuperAdminDashboard() {
                     </form>
 
                     {/* Broadcast Banner Editor */}
-                    <form onSubmit={handleSaveSettings} className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-                        <div className="flex items-center gap-2.5 border-b border-slate-200/70 pb-3">
-                            <span className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                    <form onSubmit={handleSaveSettings} className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4 min-w-0">
+                        <div className="flex items-center gap-2.5 border-b border-slate-200/70 pb-3 min-w-0">
+                            <span className="p-2 rounded-xl bg-indigo-50 text-indigo-600 shrink-0">
                                 <Megaphone className="h-5 w-5" />
                             </span>
-                            <div>
-                                <h3 className="font-black text-slate-900 text-sm">System-Wide Broadcast Announcement</h3>
+                            <div className="min-w-0">
+                                <h3 className="font-black text-slate-900 text-sm truncate">System-Wide Broadcast Announcement</h3>
                                 <p className="text-[11px] text-slate-400">Pushes top notification banner across all school dashboards</p>
                             </div>
                         </div>
 
                         <div className="space-y-3.5">
-                            <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
                                 <span className="text-xs font-bold text-slate-800">Publish Live Broadcast Banner</span>
                                 <input
                                     type="checkbox"
@@ -2604,9 +2655,9 @@ export default function SuperAdminDashboard() {
                                         }`}
                                     >
                                         <Megaphone className="h-4 w-4 shrink-0 mt-0.5" />
-                                        <div>
-                                            <div className="font-black">{settingsForm.broadcastAnnouncement.title || "Announcement Title"}</div>
-                                            <div className="text-[11px] opacity-90 mt-0.5">{settingsForm.broadcastAnnouncement.message || "Message details..."}</div>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="font-black break-words">{settingsForm.broadcastAnnouncement.title || "Announcement Title"}</div>
+                                            <div className="text-[11px] opacity-90 mt-0.5 break-words">{settingsForm.broadcastAnnouncement.message || "Message details..."}</div>
                                         </div>
                                     </div>
                                 </div>
@@ -2838,16 +2889,16 @@ export default function SuperAdminDashboard() {
             {showSchoolDetailsModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
                     <div className="w-full max-w-lg max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-                        <div className="p-5 sm:p-6 border-b border-slate-200/70 flex items-start justify-between shrink-0 bg-white">
-                            <div>
-                                <h3 className="text-lg font-black text-slate-900">{showSchoolDetailsModal.name}</h3>
-                                <p className="text-xs font-mono font-bold text-blue-600 mt-0.5">
+                        <div className="p-5 sm:p-6 border-b border-slate-200/70 flex items-start justify-between gap-3 shrink-0 bg-white">
+                            <div className="min-w-0 flex-1">
+                                <h3 className="text-base sm:text-lg font-black text-slate-900 break-words">{showSchoolDetailsModal.name}</h3>
+                                <p className="text-xs font-mono font-bold text-blue-600 mt-0.5 break-all">
                                     {getTenantDisplayHost(showSchoolDetailsModal.subdomain)}
                                 </p>
                             </div>
                             <button
                                 onClick={() => setShowSchoolDetailsModal(null)}
-                                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer shrink-0"
                             >
                                 <X className="h-5 w-5" />
                             </button>
@@ -2857,55 +2908,55 @@ export default function SuperAdminDashboard() {
                             <div className="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
                                 <div>
                                     <span className="text-[10px] text-slate-400 block font-black uppercase">Enrolled Students</span>
-                                    <span className="text-xl font-black text-slate-900">{showSchoolDetailsModal.studentCount || 0}</span>
+                                    <span className="text-xl font-black text-slate-900 tabular-nums">{showSchoolDetailsModal.studentCount || 0}</span>
                                 </div>
                                 <div>
                                     <span className="text-[10px] text-slate-400 block font-black uppercase">Teachers & Faculty</span>
-                                    <span className="text-xl font-black text-slate-900">{showSchoolDetailsModal.teacherCount || 0}</span>
+                                    <span className="text-xl font-black text-slate-900 tabular-nums">{showSchoolDetailsModal.teacherCount || 0}</span>
                                 </div>
                             </div>
 
-                            <div className="space-y-2 pt-2 divide-y divide-slate-100">
-                                <div className="flex justify-between py-1.5">
-                                    <span className="text-slate-400">School Code:</span>
-                                    <span className="font-mono font-bold text-slate-800">{showSchoolDetailsModal.code}</span>
+                            <div className="space-y-1 pt-2 divide-y divide-slate-100">
+                                <div className="flex justify-between gap-3 py-2">
+                                    <span className="text-slate-400 shrink-0">School Code:</span>
+                                    <span className="font-mono font-bold text-slate-800 text-right break-all">{showSchoolDetailsModal.code}</span>
                                 </div>
-                                <div className="flex justify-between py-1.5">
-                                    <span className="text-slate-400">Official Email:</span>
-                                    <span className="font-bold text-slate-800">{showSchoolDetailsModal.email}</span>
+                                <div className="flex justify-between gap-3 py-2">
+                                    <span className="text-slate-400 shrink-0">Official Email:</span>
+                                    <span className="font-bold text-slate-800 text-right break-all">{showSchoolDetailsModal.email}</span>
                                 </div>
-                                <div className="flex justify-between py-1.5">
-                                    <span className="text-slate-400">Phone:</span>
-                                    <span className="font-bold text-slate-800">{showSchoolDetailsModal.phone}</span>
+                                <div className="flex justify-between gap-3 py-2">
+                                    <span className="text-slate-400 shrink-0">Phone:</span>
+                                    <span className="font-bold text-slate-800 text-right">{showSchoolDetailsModal.phone}</span>
                                 </div>
-                                <div className="flex justify-between py-1.5">
-                                    <span className="text-slate-400">Campus Address:</span>
-                                    <span className="font-semibold text-slate-800 text-right max-w-xs">{showSchoolDetailsModal.address}</span>
+                                <div className="flex justify-between gap-3 py-2">
+                                    <span className="text-slate-400 shrink-0">Campus Address:</span>
+                                    <span className="font-semibold text-slate-800 text-right break-words max-w-[65%]">{showSchoolDetailsModal.address}</span>
                                 </div>
-                                <div className="flex justify-between py-1.5">
-                                    <span className="text-slate-400">Subscription Plan:</span>
-                                    <span className="font-black text-purple-700">{showSchoolDetailsModal.subscriptionPlan}</span>
+                                <div className="flex justify-between gap-3 py-2">
+                                    <span className="text-slate-400 shrink-0">Subscription Plan:</span>
+                                    <span className="font-black text-purple-700 text-right">{showSchoolDetailsModal.subscriptionPlan}</span>
                                 </div>
-                                <div className="flex justify-between py-1.5">
-                                    <span className="text-slate-400">Validity End Date:</span>
-                                    <span className="font-bold text-slate-800">
+                                <div className="flex justify-between gap-3 py-2">
+                                    <span className="text-slate-400 shrink-0">Validity End Date:</span>
+                                    <span className="font-bold text-slate-800 text-right tabular-nums">
                                         {new Date(showSchoolDetailsModal.subscriptionExpiresAt).toLocaleDateString()}
                                     </span>
                                 </div>
                             </div>
 
                             {showSchoolDetailsModal.director && (
-                                <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 mt-3">
+                                <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 mt-3 min-w-0">
                                     <span className="text-[10px] font-black text-blue-900 uppercase tracking-wider block mb-1">
                                         Director Account
                                     </span>
-                                    <div className="font-black text-slate-900">{showSchoolDetailsModal.director.name}</div>
-                                    <div className="text-[11px] text-slate-500">{showSchoolDetailsModal.director.email}</div>
+                                    <div className="font-black text-slate-900 truncate">{showSchoolDetailsModal.director.name}</div>
+                                    <div className="text-[11px] text-slate-500 break-all">{showSchoolDetailsModal.director.email}</div>
                                 </div>
                             )}
                         </div>
 
-                        <div className="p-4 sm:p-5 border-t border-slate-200/70 flex items-center justify-between shrink-0 bg-slate-50">
+                        <div className="p-4 sm:p-5 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-slate-50">
                             <button
                                 onClick={() => handleEnterSchoolWorkspace(showSchoolDetailsModal)}
                                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-black text-white shadow-md shadow-blue-600/20 transition cursor-pointer"
@@ -2960,7 +3011,7 @@ export default function SuperAdminDashboard() {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
                                         Subdomain
@@ -2987,7 +3038,7 @@ export default function SuperAdminDashboard() {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
                                         Email
@@ -3096,7 +3147,7 @@ export default function SuperAdminDashboard() {
                                 </select>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
                                         Subscription Status
@@ -3289,7 +3340,7 @@ export default function SuperAdminDashboard() {
                         </div>
 
                         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3.5">
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
                                         Plan Name
@@ -3332,7 +3383,7 @@ export default function SuperAdminDashboard() {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
                                         Monthly (₹)
@@ -3359,7 +3410,7 @@ export default function SuperAdminDashboard() {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2">
+                            <div className="grid grid-cols-1 xs:grid-cols-3 gap-2">
                                 <div>
                                     <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Students</label>
                                     <input
@@ -3482,7 +3533,7 @@ export default function SuperAdminDashboard() {
                                 </select>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
                                         Plan Package
@@ -3525,7 +3576,7 @@ export default function SuperAdminDashboard() {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
                                         Payment Method

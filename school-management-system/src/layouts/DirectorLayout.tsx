@@ -18,7 +18,7 @@ const DirectorLayout = () => {
 
             {/* Main Section Shell */}
             <div 
-                className={`flex flex-1 flex-col overflow-hidden min-w-0 transition-all duration-300 ${
+                className={`flex flex-1 flex-col overflow-x-clip min-w-0 transition-all duration-300 ${
                     collapsed ? "lg:pl-20" : "lg:pl-64"
                 }`}
             >
@@ -30,7 +30,7 @@ const DirectorLayout = () => {
                 />
 
                 {/* Content Area */}
-                <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-8 min-w-0">
+                <main className="flex-1 overflow-y-auto overflow-x-clip p-3 xs:p-4 sm:p-6 md:p-8 min-w-0">
                     <Outlet />
                 </main>
             </div>

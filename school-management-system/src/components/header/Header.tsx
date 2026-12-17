@@ -6,6 +6,17 @@ import GlobalSearch from "../modals/GlobalSearch";
 import { useTenant } from "../../context/TenantProvider";
 import api from "../../services/api";
 
+interface HeaderNotification {
+    _id?: string;
+    id?: string;
+    read?: boolean;
+    type?: string;
+    title: string;
+    message?: string;
+    link?: string;
+    createdAt?: string;
+}
+
 interface HeaderProps {
     collapsed: boolean;
     setCollapsed: (collapsed: boolean) => void;
@@ -31,34 +42,33 @@ const Header = ({ collapsed, setCollapsed, setMobileOpen }: HeaderProps) => {
         window.location.href = "/super-admin";
     };
 
-    const [liveNotifications, setLiveNotifications] = useState<any[]>([]);
-    const [loadingNotifs, setLoadingNotifs] = useState(false);
-
-    // Fetch live notifications from backend
-    const fetchNotifications = async () => {
-        try {
-            setLoadingNotifs(true);
-            const res = await api.get<{ data: any[] }>("/notifications");
-            if (res.data?.data && Array.isArray(res.data.data)) {
-                setLiveNotifications(res.data.data);
-            }
-        } catch (err) {
-            console.warn("Could not fetch notifications:", err);
-        } finally {
-            setLoadingNotifs(false);
-        }
-    };
+    const [liveNotifications, setLiveNotifications] = useState<HeaderNotification[]>([]);
 
     useEffect(() => {
-        fetchNotifications();
-        // Optional poll every 45s for fresh alerts
-        const interval = setInterval(fetchNotifications, 45000);
-        return () => clearInterval(interval);
+        let active = true;
+        const loadNotifications = () => {
+            api.get<{ data: HeaderNotification[] }>("/notifications")
+                .then((res) => {
+                    if (active && res.data?.data && Array.isArray(res.data.data)) {
+                        setLiveNotifications(res.data.data);
+                    }
+                })
+                .catch((err: unknown) => {
+                    console.warn("Could not fetch notifications:", err);
+                });
+        };
+
+        loadNotifications();
+        const interval = setInterval(loadNotifications, 45000);
+        return () => {
+            active = false;
+            clearInterval(interval);
+        };
     }, []);
 
     const unreadCount = liveNotifications.filter((n) => !n.read).length;
 
-    const handleNotificationClick = async (notif: any) => {
+    const handleNotificationClick = async (notif: HeaderNotification) => {
         setNotificationsOpen(false);
         if (!notif.read && notif._id) {
             try {
@@ -84,7 +94,7 @@ const Header = ({ collapsed, setCollapsed, setMobileOpen }: HeaderProps) => {
         }
     };
 
-    const getNotificationIcon = (type: string) => {
+    const getNotificationIcon = (type?: string) => {
         switch (type) {
             case "FEE_OVERDUE":
             case "FEE_PAID":
@@ -140,11 +150,12 @@ const Header = ({ collapsed, setCollapsed, setMobileOpen }: HeaderProps) => {
     return (
         <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-3 sm:px-6 shadow-sm sticky top-0 z-30">
             {/* Left Section */}
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="flex flex-1 items-center gap-2 sm:gap-3 min-w-0 pr-2">
                 {/* Mobile Drawer Trigger */}
                 <button
                     onClick={() => setMobileOpen(true)}
                     className="rounded-lg p-1.5 sm:p-2 text-slate-500 hover:bg-slate-100 lg:hidden cursor-pointer shrink-0"
+                    aria-label="Open menu"
                 >
                     <Menu size={20} className="sm:w-[22px] sm:h-[22px]" />
                 </button>
@@ -153,11 +164,12 @@ const Header = ({ collapsed, setCollapsed, setMobileOpen }: HeaderProps) => {
                 <button
                     onClick={() => setCollapsed(!collapsed)}
                     className="hidden rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:block cursor-pointer shrink-0"
+                    aria-label="Toggle sidebar"
                 >
                     <Menu size={22} />
                 </button>
 
-                <div className="flex flex-col min-w-0 max-w-[140px] xs:max-w-[170px] sm:max-w-xs md:max-w-md">
+                <div className="flex flex-col flex-1 min-w-0 sm:flex-none sm:max-w-xs md:max-w-md">
                     <span className="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider leading-none truncate">
                         {tenant ? tenant.name : "Nexora Lab Technologies"}
                     </span>
@@ -181,27 +193,28 @@ const Header = ({ collapsed, setCollapsed, setMobileOpen }: HeaderProps) => {
             </div>
 
             {/* Center Section: Search shortcut */}
-            <div className="hidden w-full max-w-md md:block">
+            <div className="hidden w-full max-w-sm lg:max-w-md xl:block mx-4">
                 <button
                     onClick={() => setSearchOpen(true)}
                     className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100/50 hover:border-slate-300 py-2 pl-3 pr-4 text-left text-sm text-slate-400 outline-none transition cursor-pointer"
                 >
-                    <div className="flex items-center gap-2">
-                        <Search size={18} className="text-slate-400" />
-                        <span>Search students, teachers, alerts...</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                        <Search size={18} className="text-slate-400 shrink-0" />
+                        <span className="truncate">Search students, teachers, alerts...</span>
                     </div>
-                    <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-xxs font-semibold text-slate-400 shadow-sm">
+                    <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-xxs font-semibold text-slate-400 shadow-sm shrink-0">
                         Ctrl K
                     </span>
                 </button>
             </div>
 
             {/* Right Section */}
-            <div className="flex items-center gap-4">
-                {/* Search icon for mobile screen */}
+            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                {/* Search icon for mobile/tablet screen */}
                 <button
                     onClick={() => setSearchOpen(true)}
-                    className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 md:hidden cursor-pointer"
+                    className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 xl:hidden cursor-pointer"
+                    aria-label="Search"
                 >
                     <Search size={20} />
                 </button>
@@ -242,7 +255,7 @@ const Header = ({ collapsed, setCollapsed, setMobileOpen }: HeaderProps) => {
                                 )}
                             </div>
                             <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
-                                {liveNotifications.map((notif: any) => (
+                                {liveNotifications.map((notif) => (
                                     <div
                                         key={notif._id || notif.id}
                                         onClick={() => handleNotificationClick(notif)}
@@ -274,7 +287,7 @@ const Header = ({ collapsed, setCollapsed, setMobileOpen }: HeaderProps) => {
                                         </div>
                                     </div>
                                 ))}
-                                {liveNotifications.length === 0 && !loadingNotifs && (
+                                {liveNotifications.length === 0 && (
                                     <div className="px-4 py-6 text-center text-xs text-slate-400">
                                         No notifications found
                                     </div>

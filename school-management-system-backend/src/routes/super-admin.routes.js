@@ -138,6 +138,9 @@ router.get("/schools", asyncHandler(async (req, res) => {
             ]);
             return {
                 ...school,
+                subdomain: school.subdomain || "",
+                subscriptionPlan: school.subscriptionPlan || "FREE",
+                subscriptionStatus: school.subscriptionStatus || "TRIAL",
                 studentCount,
                 teacherCount,
                 director: directorUser || null
