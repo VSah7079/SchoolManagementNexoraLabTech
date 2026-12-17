@@ -11,11 +11,9 @@ import {
     Send,
     FileText,
     Sparkles,
-    CheckCircle2,
     ArrowUpRight,
     Megaphone,
-    Eye,
-    Loader2
+    Eye
 } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import toast from "react-hot-toast";
@@ -38,13 +36,60 @@ interface NoticeRecord {
 const AUDIENCES = ["ALL", "TEACHERS", "STUDENTS", "PARENTS"] as const;
 const CATEGORIES = ["All", "Academic", "Holiday", "Event", "Administrative"] as const;
 
+interface BackendNotice {
+    _id?: string;
+    id?: string;
+    noticeNo?: string;
+    title: string;
+    content: string;
+    audience?: string;
+    category?: string;
+    publishDate?: string;
+    validUntil?: string;
+    publishedBy?: string;
+    status?: string;
+    pinned?: boolean;
+}
+
+const mapBackendNotice = (n: BackendNotice, idx: number): NoticeRecord => {
+    const aud = (n.audience || "ALL").toUpperCase();
+    let mappedAudience: NoticeRecord["audience"] = "ALL";
+    if (aud === "TEACHERS" || aud === "STUDENTS" || aud === "PARENTS") mappedAudience = aud;
+
+    let cat: NoticeRecord["category"] = "Academic";
+    if (n.category && ["Academic", "Holiday", "Event", "Administrative"].includes(n.category)) {
+        cat = n.category as NoticeRecord["category"];
+    }
+
+    return {
+        id: n._id || n.id || `not_${idx}`,
+        noticeNo: n.noticeNo || `NOT-2026-${String(idx + 1).padStart(3, "0")}`,
+        title: n.title,
+        content: n.content,
+        audience: mappedAudience,
+        category: cat,
+        datePublished: n.publishDate ? new Date(n.publishDate).toISOString().split("T")[0] : new Date().toISOString().split("T")[0],
+        validUntil: n.validUntil ? new Date(n.validUntil).toISOString().split("T")[0] : "",
+        publishedBy: n.publishedBy || "Director's Office",
+        status: (n.status || "active").toLowerCase() as "active" | "archived",
+        pinned: !!n.pinned
+    };
+};
+
+const getNoticeErrorMessage = (err: unknown, fallback: string): string => {
+    if (typeof err === "object" && err !== null && "response" in err) {
+        const resp = (err as { response?: { data?: { message?: string } } }).response;
+        if (resp?.data?.message) return resp.data.message;
+    }
+    return fallback;
+};
+
 const Notices = () => {
     const { user } = useAuth();
     const role = user?.role || "DIRECTOR";
     const isManagement = ["DIRECTOR", "PRINCIPAL", "SUPER_ADMIN"].includes(role);
 
     const [notices, setNotices] = useState<NoticeRecord[]>([]);
-    const [loading, setLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [viewNotice, setViewNotice] = useState<NoticeRecord | null>(null);
     const [search, setSearch] = useState("");
@@ -59,46 +104,20 @@ const Notices = () => {
     const [validUntil, setValidUntil] = useState("");
     const [isPinned, setIsPinned] = useState(false);
 
-    const fetchNotices = async () => {
-        try {
-            setLoading(true);
-            const res = await api.get("/communication/notices");
-            if (Array.isArray(res.data?.data)) {
-                const mapped: NoticeRecord[] = res.data.data.map((n: any, idx: number) => {
-                    const aud = (n.audience || "ALL").toUpperCase();
-                    let mappedAudience: NoticeRecord["audience"] = "ALL";
-                    if (aud === "TEACHERS" || aud === "STUDENTS" || aud === "PARENTS") mappedAudience = aud;
-
-                    let cat: NoticeRecord["category"] = "Academic";
-                    if (["Academic", "Holiday", "Event", "Administrative"].includes(n.category)) {
-                        cat = n.category;
-                    }
-
-                    return {
-                        id: n._id || n.id || `not_${idx}`,
-                        noticeNo: n.noticeNo || `NOT-2026-0${idx + 10}`,
-                        title: n.title,
-                        content: n.content,
-                        audience: mappedAudience,
-                        category: cat,
-                        datePublished: n.publishDate ? new Date(n.publishDate).toISOString().split("T")[0] : "2026-08-12",
-                        validUntil: n.validUntil ? new Date(n.validUntil).toISOString().split("T")[0] : "2026-08-30",
-                        publishedBy: n.publishedBy || "Director's Office",
-                        status: (n.status || "active").toLowerCase() as "active" | "archived",
-                        pinned: !!n.pinned
-                    };
-                });
-                setNotices(mapped);
-            }
-        } catch (err) {
-            console.error("Failed to load notices", err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     useEffect(() => {
-        fetchNotices();
+        let active = true;
+        api.get<{ data: BackendNotice[] }>("/communication/notices")
+            .then((res) => {
+                if (active && Array.isArray(res.data?.data)) {
+                    setNotices(res.data.data.map(mapBackendNotice));
+                }
+            })
+            .catch((err: unknown) => {
+                console.error("Failed to load notices", err);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const handleOpenCreate = () => {
@@ -159,8 +178,8 @@ const Notices = () => {
             setNotices(prev => [newNotice, ...prev]);
             setShowModal(false);
             toast.success(`Official Circular "${title}" published across institutional portal!`);
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to publish circular");
+        } catch (err: unknown) {
+            toast.error(getNoticeErrorMessage(err, "Failed to publish circular"));
         }
     };
 
@@ -171,11 +190,8 @@ const Notices = () => {
                 prev.map(n => n.id === id ? { ...n, pinned: !currentPinned } : n)
             );
             toast.success(currentPinned ? "Notice unpinned from header." : "Notice pinned to top of board.");
-        } catch (err: any) {
-            setNotices(prev =>
-                prev.map(n => n.id === id ? { ...n, pinned: !currentPinned } : n)
-            );
-            toast.success(currentPinned ? "Notice unpinned from header." : "Notice pinned to top of board.");
+        } catch (err: unknown) {
+            toast.error(getNoticeErrorMessage(err, "Failed to update pin status"));
         }
     };
 
@@ -184,10 +200,9 @@ const Notices = () => {
         try {
             await api.delete(`/communication/notices/${id}`);
             setNotices(prev => prev.filter(n => n.id !== id));
-            toast.error(`Circular "${noticeTitle}" removed.`);
-        } catch (err: any) {
-            setNotices(prev => prev.filter(n => n.id !== id));
-            toast.error(`Circular "${noticeTitle}" removed.`);
+            toast.success(`Circular "${noticeTitle}" removed.`);
+        } catch (err: unknown) {
+            toast.error(getNoticeErrorMessage(err, "Failed to remove circular"));
         }
     };
 
@@ -705,10 +720,6 @@ const Notices = () => {
                 </div>
             )}
         </div>
-    );
-};
-
-export default Notices;
     );
 };
 
