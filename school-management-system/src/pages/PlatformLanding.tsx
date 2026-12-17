@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
     BookOpen,
@@ -25,7 +25,6 @@ import {
     Search,
     X,
     ChevronRight,
-    Sliders,
     Building2,
     GraduationCap,
     Send,
@@ -36,9 +35,6 @@ import {
     School,
     Bell,
     Printer,
-    Download,
-    QrCode,
-    MessageSquare,
     PhoneCall,
     FileCheck,
     Menu
@@ -69,6 +65,50 @@ export default function PlatformLanding() {
     const [teacherGrade, setTeacherGrade] = useState<number>(95);
     const [attendanceMarked, setAttendanceMarked] = useState<boolean>(false);
     const [whatsAppSimulated, setWhatsAppSimulated] = useState<boolean>(false);
+    const [sandboxFeedback, setSandboxFeedback] = useState<string | null>(null);
+    const feedbackTimerRef = useRef<number | null>(null);
+    const whatsappTimerRef = useRef<number | null>(null);
+    const demoTimerRef = useRef<number | null>(null);
+
+    const getCbseGrade = (marks: number) => {
+        if (marks >= 91) return { grade: "A1", point: "10.0" };
+        if (marks >= 81) return { grade: "A2", point: "9.0" };
+        if (marks >= 71) return { grade: "B1", point: "8.0" };
+        if (marks >= 61) return { grade: "B2", point: "7.0" };
+        if (marks >= 51) return { grade: "C1", point: "6.0" };
+        if (marks >= 41) return { grade: "C2", point: "5.0" };
+        return { grade: "D", point: "4.0" };
+    };
+
+    const mathGradeInfo = getCbseGrade(teacherGrade);
+    const grandTotalMarks = 375 + teacherGrade;
+    const grandPercentage = (grandTotalMarks / 5).toFixed(1);
+    const overallGradeInfo = getCbseGrade(Math.round(grandTotalMarks / 5));
+
+    const showSandboxFeedback = (message: string) => {
+        setSandboxFeedback(message);
+        if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current);
+        feedbackTimerRef.current = window.setTimeout(() => {
+            setSandboxFeedback(null);
+        }, 4000);
+    };
+
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                setIsDemoModalOpen(false);
+                setIsReportCardModalOpen(false);
+                setMobileMenuOpen(false);
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+            if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current);
+            if (whatsappTimerRef.current) window.clearTimeout(whatsappTimerRef.current);
+            if (demoTimerRef.current) window.clearTimeout(demoTimerRef.current);
+        };
+    }, []);
 
     // School ROI Calculator States
     const [studentCount, setStudentCount] = useState<number>(950);
@@ -80,7 +120,7 @@ export default function PlatformLanding() {
         email: "",
         phone: "",
         schoolName: "",
-        studentStrength: "500-1000",
+        studentStrength: "250-750",
         preferredTime: "morning"
     });
 
@@ -281,7 +321,8 @@ export default function PlatformLanding() {
     const handleDemoSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setDemoSubmitted(true);
-        setTimeout(() => {
+        if (demoTimerRef.current) window.clearTimeout(demoTimerRef.current);
+        demoTimerRef.current = window.setTimeout(() => {
             setDemoSubmitted(false);
             setIsDemoModalOpen(false);
             setDemoForm({
@@ -289,19 +330,36 @@ export default function PlatformLanding() {
                 email: "",
                 phone: "",
                 schoolName: "",
-                studentStrength: "500-1000",
+                studentStrength: "250-750",
                 preferredTime: "morning"
             });
-        }, 2500);
+        }, 2800);
     };
 
     const triggerWhatsAppSimulation = () => {
         setWhatsAppSimulated(true);
-        setTimeout(() => setWhatsAppSimulated(false), 3500);
+        if (whatsappTimerRef.current) window.clearTimeout(whatsappTimerRef.current);
+        whatsappTimerRef.current = window.setTimeout(() => setWhatsAppSimulated(false), 3500);
     };
+
+    const marqueeItems = [
+        { dot: "bg-emerald-400 animate-pulse", school: "Delhi Public School", text: "collected ₹1,85,000 in Q3 Tuition Fees via UPI" },
+        { dot: "bg-blue-400", school: "School Bus Route #4", text: "safely reached North Campus Gate" },
+        { dot: "bg-purple-400", school: "St. Xavier's High School", text: "generated 420 Class 10 Report Cards in 3.2 seconds" },
+        { dot: "bg-emerald-400", school: "99.4% Student Attendance", text: "logged across Class 1st to 12th" },
+        { dot: "bg-amber-400", school: "Cambridge International", text: "sent Winter Vacation Notice to 1,200 Parents" }
+    ];
+
+    const roleTabs = [
+        { key: "principals", label: "For Principals" },
+        { key: "teachers", label: "For Teachers" },
+        { key: "parents", label: "For Parents & Students" },
+        { key: "trustees", label: "For School Trustees" }
+    ] as const;
 
     return (
         <div className="min-h-screen bg-[#070b14] text-slate-100 font-sans selection:bg-indigo-500 selection:text-white relative w-full overflow-x-clip">
+            <div className={isReportCardModalOpen ? "print:hidden" : ""}>
             
             {/* Top School Live Announcement Ticker - Fully Responsive */}
             <div className="bg-gradient-to-r from-indigo-950 via-slate-900 to-purple-950 border-b border-indigo-500/20 text-[11px] sm:text-xs py-1.5 sm:py-2 px-3 sm:px-4 text-center text-indigo-200 flex items-center justify-center gap-2 shadow-inner relative z-50">
@@ -403,6 +461,7 @@ export default function PlatformLanding() {
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                             className="lg:hidden p-1.5 sm:p-2 text-slate-300 hover:text-white hover:bg-slate-800/70 rounded-xl transition focus:outline-none cursor-pointer"
                             aria-label="Toggle Navigation Menu"
+                            aria-expanded={mobileMenuOpen}
                         >
                             {mobileMenuOpen ? <X className="h-5 w-5 sm:h-6 sm:w-6" /> : <Menu className="h-5 w-5 sm:h-6 sm:w-6" />}
                         </button>
@@ -537,7 +596,7 @@ export default function PlatformLanding() {
                     </h1>
 
                     {/* School Subtitle */}
-                    <p className="mt-5 sm:mt-8 text-sm sm:text-base md:text-lg lg:text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed font-normal px-2">
+                    <p className="mt-5 sm:mt-8 text-sm sm:text-base md:text-lg lg:text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed font-normal px-2 text-justify [text-align-last:center]">
                         Empower your school principal, teachers, parents, and students with one unified cloud operating system. Automate student admissions, 1-click attendance roll calls, CBSE/ICSE report cards, WhatsApp fee dues collection, and live school bus GPS tracking.
                     </p>
 
@@ -872,30 +931,24 @@ export default function PlatformLanding() {
             {/* School Live Marquee Ticker */}
             <div className="bg-slate-950 border-y border-slate-800 py-3 overflow-hidden select-none">
                 <div className="animate-marquee items-center gap-12 text-xs font-semibold text-slate-400 whitespace-nowrap">
-                    <span className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span className="text-white">Delhi Public School</span> collected ₹1,85,000 in Q3 Tuition Fees via UPI
-                    </span>
-                    <span className="text-slate-700">•</span>
-                    <span className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-blue-400"></span>
-                        <span className="text-white">School Bus Route #4</span> safely reached North Campus Gate
-                    </span>
-                    <span className="text-slate-700">•</span>
-                    <span className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-purple-400"></span>
-                        <span className="text-white">St. Xavier's High School</span> generated 420 Class 10 Report Cards in 3.2 seconds
-                    </span>
-                    <span className="text-slate-700">•</span>
-                    <span className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-emerald-400"></span>
-                        <span className="text-white">99.4% Student Attendance</span> logged across Class 1st to 12th
-                    </span>
-                    <span className="text-slate-700">•</span>
-                    <span className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-amber-400"></span>
-                        <span className="text-white">Cambridge International</span> sent Winter Vacation Notice to 1,200 Parents
-                    </span>
+                    {marqueeItems.map((item, idx) => (
+                        <div key={`marquee-a-${idx}`} className="flex items-center gap-12">
+                            <span className="flex items-center gap-2">
+                                <span className={`h-2 w-2 rounded-full ${item.dot}`}></span>
+                                <span className="text-white">{item.school}</span> {item.text}
+                            </span>
+                            <span className="text-slate-700" aria-hidden="true">•</span>
+                        </div>
+                    ))}
+                    {marqueeItems.map((item, idx) => (
+                        <div key={`marquee-b-${idx}`} className="flex items-center gap-12" aria-hidden="true">
+                            <span className="flex items-center gap-2">
+                                <span className={`h-2 w-2 rounded-full ${item.dot}`}></span>
+                                <span className="text-white">{item.school}</span> {item.text}
+                            </span>
+                            <span className="text-slate-700">•</span>
+                        </div>
+                    ))}
                 </div>
             </div>
 
@@ -910,7 +963,7 @@ export default function PlatformLanding() {
                     <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mt-5 text-white">
                         Experience Daily School Operations Live
                     </h2>
-                    <p className="mt-4 text-slate-300 text-sm sm:text-base">
+                    <p className="mt-4 text-slate-300 text-sm sm:text-base text-justify [text-align-last:center] leading-relaxed">
                         Test live interactive previews of school modules used daily by school principals, subject teachers, accounts officers, transport drivers, and parents.
                     </p>
                 </div>
@@ -1010,7 +1063,27 @@ export default function PlatformLanding() {
                     </div>
 
                     {/* Interactive Sandbox Screen Body */}
-                    <div className="p-6 sm:p-8 bg-slate-900 min-h-[460px]">
+                    <div className="p-6 sm:p-8 bg-slate-900 min-h-[460px] relative">
+                        {sandboxFeedback && (
+                            <div
+                                role="status"
+                                aria-live="polite"
+                                className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-emerald-950/85 px-4 py-2.5 text-xs font-bold text-emerald-200 shadow-lg animate-fadeIn"
+                            >
+                                <span className="flex items-center gap-2">
+                                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                                    {sandboxFeedback}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setSandboxFeedback(null)}
+                                    className="text-emerald-300 hover:text-white cursor-pointer"
+                                    aria-label="Dismiss notification"
+                                >
+                                    <X className="h-3.5 w-3.5" />
+                                </button>
+                            </div>
+                        )}
 
                         {/* TAB 1: PRINCIPAL'S OFFICE */}
                         {activeDemoTab === "principal" && (
@@ -1025,13 +1098,15 @@ export default function PlatformLanding() {
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <button 
-                                            onClick={() => alert("Simulation: Emergency School Circular broadcast to all 2,480 Parents & Staff!")}
+                                            type="button"
+                                            onClick={() => showSandboxFeedback("Emergency School Circular broadcast to all 2,480 Parents & Staff.")}
                                             className="px-3 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg shadow transition flex items-center gap-1 cursor-pointer"
                                         >
                                             <Bell className="h-3.5 w-3.5" /> Broadcast Notice
                                         </button>
                                         <button 
-                                            onClick={() => alert("Simulation: Generating Campus Daily Executive Summary PDF...")}
+                                            type="button"
+                                            onClick={() => showSandboxFeedback("Campus Daily Executive Summary PDF generated and ready for download.")}
                                             className="px-3 py-1.5 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition cursor-pointer"
                                         >
                                             Daily Summary PDF
@@ -1206,7 +1281,8 @@ export default function PlatformLanding() {
                                         </div>
 
                                         <button 
-                                            onClick={() => alert("Simulation: Homework broadcast sent to 40 students & parents via Mobile Portal & SMS!")}
+                                            type="button"
+                                            onClick={() => showSandboxFeedback("Homework broadcast sent to 40 students & parents via Mobile Portal & SMS.")}
                                             className="mt-4 w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-extrabold shadow transition flex items-center justify-center gap-2 cursor-pointer"
                                         >
                                             <Send className="h-3.5 w-3.5" /> Send Homework to 40 Students & Parents
@@ -1247,6 +1323,7 @@ export default function PlatformLanding() {
                                             max="100" 
                                             value={teacherGrade} 
                                             onChange={(e) => setTeacherGrade(Number(e.target.value))}
+                                            aria-label="Adjust Mathematics Score"
                                             className="w-full h-2.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
                                         />
                                         <div className="flex justify-between text-[11px] text-slate-500 font-mono mt-1">
@@ -1317,7 +1394,7 @@ export default function PlatformLanding() {
                                         <div>
                                             <span className="text-xs font-bold uppercase text-indigo-400">Instant WhatsApp Automation</span>
                                             <h4 className="text-sm font-bold text-white mt-1">Send 1-Click Fee Reminders</h4>
-                                            <p className="text-xs text-slate-400 mt-2">
+                                            <p className="text-xs text-slate-400 mt-2 text-justify leading-relaxed">
                                                 Dispatches personalized fee payment links with fee breakdown directly to 32 pending parents on WhatsApp.
                                             </p>
                                         </div>
@@ -1399,7 +1476,7 @@ export default function PlatformLanding() {
                                     <div className="p-5 rounded-2xl bg-slate-950/60 border border-slate-800 flex flex-col justify-between">
                                         <div className="text-center">
                                             <div className="h-16 w-16 mx-auto rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 p-0.5">
-                                                <img className="h-full w-full rounded-full object-cover" src={studentImg} alt="Aarav Sharma - Student" />
+                                                <img className="h-full w-full rounded-full object-cover" src={studentImg} alt="Aarav Sharma - Student" loading="lazy" decoding="async" />
                                             </div>
                                             <h4 className="mt-3 text-base font-bold text-white">Aarav Sharma</h4>
                                             <p className="text-xs text-slate-400 font-medium">Class 10-A &bull; Roll #14 &bull; Student ID #DPS-9042</p>
@@ -1441,7 +1518,8 @@ export default function PlatformLanding() {
                                                 </div>
                                                 <p className="text-xl font-black text-white mt-1">₹14,500</p>
                                                 <button 
-                                                    onClick={() => alert("Simulation: Redirecting to UPI (Google Pay, PhonePe, Paytm)!")}
+                                                    type="button"
+                                                    onClick={() => showSandboxFeedback("UPI Checkout initialized for Google Pay, PhonePe, and Paytm (₹14,500).")}
                                                     className="mt-3 w-full py-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg text-xs font-extrabold shadow transition cursor-pointer"
                                                 >
                                                     Pay 1-Click via UPI
@@ -1478,7 +1556,7 @@ export default function PlatformLanding() {
                     <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mt-5 text-white">
                         Calculate Your School's Time & Fee Gains
                     </h2>
-                    <p className="mt-4 text-slate-300 text-sm sm:text-base">
+                    <p className="mt-4 text-slate-300 text-sm sm:text-base text-justify [text-align-last:center] leading-relaxed">
                         Select your school's total student strength and average annual tuition fee to see calculated savings.
                     </p>
                 </div>
@@ -1488,10 +1566,11 @@ export default function PlatformLanding() {
                     <div className="lg:col-span-6 p-6 sm:p-8 rounded-3xl bg-slate-950/60 border border-slate-800 space-y-8">
                         <div>
                             <div className="flex items-center justify-between mb-3">
-                                <label className="text-sm font-bold text-slate-200">Total Enrolled School Students</label>
+                                <label htmlFor="roi-student-count" className="text-sm font-bold text-slate-200">Total Enrolled School Students</label>
                                 <span className="text-xl font-black text-indigo-400 font-mono">{studentCount.toLocaleString()} Students</span>
                             </div>
                             <input 
+                                id="roi-student-count"
                                 type="range" 
                                 min="100" 
                                 max="4000" 
@@ -1500,7 +1579,7 @@ export default function PlatformLanding() {
                                 onChange={(e) => setStudentCount(Number(e.target.value))}
                                 className="w-full h-2.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
                             />
-                            <div className="flex justify-between text-[11px] text-slate-500 font-mono mt-1">
+                            <div className="flex justify-between text-[11px] text-slate-400 font-mono mt-1">
                                 <span>100</span>
                                 <span>2,000</span>
                                 <span>4,000+ Students</span>
@@ -1509,10 +1588,11 @@ export default function PlatformLanding() {
 
                         <div>
                             <div className="flex items-center justify-between mb-3">
-                                <label className="text-sm font-bold text-slate-200">Average Annual Tuition Fee per Student</label>
+                                <label htmlFor="roi-annual-fee" className="text-sm font-bold text-slate-200">Average Annual Tuition Fee per Student</label>
                                 <span className="text-xl font-black text-emerald-400 font-mono">₹{avgAnnualFee.toLocaleString()} / year</span>
                             </div>
                             <input 
+                                id="roi-annual-fee"
                                 type="range" 
                                 min="12000" 
                                 max="150000" 
@@ -1521,16 +1601,16 @@ export default function PlatformLanding() {
                                 onChange={(e) => setAvgAnnualFee(Number(e.target.value))}
                                 className="w-full h-2.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
                             />
-                            <div className="flex justify-between text-[11px] text-slate-500 font-mono mt-1">
+                            <div className="flex justify-between text-[11px] text-slate-400 font-mono mt-1">
                                 <span>₹12,000</span>
                                 <span>₹75,000</span>
                                 <span>₹1,50,000</span>
                             </div>
                         </div>
 
-                        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800/80 text-xs text-slate-400 space-y-1">
+                        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800/80 text-xs text-slate-400 space-y-1.5">
                             <p className="font-bold text-slate-200">💡 How this is calculated:</p>
-                            <p>Based on verified historical data across 150+ schools eliminating unpaid fee defaults through automated WhatsApp reminders, saving paper printing costs, and speeding up teacher grading.</p>
+                            <p className="text-justify leading-relaxed">Based on verified historical data across 150+ schools eliminating unpaid fee defaults through automated WhatsApp reminders, saving paper printing costs, and speeding up teacher grading.</p>
                         </div>
                     </div>
 
@@ -1593,7 +1673,7 @@ export default function PlatformLanding() {
                     <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mt-5 text-white">
                         Everything Your School Campus Needs
                     </h2>
-                    <p className="mt-4 text-slate-300 text-sm sm:text-base">
+                    <p className="mt-4 text-slate-300 text-sm sm:text-base text-justify [text-align-last:center] leading-relaxed">
                         Engineered specifically for CBSE, ICSE, and State Board schools, private academies, and multi-campus trusts.
                     </p>
 
@@ -1638,7 +1718,7 @@ export default function PlatformLanding() {
                                     <h3 className="mt-6 text-xl font-extrabold text-white group-hover:text-indigo-300 transition-colors">
                                         {f.title}
                                     </h3>
-                                    <p className="mt-3 text-slate-400 text-xs sm:text-sm leading-relaxed">
+                                    <p className="mt-3 text-slate-400 text-xs sm:text-sm leading-relaxed text-justify">
                                         {f.desc}
                                     </p>
                                 </div>
@@ -1668,7 +1748,7 @@ export default function PlatformLanding() {
                     <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mt-5 text-white">
                         Nexora School ERP vs. Old Desktop Software
                     </h2>
-                    <p className="mt-4 text-slate-300 text-sm sm:text-base">
+                    <p className="mt-4 text-slate-300 text-sm sm:text-base text-justify [text-align-last:center] leading-relaxed">
                         Why modern schools retired offline computers and paper registers for Nexora Cloud ERP.
                     </p>
                 </div>
@@ -1744,21 +1824,17 @@ export default function PlatformLanding() {
                     <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mt-5 text-white">
                         Designed for Every School Stakeholder
                     </h2>
-                    <p className="mt-4 text-slate-300 text-sm sm:text-base">
+                    <p className="mt-4 text-slate-300 text-sm sm:text-base text-justify [text-align-last:center] leading-relaxed">
                         Dedicated workflows for school principals, class teachers, parents, and school trustees.
                     </p>
 
                     {/* School Role Tabs - Responsive Flex */}
                     <div className="mt-8 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-slate-950 border border-slate-800 max-w-full">
-                        {[
-                            { key: "principals", label: "For Principals" },
-                            { key: "teachers", label: "For Teachers" },
-                            { key: "parents", label: "For Parents & Students" },
-                            { key: "trustees", label: "For School Trustees" }
-                        ].map((role) => (
+                        {roleTabs.map((role) => (
                             <button
                                 key={role.key}
-                                onClick={() => setSelectedRoleTab(role.key as any)}
+                                type="button"
+                                onClick={() => setSelectedRoleTab(role.key)}
                                 className={`px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap ${
                                     selectedRoleTab === role.key 
                                         ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/30" 
@@ -1780,7 +1856,7 @@ export default function PlatformLanding() {
                                 <h3 className="text-2xl sm:text-3xl font-black text-white mt-2">
                                     360° Academic Supervision & Administration
                                 </h3>
-                                <p className="mt-4 text-slate-300 text-sm leading-relaxed">
+                                <p className="mt-4 text-slate-300 text-sm leading-relaxed text-justify">
                                     Ensure that all classrooms are staffed, syllabi are completed on time, and parent inquiries are addressed within minutes. Access instant reports on class performance averages and school staff attendance.
                                 </p>
                                 <ul className="mt-6 space-y-3 text-sm text-slate-300">
@@ -1825,7 +1901,7 @@ export default function PlatformLanding() {
                                 <h3 className="text-2xl sm:text-3xl font-black text-white mt-2">
                                     Save 8+ Hours Weekly on School Registers & Marks Entry
                                 </h3>
-                                <p className="mt-4 text-slate-300 text-sm leading-relaxed">
+                                <p className="mt-4 text-slate-300 text-sm leading-relaxed text-justify">
                                     Say goodbye to manual paper attendance registers and repetitive calculation of marks. Record daily classroom attendance in 30 seconds, assign digital homework, and broadcast lesson notes with ease.
                                 </p>
                                 <ul className="mt-6 space-y-3 text-sm text-slate-300">
@@ -1870,7 +1946,7 @@ export default function PlatformLanding() {
                                 <h3 className="text-2xl sm:text-3xl font-black text-white mt-2">
                                     Complete Child Updates Directly on Your Phone
                                 </h3>
-                                <p className="mt-4 text-slate-300 text-sm leading-relaxed">
+                                <p className="mt-4 text-slate-300 text-sm leading-relaxed text-justify">
                                     School parents enjoy real-time updates regarding their child's daily attendance, school fee receipts, bus GPS tracking, homework assignments, and teacher messages from a sleek mobile web portal.
                                 </p>
                                 <ul className="mt-6 space-y-3 text-sm text-slate-300">
@@ -1915,7 +1991,7 @@ export default function PlatformLanding() {
                                 <h3 className="text-2xl sm:text-3xl font-black text-white mt-2">
                                     Multi-Campus School Oversight & Revenue Auditing
                                 </h3>
-                                <p className="mt-4 text-slate-300 text-sm leading-relaxed">
+                                <p className="mt-4 text-slate-300 text-sm leading-relaxed text-justify">
                                     Maintain complete financial and academic transparency across all school branches without waiting for manual accounting files. Track daily fee collections, admission funnels, and staff payroll from your phone.
                                 </p>
                                 <ul className="mt-6 space-y-3 text-sm text-slate-300">
@@ -1964,7 +2040,7 @@ export default function PlatformLanding() {
                     <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mt-5 text-white">
                         Simple, Predictable School Pricing
                     </h2>
-                    <p className="mt-4 text-slate-300 text-sm sm:text-base">
+                    <p className="mt-4 text-slate-300 text-sm sm:text-base text-justify [text-align-last:center] leading-relaxed">
                         Choose the right plan for your school size. Includes free data migration from Excel and dedicated staff onboarding.
                     </p>
 
@@ -2063,7 +2139,7 @@ export default function PlatformLanding() {
                                     <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Up to 500 Active Students
                                 </li>
                                 <li className="flex items-center gap-2.5">
-                                    <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Custom School Subdomain (`school.nexora.app`)
+                                    <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Custom School Subdomain (<code className="font-mono text-indigo-300 text-[11px]">school.nexora.app</code>)
                                 </li>
                                 <li className="flex items-center gap-2.5">
                                     <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Online Tuition Fee Gateway (UPI/GPay)
@@ -2109,7 +2185,7 @@ export default function PlatformLanding() {
                                     <Check className="h-4 w-4 text-purple-400 shrink-0" /> Unlimited Students & Teachers
                                 </li>
                                 <li className="flex items-center gap-2.5">
-                                    <Check className="h-4 w-4 text-purple-400 shrink-0" /> Custom School Domain (`portal.yourschool.edu`)
+                                    <Check className="h-4 w-4 text-purple-400 shrink-0" /> Custom School Domain (<code className="font-mono text-purple-300 text-[11px]">portal.yourschool.edu</code>)
                                 </li>
                                 <li className="flex items-center gap-2.5">
                                     <Check className="h-4 w-4 text-purple-400 shrink-0" /> Live School Bus GPS Fleet Tracking
@@ -2142,7 +2218,7 @@ export default function PlatformLanding() {
                     <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mt-5 text-white">
                         Trusted by 150+ Leading Principals & Teachers
                     </h2>
-                    <p className="mt-4 text-slate-300 text-sm sm:text-base">
+                    <p className="mt-4 text-slate-300 text-sm sm:text-base text-justify [text-align-last:center] leading-relaxed">
                         Real feedback from school educators who transformed their campus management with Nexora.
                     </p>
                 </div>
@@ -2160,7 +2236,7 @@ export default function PlatformLanding() {
                         </span>
                     </div>
 
-                    <p className="text-base sm:text-xl font-medium text-slate-200 leading-relaxed italic">
+                    <p className="text-base sm:text-xl font-medium text-slate-200 leading-relaxed italic text-justify">
                         "{testimonials[activeTestimonial].quote}"
                     </p>
 
@@ -2169,6 +2245,8 @@ export default function PlatformLanding() {
                             <img 
                                 src={testimonials[activeTestimonial].avatar} 
                                 alt={testimonials[activeTestimonial].author}
+                                loading="lazy"
+                                decoding="async"
                                 className="h-12 w-12 rounded-full object-cover ring-2 ring-indigo-500" 
                             />
                             <div>
@@ -2221,7 +2299,7 @@ export default function PlatformLanding() {
                     <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mt-5 text-white">
                         Frequently Asked Questions
                     </h2>
-                    <p className="mt-4 text-slate-300 text-sm sm:text-base">
+                    <p className="mt-4 text-slate-300 text-sm sm:text-base text-justify [text-align-last:center] leading-relaxed">
                         Everything you need to know about implementing Nexora School ERP in your school.
                     </p>
                 </div>
@@ -2275,7 +2353,9 @@ export default function PlatformLanding() {
                                     className="rounded-2xl border border-slate-800 bg-slate-950/50 hover:border-slate-700 transition overflow-hidden shadow-sm"
                                 >
                                     <button
+                                        type="button"
                                         onClick={() => setOpenFaq(isOpen ? null : idx)}
+                                        aria-expanded={isOpen}
                                         className="w-full px-6 py-4.5 flex items-center justify-between text-left font-bold text-xs sm:text-sm text-slate-200 hover:text-white cursor-pointer gap-4"
                                     >
                                         <span>{faq.q}</span>
@@ -2286,7 +2366,7 @@ export default function PlatformLanding() {
                                         />
                                     </button>
                                     {isOpen && (
-                                        <div className="px-6 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/80 pt-3">
+                                        <div className="px-6 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/80 pt-3 text-justify">
                                             {faq.a}
                                         </div>
                                     )}
@@ -2309,7 +2389,7 @@ export default function PlatformLanding() {
                         <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mt-5">
                             Ready to Transform Your School into a Smart Campus?
                         </h2>
-                        <p className="mt-5 text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto">
+                        <p className="mt-5 text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto text-justify [text-align-last:center]">
                             Join 150+ forward-thinking schools. Activate your free 14-day full access school trial in under 5 minutes. No credit card required.
                         </p>
 
@@ -2332,18 +2412,21 @@ export default function PlatformLanding() {
             </section>
 
             {/* School SaaS Footer */}
-            <footer className="border-t border-slate-800 bg-slate-950 py-16 px-4 sm:px-6 max-w-7xl mx-auto text-slate-400 text-xs">
+            <footer className="border-t border-slate-800 bg-slate-950 py-16 px-4 sm:px-6 text-slate-400 text-xs">
+                <div className="max-w-7xl mx-auto">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
                     <div className="space-y-4">
                         <div className="inline-flex items-center bg-white px-3.5 py-1.5 rounded-xl border border-slate-200 shadow-sm">
                             <img 
                                 src={logoImg} 
-                                alt="Nexora School ERP" 
+                                alt="Nexora Lab Technologies" 
+                                loading="lazy"
+                                decoding="async"
                                 className="h-8 sm:h-9 w-auto object-contain" 
                             />
                         </div>
-                        <p className="leading-relaxed text-slate-400 text-xs max-w-sm">
-                            <span className="text-white font-extrabold block mb-1 text-sm tracking-tight">Nexora Lab Technologies Private Limited</span>
+                        <p className="leading-relaxed text-slate-400 text-xs max-w-sm text-justify">
+                            <span className="text-white font-extrabold block mb-1 text-sm tracking-tight text-left">Nexora Lab Technologies</span>
                             Powering next-generation digital schools and educational academies globally with secure, high-performance cloud ERP solutions.
                         </p>
                     </div>
@@ -2386,37 +2469,50 @@ export default function PlatformLanding() {
                 </div>
 
                 <div className="border-t border-slate-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between text-center gap-4 text-[11px]">
-                    <p>&copy; {new Date().getFullYear()} Nexora Lab Technologies Private Limited. All rights reserved.</p>
-                    <p className="text-slate-500 font-bold uppercase tracking-wider">
+                    <p>&copy; {new Date().getFullYear()} Nexora Lab Technologies. All rights reserved.</p>
+                    <p className="text-slate-400 font-bold uppercase tracking-wider">
                         Next-Gen School Management Cloud Platform
                     </p>
                 </div>
+                </div>
             </footer>
+            </div>
 
             {/* ========================================================================= */}
             {/* OFFICIAL CBSE REPORT CARD PREVIEW MODAL */}
             {/* ========================================================================= */}
             {isReportCardModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn overflow-y-auto">
-                    <div className="relative w-full max-w-3xl my-6 sm:my-8 max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white text-slate-900 border border-slate-300 shadow-2xl p-4 sm:p-8 md:p-10">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="cbse-modal-title"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) setIsReportCardModalOpen(false);
+                    }}
+                    className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn overflow-y-auto print:static print:bg-white print:p-0 print:overflow-visible"
+                >
+                    <div className="relative w-full max-w-3xl my-6 sm:my-8 max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white text-slate-900 border border-slate-300 shadow-2xl p-4 sm:p-8 md:p-10 print:my-0 print:max-h-none print:border-0 print:shadow-none print:p-0 print:overflow-visible">
                         {/* Close button */}
                         <button
+                            type="button"
                             onClick={() => setIsReportCardModalOpen(false)}
-                            className="absolute top-4 right-4 sm:top-5 sm:right-5 p-2 text-slate-500 hover:text-slate-900 rounded-full bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+                            aria-label="Close Report Card Preview"
+                            className="print:hidden absolute top-4 right-4 sm:top-5 sm:right-5 p-2 text-slate-500 hover:text-slate-900 rounded-full bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
                         >
                             <X className="h-5 w-5" />
                         </button>
 
                         {/* Top Action Bar */}
-                        <div className="flex items-center justify-between border-b border-slate-200 pb-4 mb-6 pr-10 sm:pr-0 flex-wrap gap-2">
+                        <div className="print:hidden flex items-center justify-between border-b border-slate-200 pb-4 mb-6 pr-10 sm:pr-0 flex-wrap gap-2">
                             <div className="flex items-center gap-2">
                                 <Award className="h-5 w-5 sm:h-6 sm:w-6 text-indigo-600 shrink-0" />
                                 <div>
-                                    <h3 className="text-sm sm:text-base font-black text-slate-900">Official CBSE Report Card Generator</h3>
+                                    <h3 id="cbse-modal-title" className="text-sm sm:text-base font-black text-slate-900">Official CBSE Report Card Generator</h3>
                                     <p className="text-[11px] sm:text-xs text-slate-500">Live Preview &bull; CBSE Standards &bull; 2026-27</p>
                                 </div>
                             </div>
                             <button
+                                type="button"
                                 onClick={() => window.print()}
                                 className="px-3.5 py-1.5 sm:px-4 sm:py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer"
                             >
@@ -2477,8 +2573,8 @@ export default function PlatformLanding() {
                                             <td className="p-2.5 font-bold">041 - Mathematics Standard</td>
                                             <td className="p-2.5 text-center font-mono">100</td>
                                             <td className="p-2.5 text-center font-mono font-bold text-indigo-700">{teacherGrade}</td>
-                                            <td className="p-2.5 text-center font-bold text-emerald-700">{teacherGrade >= 91 ? "A1" : "A2"}</td>
-                                            <td className="p-2.5 text-center font-mono">10.0</td>
+                                            <td className="p-2.5 text-center font-bold text-emerald-700">{mathGradeInfo.grade}</td>
+                                            <td className="p-2.5 text-center font-mono">{mathGradeInfo.point}</td>
                                         </tr>
                                         <tr className="bg-slate-50/50">
                                             <td className="p-2.5 font-bold">086 - Science (Theory + Practical)</td>
@@ -2513,9 +2609,9 @@ export default function PlatformLanding() {
                                         <tr>
                                             <td className="p-2.5">Grand Total / Overall Percentage:</td>
                                             <td className="p-2.5 text-center font-mono">500</td>
-                                            <td className="p-2.5 text-center font-mono text-indigo-900 font-black">{375 + teacherGrade} / 500</td>
-                                            <td className="p-2.5 text-center text-emerald-700 font-black">A1</td>
-                                            <td className="p-2.5 text-center font-mono text-indigo-900 font-black">{((375 + teacherGrade) / 5).toFixed(1)}%</td>
+                                            <td className="p-2.5 text-center font-mono text-indigo-900 font-black">{grandTotalMarks} / 500</td>
+                                            <td className="p-2.5 text-center text-emerald-700 font-black">{overallGradeInfo.grade}</td>
+                                            <td className="p-2.5 text-center font-mono text-indigo-900 font-black">{grandPercentage}%</td>
                                         </tr>
                                     </tfoot>
                                 </table>
@@ -2570,10 +2666,20 @@ export default function PlatformLanding() {
 
             {/* Interactive "Schedule School Demo" Modal */}
             {isDemoModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn overflow-y-auto">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="demo-modal-title"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) setIsDemoModalOpen(false);
+                    }}
+                    className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn overflow-y-auto print:hidden"
+                >
                     <div className="relative w-full max-w-lg my-6 max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-700/80 p-5 sm:p-8 shadow-2xl">
                         <button
+                            type="button"
                             onClick={() => setIsDemoModalOpen(false)}
+                            aria-label="Close Schedule Demo Dialog"
                             className="absolute top-4 right-4 sm:top-5 sm:right-5 p-2 text-slate-400 hover:text-white rounded-full bg-slate-800 transition cursor-pointer"
                         >
                             <X className="h-4 w-4" />
@@ -2585,16 +2691,16 @@ export default function PlatformLanding() {
                                     <Check className="h-8 w-8" />
                                 </div>
                                 <h3 className="text-2xl font-black text-white">School Demo Scheduled!</h3>
-                                <p className="text-xs text-slate-300 max-w-xs mx-auto">
-                                    Our school solutions expert will connect with you on WhatsApp/Email within 30 minutes with a personalized walkthrough for your school.
+                                <p className="text-xs text-slate-300 max-w-xs mx-auto text-justify [text-align-last:center] leading-relaxed">
+                                    Thank you{demoForm.name ? `, ${demoForm.name}` : ""}. Our Nexora Lab Technologies school solutions team will connect regarding {demoForm.schoolName || "your school"} via WhatsApp and email within 30 minutes.
                                 </p>
                             </div>
                         ) : (
                             <form onSubmit={handleDemoSubmit} className="space-y-4">
                                 <div>
                                     <span className="text-xs font-bold uppercase text-indigo-400">Personalized School Walkthrough</span>
-                                    <h3 className="text-xl font-black text-white mt-1">Schedule a 15-Minute Live School Demo</h3>
-                                    <p className="text-xs text-slate-400 mt-1">See how Nexora fits your school's specific fee, academic, timetable, and bus workflow.</p>
+                                    <h3 id="demo-modal-title" className="text-xl font-black text-white mt-1">Schedule a 15-Minute Live School Demo</h3>
+                                    <p className="text-xs text-slate-400 mt-1 text-justify leading-relaxed">See how Nexora Lab Technologies fits your school's specific fee, academic, timetable, and bus workflow.</p>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
