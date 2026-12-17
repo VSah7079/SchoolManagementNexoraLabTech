@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
+import logoImg from "../../assets/nexora-logo.png";
 
 const ForgotPassword = () => {
     const [email, setEmail] = useState("");
@@ -20,11 +21,14 @@ const ForgotPassword = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12 sm:px-6 lg:px-8">
-            <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-xl border border-slate-200 shadow-sm animate-in fade-in duration-200">
+        <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-8 sm:py-12 sm:px-6 lg:px-8">
+            <div className="max-w-md w-full space-y-6 sm:space-y-8 bg-white p-5 sm:p-8 rounded-2xl border border-slate-200 shadow-sm animate-fadeIn">
                 {/* Header */}
                 <div className="text-center">
-                    <div className="mx-auto h-12 w-12 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shadow-xxs mb-4">
+                    <Link to="/" className="mb-4 inline-flex hover:opacity-90 transition-opacity">
+                        <img src={logoImg} alt="Nexora Lab Technologies" className="h-9 w-auto object-contain" />
+                    </Link>
+                    <div className="mx-auto h-12 w-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
                         <Mail size={24} />
                     </div>
                     <h2 className="text-2xl font-bold text-slate-900">Forgot Password</h2>
@@ -36,10 +40,10 @@ const ForgotPassword = () => {
                 {submitted ? (
                     <div className="space-y-6">
                         <div className="rounded-xl border border-green-200 bg-green-50/50 p-5 flex items-start gap-3">
-                            <CheckCircle2 size={20} className="text-green-650 shrink-0 mt-0.5" />
+                            <CheckCircle2 size={20} className="text-green-600 shrink-0 mt-0.5" />
                             <div className="space-y-1">
                                 <h4 className="text-xs font-bold text-green-800">Email Dispatched</h4>
-                                <p className="text-xxs text-green-700/90 leading-relaxed">
+                                <p className="text-xs text-green-700/90 leading-relaxed">
                                     We've sent a password reset link to <span className="font-bold">{email}</span>. Please verify your spam folder if it doesn't arrive within a few minutes.
                                 </p>
                             </div>
@@ -56,7 +60,7 @@ const ForgotPassword = () => {
                 ) : (
                     <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
                         <div className="space-y-1">
-                            <label className="text-xs font-semibold text-slate-505 uppercase tracking-wide flex items-center gap-1.5">
+                            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5">
                                 <Mail size={13} className="text-slate-400" />
                                 Email Address
                             </label>
@@ -65,7 +69,7 @@ const ForgotPassword = () => {
                                 placeholder="director@school.com"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-808 focus:border-blue-600 outline-none transition"
+                                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:border-blue-600 outline-none transition"
                                 required
                             />
                         </div>

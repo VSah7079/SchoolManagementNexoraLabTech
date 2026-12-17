@@ -2,7 +2,7 @@ import { type FormEvent, useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import useAuth from "../../hooks/useAuth";
 import { login as loginApi } from "../../services/auth.service";
-import { Mail, Lock, Eye, EyeOff, ShieldAlert, Compass, UserCheck, Briefcase, GraduationCap, Users } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ShieldAlert, Compass, UserCheck, Briefcase, GraduationCap, Users, ArrowLeft, CheckCircle2 } from "lucide-react";
 import logoImg from "../../assets/nexora-logo.png";
 
 const DEMO_ACCOUNTS = [
@@ -138,29 +138,62 @@ const Login = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12 sm:px-6 lg:px-8">
-            <div className="max-w-md w-full space-y-6 bg-white p-8 rounded-xl border border-slate-200 shadow-sm animate-in fade-in duration-200">
-                {/* Logo */}
-                <div className="text-center flex flex-col items-center justify-center">
-                    <img
-                        src={logoImg}
-                        alt="Nexora Lab Technologies Logo"
-                        className="h-10 sm:h-12 w-auto object-contain mb-3 mt-1"
-                    />
-                    <h2 className="text-2xl font-bold text-slate-900 tracking-tight">{getWelcomeText()}</h2>
-                    <p className="mt-2 text-xs text-slate-500">{getWelcomeSubtext()}</p>
+        <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] px-4 py-8 sm:py-12 sm:px-6 lg:px-8">
+            <div className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/50 overflow-hidden animate-fadeIn">
+                {/* Left Brand Panel (Desktop) */}
+                <div className="hidden lg:flex lg:col-span-5 bg-slate-900 text-white p-8 flex-col justify-between relative overflow-hidden">
+                    <div className="absolute -bottom-24 -right-24 h-64 w-64 rounded-full bg-indigo-600/20 blur-3xl pointer-events-none" />
+                    <div>
+                        <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white transition mb-8">
+                            <ArrowLeft className="h-3.5 w-3.5" /> Back to Website
+                        </Link>
+                        <h2 className="text-2xl font-extrabold tracking-tight leading-snug">
+                            Nexora Lab Technologies
+                        </h2>
+                        <p className="mt-3 text-xs text-slate-300 leading-relaxed">
+                            Unified campus portal for school directors, principals, teachers, students, and parents.
+                        </p>
+                    </div>
+
+                    <div className="space-y-3 text-xs text-slate-200">
+                        <div className="flex items-center gap-2.5">
+                            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                            <span>CBSE / ICSE Report Cards &amp; Results</span>
+                        </div>
+                        <div className="flex items-center gap-2.5">
+                            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                            <span>Instant WhatsApp UPI Fee Collection</span>
+                        </div>
+                        <div className="flex items-center gap-2.5">
+                            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                            <span>Live School Bus GPS &amp; Attendance</span>
+                        </div>
+                    </div>
                 </div>
 
+                {/* Right Login Form */}
+                <div className="lg:col-span-7 p-6 sm:p-8 md:p-10 space-y-6">
+                    <div className="text-center lg:text-left flex flex-col items-center lg:items-start">
+                        <Link to="/" className="mb-3 inline-flex hover:opacity-90 transition-opacity">
+                            <img
+                                src={logoImg}
+                                alt="Nexora Lab Technologies Logo"
+                                className="h-10 sm:h-11 w-auto object-contain"
+                            />
+                        </Link>
+                        <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">{getWelcomeText()}</h2>
+                        <p className="mt-1.5 text-xs text-slate-500">{getWelcomeSubtext()}</p>
+                    </div>
+
                 {apiError && (
-                    <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-xxs font-semibold text-red-700 animate-in fade-in duration-150">
+                    <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-semibold text-rose-700">
                         {apiError}
                     </div>
                 )}
 
-                <form className="space-y-5" onSubmit={handleSubmit}>
-                    {/* Email Input */}
-                    <div className="space-y-1">
-                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5">
+                <form className="space-y-4" onSubmit={handleSubmit}>
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
                             <Mail size={13} className="text-slate-400" />
                             Email Address
                         </label>
@@ -170,24 +203,23 @@ const Login = () => {
                             placeholder="director@school.com"
                             value={formData.email}
                             onChange={handleChange}
-                            className={`w-full rounded-lg border px-3 py-2.5 text-sm text-slate-800 outline-none transition ${errors.email ? "border-red-300 focus:border-red-500" : "border-slate-300 focus:border-blue-600"
+                            className={`w-full rounded-xl bg-slate-50 border px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:bg-white transition ${errors.email ? "border-rose-300 focus:border-rose-500" : "border-slate-200 focus:border-indigo-600"
                                 }`}
                         />
                         {errors.email && (
-                            <p className="text-xxs font-semibold text-red-500 mt-1">{errors.email}</p>
+                            <p className="text-xs font-semibold text-rose-600 mt-1">{errors.email}</p>
                         )}
                     </div>
 
-                    {/* Password Input */}
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                         <div className="flex justify-between items-center">
-                            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5">
+                            <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
                                 <Lock size={13} className="text-slate-400" />
                                 Password
                             </label>
                             <Link
                                 to="/forgot-password"
-                                className="text-xxs font-bold text-blue-600 hover:text-blue-700 transition"
+                                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 transition"
                             >
                                 Forgot password?
                             </Link>
@@ -199,36 +231,36 @@ const Login = () => {
                                 placeholder="••••••••"
                                 value={formData.password}
                                 onChange={handleChange}
-                                className={`w-full rounded-lg border pl-3 pr-10 py-2.5 text-sm text-slate-800 outline-none transition ${errors.password ? "border-red-300 focus:border-red-500" : "border-slate-300 focus:border-blue-600"
+                                className={`w-full rounded-xl bg-slate-50 border pl-3.5 pr-10 py-2.5 text-sm text-slate-900 outline-none focus:bg-white transition ${errors.password ? "border-rose-300 focus:border-rose-500" : "border-slate-200 focus:border-indigo-600"
                                     }`}
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
+                                aria-label={showPassword ? "Hide password" : "Show password"}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition cursor-pointer"
                             >
                                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                             </button>
                         </div>
                         {errors.password && (
-                            <p className="text-xxs font-semibold text-red-500 mt-1">{errors.password}</p>
+                            <p className="text-xs font-semibold text-rose-600 mt-1">{errors.password}</p>
                         )}
                     </div>
 
-                    {/* Submit Button */}
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full flex items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 transition cursor-pointer disabled:opacity-50"
+                        className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-indigo-600/20 transition cursor-pointer disabled:opacity-50"
                     >
                         <span>{loading ? "Authenticating..." : "Login to Platform"}</span>
                     </button>
                 </form>
 
                 {/* Quick Demo Sign-in Helper */}
-                <div className="pt-4 border-t border-slate-200 mt-2">
-                    <p className="text-xxs font-bold text-slate-400 uppercase tracking-widest text-center mb-3">Quick Demo Sign-in</p>
-                    <div className="grid grid-cols-2 gap-2">
+                <div className="pt-4 border-t border-slate-100">
+                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center lg:text-left mb-3">Quick Demo Sign-in</p>
+                    <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-2">
                         {DEMO_ACCOUNTS.map((acc) => {
                             const Icon = acc.icon;
                             const isSelected = formData.email === acc.email;
@@ -237,7 +269,7 @@ const Login = () => {
                                     key={acc.role}
                                     type="button"
                                     onClick={() => handleDemoSelect(acc.email)}
-                                    className={`flex items-center gap-2 border rounded-lg px-2.5 py-1.5 text-xxs font-semibold transition cursor-pointer ${acc.color} ${isSelected ? "ring-2 ring-blue-600/30 font-bold" : ""
+                                    className={`flex items-center gap-2 border rounded-xl px-2.5 py-2 text-xs font-semibold transition cursor-pointer ${acc.color} ${isSelected ? "ring-2 ring-indigo-600/30 font-bold" : ""
                                         }`}
                                 >
                                     <Icon size={14} className="shrink-0" />
@@ -246,6 +278,7 @@ const Login = () => {
                             );
                         })}
                     </div>
+                </div>
                 </div>
             </div>
         </div>
