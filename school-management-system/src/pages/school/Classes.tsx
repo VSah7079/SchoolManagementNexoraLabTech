@@ -66,7 +66,7 @@ const Classes = () => {
 
     const [searchQuery, setSearchQuery] = useState("");
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
-    
+
     // Modal states
     const [modalOpen, setModalOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -276,17 +276,16 @@ const Classes = () => {
                                 Showing {filteredClasses.length} class(es)
                             </span>
                         </div>
-                        
+
                         <div className="flex items-center gap-2">
                             {/* View Switcher: Cards vs Table */}
                             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
                                 <button
                                     onClick={() => setViewMode("grid")}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "grid"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Card View"
                                 >
                                     <LayoutGrid size={14} />
@@ -294,11 +293,10 @@ const Classes = () => {
                                 </button>
                                 <button
                                     onClick={() => setViewMode("table")}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "table"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Table View"
                                 >
                                     <List size={14} />
@@ -325,11 +323,10 @@ const Classes = () => {
                             <button
                                 key={w}
                                 onClick={() => setSelectedWing(w)}
-                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    selectedWing === w
-                                        ? "bg-slate-900 text-white shadow-xs"
-                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                }`}
+                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${selectedWing === w
+                                    ? "bg-slate-900 text-white shadow-xs"
+                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                    }`}
                             >
                                 {w}
                             </button>
@@ -346,8 +343,8 @@ const Classes = () => {
                             </div>
                         ) : (
                             filteredClasses.map((c) => (
-                                <div 
-                                    key={c.id} 
+                                <div
+                                    key={c.id}
                                     className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs hover:shadow-md hover:border-blue-300 transition duration-200 flex flex-col justify-between group relative overflow-hidden"
                                 >
                                     <div className="space-y-3.5">
@@ -366,11 +363,10 @@ const Classes = () => {
                                                 </span>
                                             </div>
 
-                                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold border shrink-0 ${
-                                                c.status === "active" 
-                                                    ? "bg-emerald-50 border-emerald-200 text-emerald-700" 
-                                                    : "bg-slate-100 border-slate-200 text-slate-500"
-                                            }`}>
+                                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold border shrink-0 ${c.status === "active"
+                                                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                                : "bg-slate-100 border-slate-200 text-slate-500"
+                                                }`}>
                                                 {c.status === "active" ? (
                                                     <>
                                                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
@@ -427,11 +423,10 @@ const Classes = () => {
                                             </button>
                                             <button
                                                 onClick={() => handleStatusToggle(c.id, c.name)}
-                                                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition border cursor-pointer ${
-                                                    c.status === "active" 
-                                                        ? "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100" 
-                                                        : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
-                                                }`}
+                                                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition border cursor-pointer ${c.status === "active"
+                                                    ? "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
+                                                    : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                                                    }`}
                                             >
                                                 {c.status === "active" ? "Deactivate" : "Activate"}
                                             </button>
@@ -489,11 +484,10 @@ const Classes = () => {
                                             <span className="text-[10px] text-slate-400 block">Students</span>
                                         </td>
                                         <td className="px-6 py-4">
-                                            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border whitespace-nowrap ${
-                                                c.status === "active" 
-                                                    ? "bg-emerald-50 border-emerald-200 text-emerald-700" 
-                                                    : "bg-slate-100 border-slate-200 text-slate-500"
-                                            }`}>
+                                            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border whitespace-nowrap ${c.status === "active"
+                                                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                                : "bg-slate-100 border-slate-200 text-slate-500"
+                                                }`}>
                                                 {c.status === "active" ? (
                                                     <>
                                                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -513,11 +507,10 @@ const Classes = () => {
                                                 </button>
                                                 <button
                                                     onClick={() => handleStatusToggle(c.id, c.name)}
-                                                    className={`rounded-lg px-3 py-1 text-xs font-bold transition border cursor-pointer ${
-                                                        c.status === "active" 
-                                                            ? "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100" 
-                                                            : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
-                                                    }`}
+                                                    className={`rounded-lg px-3 py-1 text-xs font-bold transition border cursor-pointer ${c.status === "active"
+                                                        ? "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
+                                                        : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                                                        }`}
                                                 >
                                                     {c.status === "active" ? "Deactivate" : "Activate"}
                                                 </button>

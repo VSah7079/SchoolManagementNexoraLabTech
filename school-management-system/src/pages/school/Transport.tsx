@@ -42,17 +42,17 @@ const Transport = () => {
                         return 100;
                     }
                     const nextProgress = prev + 1;
-                    
+
                     // Update current stop index based on progress
                     const stopIndex = Math.min(
                         Math.floor((nextProgress / 100) * ROUTE_STOPS.length),
                         ROUTE_STOPS.length - 1
                     );
                     setCurrentStopIndex(stopIndex);
-                    
+
                     // Decrease ETA minutes
                     setEtaMinutes(Math.max(25 - Math.floor((nextProgress / 100) * 25), 2));
-                    
+
                     return nextProgress;
                 });
             }, 300);
@@ -78,7 +78,7 @@ const Transport = () => {
         setSpeed(15);
         setEtaMinutes(prev => prev + 10);
         const msg = "Bus Route 4 is running 10 mins late due to heavy traffic waterlogging near Metro Station Chowk. Please expect delays.";
-        
+
         try {
             await api.post("/communication/transport-alert", {
                 routeId: "4",
@@ -97,7 +97,7 @@ const Transport = () => {
         setBusState("EMERGENCY");
         setSpeed(0);
         const msg = "Driver triggered SOS safety lockout at coordinates Lat 28.5376, Lng 77.3912. Spare transport van dispatched. Security team is on site.";
-        
+
         try {
             await api.post("/communication/transport-alert", {
                 routeId: "4",
@@ -115,7 +115,7 @@ const Transport = () => {
     // Calculate current coordinates of the bus along route path
     const getBusCoordinates = () => {
         if (ROUTE_STOPS.length === 0) return { x: 0, y: 0 };
-        
+
         // Find segment
         const numSegments = ROUTE_STOPS.length - 1;
         const rawIndex = (busProgress / 100) * numSegments;
@@ -159,11 +159,10 @@ const Transport = () => {
                     <button
                         onClick={handleStartRoute}
                         disabled={busState === "RUNNING"}
-                        className={`flex items-center gap-2 rounded-xl py-2.5 px-4 text-xs font-bold text-white transition cursor-pointer shadow-sm active:scale-95 ${
-                            busState === "RUNNING"
-                                ? "bg-slate-300 cursor-not-allowed"
-                                : "bg-blue-600 hover:bg-blue-700"
-                        }`}
+                        className={`flex items-center gap-2 rounded-xl py-2.5 px-4 text-xs font-bold text-white transition cursor-pointer shadow-sm active:scale-95 ${busState === "RUNNING"
+                            ? "bg-slate-300 cursor-not-allowed"
+                            : "bg-blue-600 hover:bg-blue-700"
+                            }`}
                     >
                         <Play size={14} />
                         <span>Start Route Run</span>
@@ -180,14 +179,12 @@ const Transport = () => {
 
             {/* Alert Broadcast banner */}
             {showAlertBanner && (
-                <div className={`rounded-2xl border p-4 flex gap-3.5 items-start animate-in slide-in-from-top duration-250 ${
-                    busState === "EMERGENCY" 
-                        ? "bg-rose-50 border-rose-200 text-rose-800" 
-                        : "bg-amber-50 border-amber-200 text-amber-800"
-                }`}>
-                    <div className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${
-                        busState === "EMERGENCY" ? "bg-rose-100 text-rose-600" : "bg-amber-100 text-amber-600"
+                <div className={`rounded-2xl border p-4 flex gap-3.5 items-start animate-in slide-in-from-top duration-250 ${busState === "EMERGENCY"
+                    ? "bg-rose-50 border-rose-200 text-rose-800"
+                    : "bg-amber-50 border-amber-200 text-amber-800"
                     }`}>
+                    <div className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${busState === "EMERGENCY" ? "bg-rose-100 text-rose-600" : "bg-amber-100 text-amber-600"
+                        }`}>
                         <AlertTriangle size={16} />
                     </div>
                     <div className="flex-1 space-y-1">
@@ -196,7 +193,7 @@ const Transport = () => {
                         </h4>
                         <p className="text-xs font-semibold leading-relaxed">{alertText}</p>
                     </div>
-                    <button 
+                    <button
                         onClick={() => setShowAlertBanner(false)}
                         className="text-xs font-bold underline cursor-pointer shrink-0"
                     >
@@ -207,7 +204,7 @@ const Transport = () => {
 
             {/* Primary GPS & Telemetry Layout */}
             <div className="grid gap-6 lg:grid-cols-3">
-                
+
                 {/* Vector Map Simulator (Left) */}
                 <div className="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col min-h-[420px]">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
@@ -225,22 +222,22 @@ const Transport = () => {
                     <div className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl relative overflow-hidden min-h-[300px] flex items-center justify-center">
                         <svg className="w-full h-full min-h-[300px] select-none" viewBox="0 0 600 320">
                             {/* Roadmap Vector Paths */}
-                            <path 
-                                d="M 50,220 L 180,140 L 300,260 L 420,100 L 550,180" 
-                                fill="none" 
-                                stroke="#cbd5e1" 
-                                strokeWidth="22" 
-                                strokeLinecap="round" 
+                            <path
+                                d="M 50,220 L 180,140 L 300,260 L 420,100 L 550,180"
+                                fill="none"
+                                stroke="#cbd5e1"
+                                strokeWidth="22"
+                                strokeLinecap="round"
                                 strokeLinejoin="round"
                             />
                             {/* Inner dashed road lane dividers */}
-                            <path 
-                                d="M 50,220 L 180,140 L 300,260 L 420,100 L 550,180" 
-                                fill="none" 
-                                stroke="#f8fafc" 
-                                strokeWidth="2.5" 
+                            <path
+                                d="M 50,220 L 180,140 L 300,260 L 420,100 L 550,180"
+                                fill="none"
+                                stroke="#f8fafc"
+                                strokeWidth="2.5"
                                 strokeDasharray="6,8"
-                                strokeLinecap="round" 
+                                strokeLinecap="round"
                                 strokeLinejoin="round"
                             />
 
@@ -248,36 +245,36 @@ const Transport = () => {
                             {ROUTE_STOPS.map((stop, idx) => {
                                 const isCurrentOrPassed = idx <= currentStopIndex;
                                 return (
-                                    <g 
-                                        key={stop.name} 
+                                    <g
+                                        key={stop.name}
                                         className="cursor-pointer group"
                                         onClick={() => setSelectedStop(stop)}
                                     >
                                         {/* Pulse animation for active stop */}
                                         {idx === currentStopIndex && busState === "RUNNING" && (
-                                            <circle 
-                                                cx={stop.coords.x} 
-                                                cy={stop.coords.y} 
-                                                r="18" 
-                                                fill="#3b82f6" 
-                                                className="animate-ping opacity-35" 
+                                            <circle
+                                                cx={stop.coords.x}
+                                                cy={stop.coords.y}
+                                                r="18"
+                                                fill="#3b82f6"
+                                                className="animate-ping opacity-35"
                                             />
                                         )}
                                         {/* Stop outer anchor */}
-                                        <circle 
-                                            cx={stop.coords.x} 
-                                            cy={stop.coords.y} 
-                                            r="8.5" 
-                                            fill={isCurrentOrPassed ? "#2563eb" : "#ffffff"} 
-                                            stroke={isCurrentOrPassed ? "#1d4ed8" : "#94a3b8"} 
-                                            strokeWidth="2.5" 
+                                        <circle
+                                            cx={stop.coords.x}
+                                            cy={stop.coords.y}
+                                            r="8.5"
+                                            fill={isCurrentOrPassed ? "#2563eb" : "#ffffff"}
+                                            stroke={isCurrentOrPassed ? "#1d4ed8" : "#94a3b8"}
+                                            strokeWidth="2.5"
                                             className="shadow-sm transition-transform hover:scale-115"
                                         />
                                         {/* Stop Label text */}
-                                        <text 
-                                            x={stop.coords.x} 
-                                            y={stop.coords.y - 14} 
-                                            textAnchor="middle" 
+                                        <text
+                                            x={stop.coords.x}
+                                            y={stop.coords.y - 14}
+                                            textAnchor="middle"
                                             className="text-[10px] font-black fill-slate-700 shadow-sm"
                                         >
                                             {stop.name.substring(0, 12)}...
@@ -308,7 +305,7 @@ const Transport = () => {
                                     <h4 className="font-bold text-slate-800 mt-0.5">{selectedStop.name}</h4>
                                     <p className="text-xs text-slate-400 mt-0.5">Scheduled ETA: {selectedStop.eta} • Students Boarding: {selectedStop.studentsCount}</p>
                                 </div>
-                                <button 
+                                <button
                                     onClick={() => setSelectedStop(null)}
                                     className="rounded-lg bg-slate-100 hover:bg-slate-200 px-3 py-1 font-bold text-slate-700 text-xs transition cursor-pointer"
                                 >
@@ -351,7 +348,7 @@ const Transport = () => {
                                 <span className="text-blue-600">{busProgress}%</span>
                             </div>
                             <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-                                <div 
+                                <div
                                     className="h-full bg-blue-600 rounded-full transition-all duration-300"
                                     style={{ width: `${busProgress}%` }}
                                 ></div>
@@ -388,7 +385,7 @@ const Transport = () => {
                                 <span className="text-[10px] font-bold text-slate-400 uppercase block leading-none">Vehicle Plate</span>
                                 <span className="text-xs font-black text-slate-800 mt-1.5 block">DL 1P B 8820 (Bus Route 4)</span>
                             </div>
-                            <a 
+                            <a
                                 href="tel:+919911033410"
                                 className="rounded-xl p-2.5 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 transition"
                             >
@@ -411,11 +408,10 @@ const Transport = () => {
                     <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 self-end sm:self-auto shrink-0">
                         <button
                             onClick={() => setViewMode("grid")}
-                            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                viewMode === "grid"
-                                    ? "bg-white text-blue-600 shadow-xs"
-                                    : "text-slate-500 hover:text-slate-800"
-                            }`}
+                            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                                ? "bg-white text-blue-600 shadow-xs"
+                                : "text-slate-500 hover:text-slate-800"
+                                }`}
                             title="Card Grid View"
                         >
                             <LayoutGrid size={13} />
@@ -423,11 +419,10 @@ const Transport = () => {
                         </button>
                         <button
                             onClick={() => setViewMode("table")}
-                            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                viewMode === "table"
-                                    ? "bg-white text-blue-600 shadow-xs"
-                                    : "text-slate-500 hover:text-slate-800"
-                            }`}
+                            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                                ? "bg-white text-blue-600 shadow-xs"
+                                : "text-slate-500 hover:text-slate-800"
+                                }`}
                             title="Table Register View"
                         >
                             <List size={13} />
@@ -445,23 +440,21 @@ const Transport = () => {
                             return (
                                 <div
                                     key={stop.name}
-                                    className={`rounded-2xl border bg-white p-5 shadow-xs hover:shadow-md transition duration-200 flex flex-col justify-between group relative overflow-hidden ${
-                                        isCurrent && busState === "RUNNING"
-                                            ? "border-blue-400 bg-blue-50/20 ring-2 ring-blue-500/20"
-                                            : "border-slate-200/90"
-                                    }`}
+                                    className={`rounded-2xl border bg-white p-5 shadow-xs hover:shadow-md transition duration-200 flex flex-col justify-between group relative overflow-hidden ${isCurrent && busState === "RUNNING"
+                                        ? "border-blue-400 bg-blue-50/20 ring-2 ring-blue-500/20"
+                                        : "border-slate-200/90"
+                                        }`}
                                 >
                                     <div>
                                         {/* Header: Stop Index & Route Status */}
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="flex items-center gap-2">
-                                                <div className={`h-8 w-8 rounded-xl flex items-center justify-center font-bold text-xs border shrink-0 ${
-                                                    isCurrent && busState === "RUNNING"
-                                                        ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                                                        : isPassed
-                                                            ? "bg-slate-100 text-slate-500 border-slate-200"
-                                                            : "bg-blue-50 text-blue-700 border-blue-200"
-                                                }`}>
+                                                <div className={`h-8 w-8 rounded-xl flex items-center justify-center font-bold text-xs border shrink-0 ${isCurrent && busState === "RUNNING"
+                                                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                                                    : isPassed
+                                                        ? "bg-slate-100 text-slate-500 border-slate-200"
+                                                        : "bg-blue-50 text-blue-700 border-blue-200"
+                                                    }`}>
                                                     #{idx + 1}
                                                 </div>
                                                 <span className="font-mono text-xxs font-bold text-slate-400 uppercase tracking-wider">
@@ -486,9 +479,8 @@ const Transport = () => {
 
                                         {/* Stop Name */}
                                         <div className="mt-4 pt-3 border-t border-slate-100 flex items-start gap-2">
-                                            <MapPin size={16} className={`shrink-0 mt-0.5 ${
-                                                isCurrent ? "text-blue-600" : isPassed ? "text-slate-400" : "text-slate-400"
-                                            }`} />
+                                            <MapPin size={16} className={`shrink-0 mt-0.5 ${isCurrent ? "text-blue-600" : isPassed ? "text-slate-400" : "text-slate-400"
+                                                }`} />
                                             <div>
                                                 <h3 className="font-bold text-slate-900 text-sm group-hover:text-blue-600 transition">
                                                     {stop.name}

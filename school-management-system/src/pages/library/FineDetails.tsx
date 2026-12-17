@@ -55,20 +55,19 @@ const FineDetails = () => {
                 {/* Left: Fine List */}
                 <div className="lg:col-span-2 space-y-4">
                     <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Late Returns Log</h3>
-                    
+
                     <div className="space-y-4">
                         {fines.map((fine) => (
-                            <div 
+                            <div
                                 key={fine.id}
                                 className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md hover:border-slate-350 transition duration-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
                             >
                                 <div className="space-y-2 flex-1">
                                     <div className="flex items-center gap-2">
-                                        <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${
-                                            fine.status === "PAID"
-                                                ? "bg-green-50 text-green-700 border-green-200"
-                                                : "bg-red-50 text-red-700 border-red-200"
-                                        }`}>
+                                        <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${fine.status === "PAID"
+                                            ? "bg-green-50 text-green-700 border-green-200"
+                                            : "bg-red-50 text-red-700 border-red-200"
+                                            }`}>
                                             {fine.status}
                                         </span>
                                     </div>
@@ -90,7 +89,7 @@ const FineDetails = () => {
                 {/* Right: Fine Clearance summary */}
                 <div className="lg:col-span-1 space-y-4">
                     <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Summary</h3>
-                    
+
                     <div className="rounded-2xl border border-slate-205 bg-white p-5 shadow-sm space-y-6">
                         <div className="space-y-3 pb-5 border-b border-slate-100">
                             <div className="flex justify-between text-xs font-semibold text-slate-500">
