@@ -2,6 +2,19 @@
 
 @theme {
   --breakpoint-xs: 28rem;
+  --text-xxs: 0.6875rem;
+  --text-xxs--line-height: 1rem;
+  --color-slate-55: #f4f7fb;
+  --color-slate-202: #e2e8f0;
+  --color-slate-450: #7b8ba1;
+  --color-slate-505: #64748b;
+  --color-slate-550: #55657d;
+  --color-slate-650: #3f4e63;
+  --color-slate-705: #334155;
+  --color-slate-850: #172135;
+  --color-blue-505: #3b82f6;
+  --color-blue-705: #1d4ed8;
+  --color-emerald-705: #047857;
 }
 
 @layer base {
