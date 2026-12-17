@@ -356,7 +356,7 @@ const SchoolProfile = () => {
                             Board Affiliation
                         </span>
                     </div>
-                    
+
                     <div className="grid gap-5 sm:grid-cols-2">
                         {/* School Name */}
                         <div className="space-y-1">

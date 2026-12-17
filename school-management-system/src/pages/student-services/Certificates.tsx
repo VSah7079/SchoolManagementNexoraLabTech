@@ -1,18 +1,18 @@
 import { useState, useRef, useEffect } from "react";
-import { 
-    FileCheck, 
-    Download, 
-    Plus, 
-    Calendar, 
-    Clock, 
-    X, 
-    Search, 
-    ShieldCheck, 
-    Printer, 
-    Award, 
-    Sparkles, 
-    CheckCircle2, 
-    AlertCircle, 
+import {
+    FileCheck,
+    Download,
+    Plus,
+    Calendar,
+    Clock,
+    X,
+    Search,
+    ShieldCheck,
+    Printer,
+    Award,
+    Sparkles,
+    CheckCircle2,
+    AlertCircle,
     ArrowUpRight,
     QrCode,
     Building2,
@@ -31,12 +31,12 @@ import {
 import useAuth from "../../hooks/useAuth";
 import toast from "react-hot-toast";
 import api from "../../services/api";
-import { 
-    getStoredReportCards, 
-    getStoredBranding, 
-    subscribeToReportCardUpdates, 
-    type StudentRecord, 
-    type SchoolBranding 
+import {
+    getStoredReportCards,
+    getStoredBranding,
+    subscribeToReportCardUpdates,
+    type StudentRecord,
+    type SchoolBranding
 } from "../../services/reportCardStore";
 
 export const SCHOOL_CLASSES = [
@@ -109,13 +109,13 @@ const STORAGE_KEY_CERTS = "nexora_issued_certificates";
 const TYPES = ["ALL", "BONAFIDE", "CHARACTER", "TRANSFER", "FEE_CLEARANCE", "MERIT", "MIGRATION"] as const;
 
 export const INITIAL_CERTIFICATES: CertificateRecord[] = [
-    { 
-        id: "crt1", 
+    {
+        id: "crt1",
         certNo: "CERT-2026-0814",
-        title: "Bonafide Student Enrollment Certificate", 
+        title: "Bonafide Student Enrollment Certificate",
         type: "BONAFIDE",
-        description: "Official institutional declaration certifying regular student enrollment for Session 2026-27 for passport, visa, or scholarship applications.", 
-        requestedDate: "2026-08-18", 
+        description: "Official institutional declaration certifying regular student enrollment for Session 2026-27 for passport, visa, or scholarship applications.",
+        requestedDate: "2026-08-18",
         issuedDate: "2026-08-19",
         studentId: "st_1",
         studentName: "RAHUL KUMAR",
@@ -130,13 +130,13 @@ export const INITIAL_CERTIFICATES: CertificateRecord[] = [
         qrCodeRef: "QR-AUTH-908124",
         purpose: "Passport renewal and regional talent scholarship grant application"
     },
-    { 
-        id: "crt2", 
+    {
+        id: "crt2",
         certNo: "CERT-2026-0815",
-        title: "Moral Conduct & Character Certificate", 
+        title: "Moral Conduct & Character Certificate",
         type: "CHARACTER",
-        description: "Certificate of exemplary discipline, leadership qualities, moral integrity, and high ethical conduct in school activities.", 
-        requestedDate: "2026-08-10", 
+        description: "Certificate of exemplary discipline, leadership qualities, moral integrity, and high ethical conduct in school activities.",
+        requestedDate: "2026-08-10",
         issuedDate: "2026-08-12",
         studentId: "st_1",
         studentName: "RAHUL KUMAR",
@@ -151,13 +151,13 @@ export const INITIAL_CERTIFICATES: CertificateRecord[] = [
         qrCodeRef: "QR-AUTH-908125",
         purpose: "National Cadet Corps (NCC) and Regional Scout selection"
     },
-    { 
-        id: "crt3", 
+    {
+        id: "crt3",
         certNo: "CERT-2026-0816",
-        title: "School Leaving / Transfer Certificate (TC)", 
+        title: "School Leaving / Transfer Certificate (TC)",
         type: "TRANSFER",
-        description: "Formal CBSE-certified Transfer Certificate for institutional migration, state board clearance, or relocation.", 
-        requestedDate: "2026-08-19", 
+        description: "Formal CBSE-certified Transfer Certificate for institutional migration, state board clearance, or relocation.",
+        requestedDate: "2026-08-19",
         studentId: "st_2",
         studentName: "AMAN VERMA",
         admissionNo: "ADM202603",
@@ -171,13 +171,13 @@ export const INITIAL_CERTIFICATES: CertificateRecord[] = [
         purpose: "Parent central government transfer to Bangalore regional office",
         urgent: true
     },
-    { 
-        id: "crt4", 
+    {
+        id: "crt4",
         certNo: "CERT-2026-0817",
-        title: "Institutional Fee No-Dues Clearance Letter", 
+        title: "Institutional Fee No-Dues Clearance Letter",
         type: "FEE_CLEARANCE",
-        description: "Official financial auditor clearance validating complete settlement of academic, transport, and lab fees.", 
-        requestedDate: "2026-08-01", 
+        description: "Official financial auditor clearance validating complete settlement of academic, transport, and lab fees.",
+        requestedDate: "2026-08-01",
         issuedDate: "2026-08-02",
         studentId: "st_1",
         studentName: "RAHUL KUMAR",
@@ -192,13 +192,13 @@ export const INITIAL_CERTIFICATES: CertificateRecord[] = [
         qrCodeRef: "QR-AUTH-908127",
         purpose: "Term fee clearance statement for employee education reimbursement"
     },
-    { 
-        id: "crt5", 
+    {
+        id: "crt5",
         certNo: "CERT-2026-0818",
-        title: "Extracurricular Sports & Olympiad Merit Award", 
+        title: "Extracurricular Sports & Olympiad Merit Award",
         type: "MERIT",
-        description: "Official certificate of merit for winning 1st position in Inter-School Science & Tech Exhibition 2026.", 
-        requestedDate: "2026-07-25", 
+        description: "Official certificate of merit for winning 1st position in Inter-School Science & Tech Exhibition 2026.",
+        requestedDate: "2026-07-25",
         issuedDate: "2026-07-28",
         studentId: "st_3",
         studentName: "AARAV SHARMA",
@@ -213,13 +213,13 @@ export const INITIAL_CERTIFICATES: CertificateRecord[] = [
         qrCodeRef: "QR-AUTH-908128",
         purpose: "National Science Talent Scholarship portfolio"
     },
-    { 
-        id: "crt6", 
+    {
+        id: "crt6",
         certNo: "CERT-2026-0819",
-        title: "State Board Migration & NOC Certificate", 
+        title: "State Board Migration & NOC Certificate",
         type: "MIGRATION",
-        description: "CBSE official No-Objection & Migration letter permitting enrollment in other recognized educational boards.", 
-        requestedDate: "2026-08-20", 
+        description: "CBSE official No-Objection & Migration letter permitting enrollment in other recognized educational boards.",
+        requestedDate: "2026-08-20",
         studentId: "st_1",
         studentName: "RAHUL KUMAR",
         admissionNo: "ADM202601",
@@ -267,7 +267,7 @@ const Certificates = () => {
     const [search, setSearch] = useState("");
     const [selectedType, setSelectedType] = useState<typeof TYPES[number]>("ALL");
     const [selectedTheme, setSelectedTheme] = useState<"royal" | "navy" | "parchment">("royal");
-    
+
     // Modal states
     const [showRequestModal, setShowRequestModal] = useState(false);
     const [showQrVerifierModal, setShowQrVerifierModal] = useState(false);
@@ -349,9 +349,9 @@ const Certificates = () => {
     // Filter students by selected class and search
     const filteredClassStudents = allStudents.filter(st => {
         const matchesClass = selectedClass === "ALL" || st.className.toLowerCase() === selectedClass.toLowerCase();
-        const matchesSearch = !studentSearch || 
-            st.name.toLowerCase().includes(studentSearch.toLowerCase()) || 
-            st.admissionNo.toLowerCase().includes(studentSearch.toLowerCase()) || 
+        const matchesSearch = !studentSearch ||
+            st.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
+            st.admissionNo.toLowerCase().includes(studentSearch.toLowerCase()) ||
             st.rollNo.includes(studentSearch);
         return matchesClass && matchesSearch;
     });
@@ -573,7 +573,7 @@ const Certificates = () => {
     // Filter Logic
     const filteredCerts = certificates.filter(cert => {
         const matchesType = selectedType === "ALL" || cert.type === selectedType;
-        const matchesSearch = 
+        const matchesSearch =
             cert.title.toLowerCase().includes(search.toLowerCase()) ||
             cert.certNo.toLowerCase().includes(search.toLowerCase()) ||
             cert.studentName.toLowerCase().includes(search.toLowerCase()) ||
@@ -717,8 +717,8 @@ const Certificates = () => {
                                     className="px-3 py-1.5 rounded-xl border border-blue-300 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
                                 >
                                     {SCHOOL_CLASSES.map(cls => {
-                                        const count = cls === "ALL" 
-                                            ? allStudents.length 
+                                        const count = cls === "ALL"
+                                            ? allStudents.length
                                             : allStudents.filter(s => s.className.toLowerCase() === cls.toLowerCase()).length;
                                         return (
                                             <option key={cls} value={cls}>
@@ -733,21 +733,19 @@ const Certificates = () => {
                             <div className="flex items-center bg-white p-1 rounded-xl border border-blue-200 shadow-2xs">
                                 <button
                                     onClick={() => setViewScope("ALL_CLASS")}
-                                    className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewScope === "ALL_CLASS"
-                                            ? "bg-blue-600 text-white shadow-2xs"
-                                            : "text-slate-600 hover:text-blue-600"
-                                    }`}
+                                    className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewScope === "ALL_CLASS"
+                                        ? "bg-blue-600 text-white shadow-2xs"
+                                        : "text-slate-600 hover:text-blue-600"
+                                        }`}
                                 >
                                     Class Catalog ({filteredCerts.length})
                                 </button>
                                 <button
                                     onClick={() => setViewScope("ACTIVE_STUDENT")}
-                                    className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewScope === "ACTIVE_STUDENT"
-                                            ? "bg-blue-600 text-white shadow-2xs"
-                                            : "text-slate-600 hover:text-blue-600"
-                                    }`}
+                                    className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewScope === "ACTIVE_STUDENT"
+                                        ? "bg-blue-600 text-white shadow-2xs"
+                                        : "text-slate-600 hover:text-blue-600"
+                                        }`}
                                 >
                                     Selected Student Only
                                 </button>
@@ -791,16 +789,14 @@ const Certificates = () => {
                                                 setSelectedStudentId(st.id);
                                                 setTargetStudentId(st.id);
                                             }}
-                                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
-                                                isActive
-                                                    ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 ring-2 ring-blue-400"
-                                                    : "bg-white hover:bg-blue-50/50 border-slate-200 hover:border-blue-300 text-slate-800 shadow-2xs"
-                                            }`}
+                                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${isActive
+                                                ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 ring-2 ring-blue-400"
+                                                : "bg-white hover:bg-blue-50/50 border-slate-200 hover:border-blue-300 text-slate-800 shadow-2xs"
+                                                }`}
                                         >
                                             <div className="flex items-center gap-2.5 min-w-0">
-                                                <div className={`h-8 w-8 rounded-lg flex items-center justify-center font-black text-xs shrink-0 ${
-                                                    isActive ? "bg-white text-blue-700" : getAvatarColor(st.name)
-                                                }`}>
+                                                <div className={`h-8 w-8 rounded-lg flex items-center justify-center font-black text-xs shrink-0 ${isActive ? "bg-white text-blue-700" : getAvatarColor(st.name)
+                                                    }`}>
                                                     {getStudentInitials(st.name)}
                                                 </div>
                                                 <div className="min-w-0 truncate">
@@ -815,23 +811,20 @@ const Certificates = () => {
 
                                             <div className="shrink-0 text-right">
                                                 {summary.ready > 0 ? (
-                                                    <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${
-                                                        isActive ? "bg-emerald-500 text-white" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                    }`}>
+                                                    <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${isActive ? "bg-emerald-500 text-white" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                        }`}>
                                                         <CheckCircle2 size={10} />
                                                         {summary.ready} Ready
                                                     </span>
                                                 ) : summary.pending > 0 ? (
-                                                    <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${
-                                                        isActive ? "bg-amber-400 text-slate-900" : "bg-amber-50 text-amber-700 border border-amber-200"
-                                                    }`}>
+                                                    <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${isActive ? "bg-amber-400 text-slate-900" : "bg-amber-50 text-amber-700 border border-amber-200"
+                                                        }`}>
                                                         <Clock size={10} />
                                                         {summary.pending} Pending
                                                     </span>
                                                 ) : (
-                                                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                                                        isActive ? "bg-blue-500 text-blue-100" : "bg-slate-100 text-slate-400"
-                                                    }`}>
+                                                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${isActive ? "bg-blue-500 text-blue-100" : "bg-slate-100 text-slate-400"
+                                                        }`}>
                                                         No Certs
                                                     </span>
                                                 )}
@@ -931,11 +924,10 @@ const Certificates = () => {
                         <button
                             key={t}
                             onClick={() => setSelectedType(t)}
-                            className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                selectedType === t
-                                    ? "bg-slate-900 text-white shadow-xs"
-                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                            }`}
+                            className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${selectedType === t
+                                ? "bg-slate-900 text-white shadow-xs"
+                                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                }`}
                         >
                             {t === "ALL" ? "All Formats" : t.replace("_", " ")}
                         </button>
@@ -946,7 +938,7 @@ const Certificates = () => {
             {/* 3. CERTIFICATES GRID CARDS */}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {filteredCerts.map((cert) => (
-                    <div 
+                    <div
                         key={cert.id}
                         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-4"
                     >
@@ -1299,25 +1291,22 @@ const Certificates = () => {
                                 <div className="hidden sm:flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700 text-xs">
                                     <button
                                         onClick={() => setSelectedTheme("royal")}
-                                        className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                                            selectedTheme === "royal" ? "bg-amber-600 text-white shadow-xs" : "text-slate-400 hover:text-white"
-                                        }`}
+                                        className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${selectedTheme === "royal" ? "bg-amber-600 text-white shadow-xs" : "text-slate-400 hover:text-white"
+                                            }`}
                                     >
                                         Royal Gold
                                     </button>
                                     <button
                                         onClick={() => setSelectedTheme("navy")}
-                                        className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                                            selectedTheme === "navy" ? "bg-blue-600 text-white shadow-xs" : "text-slate-400 hover:text-white"
-                                        }`}
+                                        className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${selectedTheme === "navy" ? "bg-blue-600 text-white shadow-xs" : "text-slate-400 hover:text-white"
+                                            }`}
                                     >
                                         Navy Crest
                                     </button>
                                     <button
                                         onClick={() => setSelectedTheme("parchment")}
-                                        className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                                            selectedTheme === "parchment" ? "bg-amber-800 text-white shadow-xs" : "text-slate-400 hover:text-white"
-                                        }`}
+                                        className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${selectedTheme === "parchment" ? "bg-amber-800 text-white shadow-xs" : "text-slate-400 hover:text-white"
+                                            }`}
                                     >
                                         Classic
                                     </button>
@@ -1349,15 +1338,14 @@ const Certificates = () => {
                         {/* Scrollable A4 Certificate Paper Canvas */}
                         <div className="flex-1 overflow-y-auto p-3 sm:p-6 md:p-8 bg-slate-900/60 flex justify-center">
                             {/* TRUE A4 CANVAS: 210mm x 297mm bounds */}
-                            <div 
+                            <div
                                 ref={certificateRef}
-                                className={`w-full max-w-[794px] min-h-[1050px] p-6 sm:p-9 md:p-10 relative text-slate-800 shadow-2xl flex flex-col justify-between transition-all duration-300 ${
-                                    selectedTheme === "royal"
-                                        ? "bg-gradient-to-b from-[#fffdf5] via-[#ffffff] to-[#fffdf5] border-[10px] border-double border-[#996515] outline outline-2 outline-amber-700/40 outline-offset-4"
-                                        : selectedTheme === "navy"
+                                className={`w-full max-w-[794px] min-h-[1050px] p-6 sm:p-9 md:p-10 relative text-slate-800 shadow-2xl flex flex-col justify-between transition-all duration-300 ${selectedTheme === "royal"
+                                    ? "bg-gradient-to-b from-[#fffdf5] via-[#ffffff] to-[#fffdf5] border-[10px] border-double border-[#996515] outline outline-2 outline-amber-700/40 outline-offset-4"
+                                    : selectedTheme === "navy"
                                         ? "bg-gradient-to-b from-blue-50/20 via-white to-slate-50 border-[10px] border-double border-slate-900 outline outline-2 outline-blue-900/40 outline-offset-4"
                                         : "bg-gradient-to-b from-amber-50/40 via-white to-amber-50/30 border-[10px] border-double border-amber-900/50 outline outline-2 outline-amber-950/30 outline-offset-4"
-                                }`}
+                                    }`}
                                 style={{
                                     boxSizing: "border-box"
                                 }}
@@ -1383,11 +1371,11 @@ const Certificates = () => {
                                             {schoolAffiliationDisplay}
                                         </span>
                                     </div>
-                                    
+
                                     <h2 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-slate-900 uppercase font-serif">
                                         {schoolNameDisplay}
                                     </h2>
-                                    
+
                                     <p className="text-[11px] sm:text-xs text-slate-600 font-medium">
                                         {schoolAddressDisplay}
                                     </p>
@@ -1453,13 +1441,13 @@ const Certificates = () => {
                                     {previewCert.type === "BONAFIDE" && (
                                         <>
                                             <p>
-                                                This is to solemnly certify that <strong>Master / Miss {previewCert.studentName}</strong>, 
-                                                Son / Daughter of <strong>{previewCert.fatherName}</strong> & <strong>{previewCert.motherName}</strong>, 
-                                                bearing Institutional Admission Registration No. <strong className="font-mono text-blue-900">{previewCert.admissionNo}</strong>, 
+                                                This is to solemnly certify that <strong>Master / Miss {previewCert.studentName}</strong>,
+                                                Son / Daughter of <strong>{previewCert.fatherName}</strong> & <strong>{previewCert.motherName}</strong>,
+                                                bearing Institutional Admission Registration No. <strong className="font-mono text-blue-900">{previewCert.admissionNo}</strong>,
                                                 is a bonafide regular student of <strong>{previewCert.className}</strong> at {schoolNameDisplay} for the Academic Session <strong>2026–2027</strong>.
                                             </p>
                                             <p>
-                                                As per institutional records, the student maintains exemplary moral conduct, regularity, punctuality, and active curricular engagement. 
+                                                As per institutional records, the student maintains exemplary moral conduct, regularity, punctuality, and active curricular engagement.
                                                 {previewCert.purpose ? ` This certificate is officially issued on specific guardian request for the purpose of: "${previewCert.purpose}".` : " This certificate is issued upon guardian request for official verification and record purposes."}
                                             </p>
                                             <p>
@@ -1471,12 +1459,12 @@ const Certificates = () => {
                                     {previewCert.type === "CHARACTER" && (
                                         <>
                                             <p>
-                                                This is to certify that <strong>Master / Miss {previewCert.studentName}</strong>, 
-                                                Son / Daughter of <strong>{previewCert.fatherName}</strong>, Admission No: <strong className="font-mono">{previewCert.admissionNo}</strong>, 
+                                                This is to certify that <strong>Master / Miss {previewCert.studentName}</strong>,
+                                                Son / Daughter of <strong>{previewCert.fatherName}</strong>, Admission No: <strong className="font-mono">{previewCert.admissionNo}</strong>,
                                                 has been a student of <strong>{previewCert.className}</strong> in this institution.
                                             </p>
                                             <p>
-                                                During their academic tenure at {schoolNameDisplay}, their moral character, discipline, integrity, and conduct have been found to be <strong>EXEMPLARY</strong>. 
+                                                During their academic tenure at {schoolNameDisplay}, their moral character, discipline, integrity, and conduct have been found to be <strong>EXEMPLARY</strong>.
                                                 The student has displayed high ethical standards, peer camaraderie, civic responsibility, and active participation in school community leadership.
                                             </p>
                                             <p>
@@ -1534,8 +1522,8 @@ const Certificates = () => {
                                     {previewCert.type === "FEE_CLEARANCE" && (
                                         <div className="space-y-2">
                                             <p>
-                                                This financial clearance certificate confirms that <strong>Master / Miss {previewCert.studentName}</strong>, 
-                                                bearing Admission Registration No. <strong className="font-mono">{previewCert.admissionNo}</strong>, studying in <strong>{previewCert.className}</strong>, 
+                                                This financial clearance certificate confirms that <strong>Master / Miss {previewCert.studentName}</strong>,
+                                                bearing Admission Registration No. <strong className="font-mono">{previewCert.admissionNo}</strong>, studying in <strong>{previewCert.className}</strong>,
                                                 has completely settled all academic, transportation, and administrative accounts.
                                             </p>
                                             <div className="grid grid-cols-3 gap-2 text-center text-xs py-1">
@@ -1564,7 +1552,7 @@ const Certificates = () => {
                                                 "Distinction in Academic & Curricular Excellence"
                                             </p>
                                             <p>
-                                                This Prestigious Award of Merit is bestowed upon <strong>Master / Miss {previewCert.studentName}</strong> of <strong>{previewCert.className}</strong> 
+                                                This Prestigious Award of Merit is bestowed upon <strong>Master / Miss {previewCert.studentName}</strong> of <strong>{previewCert.className}</strong>
                                                 in recognition of exceptional academic merit, superior intellectual aptitude, and meritorious standing in CBSE Regional Olympiads and Extracurricular Championships for Session <strong>2026–2027</strong>.
                                             </p>
                                         </div>
@@ -1573,7 +1561,7 @@ const Certificates = () => {
                                     {previewCert.type === "MIGRATION" && (
                                         <>
                                             <p>
-                                                This Migration & No Objection Certificate (NOC) is granted to <strong>Master / Miss {previewCert.studentName}</strong>, 
+                                                This Migration & No Objection Certificate (NOC) is granted to <strong>Master / Miss {previewCert.studentName}</strong>,
                                                 Admission No. <strong className="font-mono">{previewCert.admissionNo}</strong>, student of <strong>{previewCert.className}</strong>.
                                             </p>
                                             <p>

@@ -22,11 +22,11 @@ import {
 import api from "../../services/api";
 import useAuth from "../../hooks/useAuth";
 import toast from "react-hot-toast";
-import { 
-    getStudentReportCard, 
-    getStoredReportCards, 
-    subscribeToReportCardUpdates, 
-    type StudentRecord 
+import {
+    getStudentReportCard,
+    getStoredReportCards,
+    subscribeToReportCardUpdates,
+    type StudentRecord
 } from "../../services/reportCardStore";
 
 export const SCHOOL_CLASSES = [
@@ -520,13 +520,13 @@ const LeaveApplication = () => {
 
     // Filter students by classFilter and studentSearch
     const classStudents = allStudents.filter(st => {
-        const matchesClass = classFilter === "ALL" || 
-            st.className.toLowerCase() === classFilter.toLowerCase() || 
+        const matchesClass = classFilter === "ALL" ||
+            st.className.toLowerCase() === classFilter.toLowerCase() ||
             classFilter.toLowerCase().includes(st.className.toLowerCase()) ||
             `${st.className}-${st.section}`.toLowerCase() === classFilter.toLowerCase();
-        const matchesSearch = !studentSearch || 
-            st.name.toLowerCase().includes(studentSearch.toLowerCase()) || 
-            st.admissionNo.toLowerCase().includes(studentSearch.toLowerCase()) || 
+        const matchesSearch = !studentSearch ||
+            st.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
+            st.admissionNo.toLowerCase().includes(studentSearch.toLowerCase()) ||
             st.rollNo.includes(studentSearch);
         return matchesClass && matchesSearch;
     });
@@ -538,7 +538,7 @@ const LeaveApplication = () => {
     const getStudentLeaveSummary = (student: StudentRecord) => {
         const studentLeaves = leaves.filter(
             l => (l.admissionNo && l.admissionNo.toLowerCase() === student.admissionNo.toLowerCase()) ||
-                 l.studentName.toLowerCase() === student.name.toLowerCase()
+                l.studentName.toLowerCase() === student.name.toLowerCase()
         );
         const pending = studentLeaves.filter(l => l.status === "PENDING").length;
         const approved = studentLeaves.filter(l => l.status === "APPROVED").length;
@@ -552,14 +552,14 @@ const LeaveApplication = () => {
             lv.reason.toLowerCase().includes(search.toLowerCase()) ||
             lv.admissionNo.toLowerCase().includes(search.toLowerCase());
         const matchesStatus = statusFilter === "ALL" || lv.status === statusFilter;
-        const matchesClass = classFilter === "ALL" || 
+        const matchesClass = classFilter === "ALL" ||
             lv.classSection.toLowerCase().includes(classFilter.toLowerCase()) ||
             classFilter.toLowerCase().includes(lv.classSection.toLowerCase());
 
         const matchesStudent = !selectedStudent
             ? true
             : (lv.admissionNo.toLowerCase() === selectedStudent.admissionNo.toLowerCase() ||
-               lv.studentName.toLowerCase() === selectedStudent.name.toLowerCase());
+                lv.studentName.toLowerCase() === selectedStudent.name.toLowerCase());
 
         return matchesSearch && matchesStatus && matchesClass && matchesStudent;
     });
@@ -707,8 +707,8 @@ const LeaveApplication = () => {
                                     className="px-3 py-1.5 rounded-xl border border-blue-300 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
                                 >
                                     {SCHOOL_CLASSES.map(cls => {
-                                        const count = cls === "ALL" 
-                                            ? allStudents.length 
+                                        const count = cls === "ALL"
+                                            ? allStudents.length
                                             : allStudents.filter(s => s.className.toLowerCase() === cls.toLowerCase()).length;
                                         return (
                                             <option key={cls} value={cls}>
@@ -767,16 +767,14 @@ const LeaveApplication = () => {
                                             onClick={() => {
                                                 setSelectedStudentId(isActive ? "ALL" : st.id);
                                             }}
-                                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
-                                                isActive
-                                                    ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 ring-2 ring-blue-400"
-                                                    : "bg-white hover:bg-blue-50/50 border-slate-200 hover:border-blue-300 text-slate-800 shadow-2xs"
-                                            }`}
+                                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${isActive
+                                                ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 ring-2 ring-blue-400"
+                                                : "bg-white hover:bg-blue-50/50 border-slate-200 hover:border-blue-300 text-slate-800 shadow-2xs"
+                                                }`}
                                         >
                                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                                <div className={`h-8 w-8 rounded-lg flex items-center justify-center font-black text-xs shrink-0 ${
-                                                    isActive ? "bg-white text-blue-700" : getAvatarColor(st.name)
-                                                }`}>
+                                                <div className={`h-8 w-8 rounded-lg flex items-center justify-center font-black text-xs shrink-0 ${isActive ? "bg-white text-blue-700" : getAvatarColor(st.name)
+                                                    }`}>
                                                     {getStudentInitials(st.name)}
                                                 </div>
                                                 <div className="min-w-0 truncate">
@@ -791,23 +789,20 @@ const LeaveApplication = () => {
 
                                             <div className="shrink-0 text-right">
                                                 {summary.pending > 0 ? (
-                                                    <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${
-                                                        isActive ? "bg-amber-400 text-slate-900" : "bg-amber-50 text-amber-700 border border-amber-200"
-                                                    }`}>
+                                                    <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${isActive ? "bg-amber-400 text-slate-900" : "bg-amber-50 text-amber-700 border border-amber-200"
+                                                        }`}>
                                                         <Clock size={10} />
                                                         {summary.pending} Pending
                                                     </span>
                                                 ) : summary.approved > 0 ? (
-                                                    <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${
-                                                        isActive ? "bg-emerald-500 text-white" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                    }`}>
+                                                    <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${isActive ? "bg-emerald-500 text-white" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                        }`}>
                                                         <CheckCircle2 size={10} />
                                                         {summary.approved} Sanctioned
                                                     </span>
                                                 ) : (
-                                                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                                                        isActive ? "bg-blue-500 text-blue-100" : "bg-slate-100 text-slate-400"
-                                                    }`}>
+                                                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${isActive ? "bg-blue-500 text-blue-100" : "bg-slate-100 text-slate-400"
+                                                        }`}>
                                                         Present
                                                     </span>
                                                 )}
@@ -876,11 +871,10 @@ const LeaveApplication = () => {
                             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
                                 <button
                                     onClick={() => setViewMode("grid")}
-                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "grid"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Card Grid View"
                                 >
                                     <LayoutGrid size={13} />
@@ -888,11 +882,10 @@ const LeaveApplication = () => {
                                 </button>
                                 <button
                                     onClick={() => setViewMode("table")}
-                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "table"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Table Register View"
                                 >
                                     <List size={13} />
@@ -1062,145 +1055,145 @@ const LeaveApplication = () => {
                     </div>
                 ) : (
                     <div className="w-full overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                        <thead>
-                            <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                <th className="px-6 py-4 whitespace-nowrap">STUDENT</th>
-                                <th className="px-6 py-4 whitespace-nowrap">CLASS & SECTION</th>
-                                <th className="px-6 py-4 whitespace-nowrap">LEAVE CATEGORY</th>
-                                <th className="px-6 py-4 whitespace-nowrap">DURATION & DATES</th>
-                                <th className="px-6 py-4 whitespace-nowrap">REASON & ATTACHMENT</th>
-                                <th className="px-6 py-4 whitespace-nowrap text-center">STATUS</th>
-                                <th className="px-6 py-4 whitespace-nowrap text-right">ACTIONS</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 text-xs">
-                            {filteredLeaves.length === 0 ? (
-                                <tr>
-                                    <td colSpan={7} className="py-12 text-center text-slate-400">
-                                        <p className="text-sm font-semibold text-slate-600">No leave applications found</p>
-                                        <p className="text-xs text-slate-400 mt-1">Try adapting your search filters or submit a new leave request.</p>
-                                    </td>
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                    <th className="px-6 py-4 whitespace-nowrap">STUDENT</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">CLASS & SECTION</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">LEAVE CATEGORY</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">DURATION & DATES</th>
+                                    <th className="px-6 py-4 whitespace-nowrap">REASON & ATTACHMENT</th>
+                                    <th className="px-6 py-4 whitespace-nowrap text-center">STATUS</th>
+                                    <th className="px-6 py-4 whitespace-nowrap text-right">ACTIONS</th>
                                 </tr>
-                            ) : (
-                                filteredLeaves.map((lv) => {
-                                    const initials = getStudentInitials(lv.studentName);
-                                    const colorClass = getAvatarColor(lv.studentName);
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 text-xs">
+                                {filteredLeaves.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={7} className="py-12 text-center text-slate-400">
+                                            <p className="text-sm font-semibold text-slate-600">No leave applications found</p>
+                                            <p className="text-xs text-slate-400 mt-1">Try adapting your search filters or submit a new leave request.</p>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    filteredLeaves.map((lv) => {
+                                        const initials = getStudentInitials(lv.studentName);
+                                        const colorClass = getAvatarColor(lv.studentName);
 
-                                    return (
-                                        <tr key={lv.id} className="hover:bg-slate-50/70 transition">
-                                            {/* Student Name & Avatar */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`h-10 w-10 rounded-xl border flex items-center justify-center font-black text-xs shadow-2xs ${colorClass}`}>
-                                                        {initials}
+                                        return (
+                                            <tr key={lv.id} className="hover:bg-slate-50/70 transition">
+                                                {/* Student Name & Avatar */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`h-10 w-10 rounded-xl border flex items-center justify-center font-black text-xs shadow-2xs ${colorClass}`}>
+                                                            {initials}
+                                                        </div>
+                                                        <div>
+                                                            <span className="font-extrabold text-slate-800 text-sm block">
+                                                                {lv.studentName}
+                                                            </span>
+                                                            <span className="font-mono text-[11px] font-semibold text-slate-400 block mt-0.5">
+                                                                {lv.admissionNo} • Applied: {lv.appliedOn}
+                                                            </span>
+                                                        </div>
                                                     </div>
-                                                    <div>
-                                                        <span className="font-extrabold text-slate-800 text-sm block">
-                                                            {lv.studentName}
-                                                        </span>
-                                                        <span className="font-mono text-[11px] font-semibold text-slate-400 block mt-0.5">
-                                                            {lv.admissionNo} • Applied: {lv.appliedOn}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </td>
+                                                </td>
 
-                                            {/* Class & Section */}
-                                            <td className="px-6 py-4 whitespace-nowrap font-bold text-slate-800">
-                                                <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-100">
-                                                    {lv.classSection}
-                                                </span>
-                                            </td>
-
-                                            {/* Leave Type */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                {getLeaveTypeBadge(lv.leaveType)}
-                                            </td>
-
-                                            {/* Duration */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="space-y-0.5">
-                                                    <span className="font-bold text-slate-800 text-xs block">
-                                                        {lv.startDate} to {lv.endDate}
+                                                {/* Class & Section */}
+                                                <td className="px-6 py-4 whitespace-nowrap font-bold text-slate-800">
+                                                    <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-100">
+                                                        {lv.classSection}
                                                     </span>
-                                                    <span className="text-[11px] text-blue-600 font-bold block">
-                                                        {lv.durationDays} Day(s) Absence
-                                                    </span>
-                                                </div>
-                                            </td>
+                                                </td>
 
-                                            {/* Reason & Attachment */}
-                                            <td className="px-6 py-4 max-w-xs">
-                                                <p className="font-medium text-slate-800 text-xs leading-snug line-clamp-2">
-                                                    "{lv.reason}"
-                                                </p>
-                                                {lv.attachmentName && (
-                                                    <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 bg-blue-50/70 px-2 py-0.5 rounded-md border border-blue-100 mt-1">
-                                                        <Paperclip size={11} />
-                                                        <span className="truncate max-w-[150px]">{lv.attachmentName}</span>
+                                                {/* Leave Type */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    {getLeaveTypeBadge(lv.leaveType)}
+                                                </td>
+
+                                                {/* Duration */}
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="space-y-0.5">
+                                                        <span className="font-bold text-slate-800 text-xs block">
+                                                            {lv.startDate} to {lv.endDate}
+                                                        </span>
+                                                        <span className="text-[11px] text-blue-600 font-bold block">
+                                                            {lv.durationDays} Day(s) Absence
+                                                        </span>
                                                     </div>
-                                                )}
-                                                {lv.remarks && (
-                                                    <p className="text-[11px] text-slate-500 italic mt-1 bg-slate-50 p-1 rounded border border-slate-100">
-                                                        Advisor Note: {lv.remarks}
+                                                </td>
+
+                                                {/* Reason & Attachment */}
+                                                <td className="px-6 py-4 max-w-xs">
+                                                    <p className="font-medium text-slate-800 text-xs leading-snug line-clamp-2">
+                                                        "{lv.reason}"
                                                     </p>
-                                                )}
-                                            </td>
+                                                    {lv.attachmentName && (
+                                                        <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 bg-blue-50/70 px-2 py-0.5 rounded-md border border-blue-100 mt-1">
+                                                            <Paperclip size={11} />
+                                                            <span className="truncate max-w-[150px]">{lv.attachmentName}</span>
+                                                        </div>
+                                                    )}
+                                                    {lv.remarks && (
+                                                        <p className="text-[11px] text-slate-500 italic mt-1 bg-slate-50 p-1 rounded border border-slate-100">
+                                                            Advisor Note: {lv.remarks}
+                                                        </p>
+                                                    )}
+                                                </td>
 
-                                            {/* Status Badge */}
-                                            <td className="px-6 py-4 whitespace-nowrap text-center">
-                                                {getStatusBadge(lv.status)}
-                                            </td>
+                                                {/* Status Badge */}
+                                                <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                    {getStatusBadge(lv.status)}
+                                                </td>
 
-                                            {/* Actions */}
-                                            <td className="px-6 py-4 text-right whitespace-nowrap">
-                                                <div className="flex items-center justify-end gap-1.5">
-                                                    <button
-                                                        onClick={() => setViewingLeave(lv)}
-                                                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-bold text-xs transition cursor-pointer"
-                                                        title="View Sanction Slip"
-                                                    >
-                                                        Details
-                                                    </button>
+                                                {/* Actions */}
+                                                <td className="px-6 py-4 text-right whitespace-nowrap">
+                                                    <div className="flex items-center justify-end gap-1.5">
+                                                        <button
+                                                            onClick={() => setViewingLeave(lv)}
+                                                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-bold text-xs transition cursor-pointer"
+                                                            title="View Sanction Slip"
+                                                        >
+                                                            Details
+                                                        </button>
 
-                                                    {isStaff && lv.status === "PENDING" && (
-                                                        <>
+                                                        {isStaff && lv.status === "PENDING" && (
+                                                            <>
+                                                                <button
+                                                                    onClick={() => handleApproveLeave(lv.id, lv.studentName)}
+                                                                    className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition cursor-pointer shadow-2xs"
+                                                                >
+                                                                    Approve
+                                                                </button>
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setSelectedLeaveForAction(lv);
+                                                                        setShowRejectModal(true);
+                                                                    }}
+                                                                    className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition cursor-pointer"
+                                                                >
+                                                                    Decline
+                                                                </button>
+                                                            </>
+                                                        )}
+
+                                                        {!isStaff && lv.status === "PENDING" && (
                                                             <button
-                                                                onClick={() => handleApproveLeave(lv.id, lv.studentName)}
-                                                                className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition cursor-pointer shadow-2xs"
-                                                            >
-                                                                Approve
-                                                            </button>
-                                                            <button
-                                                                onClick={() => {
-                                                                    setSelectedLeaveForAction(lv);
-                                                                    setShowRejectModal(true);
-                                                                }}
+                                                                onClick={() => handleWithdrawLeave(lv.id)}
                                                                 className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition cursor-pointer"
                                                             >
-                                                                Decline
+                                                                Cancel
                                                             </button>
-                                                        </>
-                                                    )}
-
-                                                    {!isStaff && lv.status === "PENDING" && (
-                                                        <button
-                                                            onClick={() => handleWithdrawLeave(lv.id)}
-                                                            className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition cursor-pointer"
-                                                        >
-                                                            Cancel
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 )}
             </div>
 
