@@ -3,8 +3,9 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import PlatformLanding from "../pages/PlatformLanding";
 import ProtectedRoute from "./ProtectedRoute";
-import DirectorLayout from "../layouts/DirectorLayout";
 import { useTenant } from "../context/TenantProvider";
+
+const DirectorLayout = lazy(() => import("../layouts/DirectorLayout"));
 
 const Login = lazy(() => import("../pages/auth/Login"));
 const ForgotPassword = lazy(() => import("../pages/auth/ForgotPassword"));
