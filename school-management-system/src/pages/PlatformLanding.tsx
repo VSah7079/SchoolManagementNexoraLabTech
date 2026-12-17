@@ -357,16 +357,16 @@ export default function PlatformLanding() {
             <div className={isReportCardModalOpen ? "print:hidden" : ""}>
 
             {/* Top School Announcement Bar */}
-            <div className="bg-slate-900 text-slate-200 text-[11px] sm:text-xs py-2 px-3 sm:px-4 text-center flex items-center justify-center gap-2 relative z-50">
+            <div className="bg-gradient-to-r from-indigo-700 via-blue-700 to-indigo-800 text-indigo-50 text-[11px] sm:text-xs py-2 px-3 sm:px-4 text-center flex items-center justify-center gap-2 relative z-50">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-white truncate">
-                    <School className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
+                    <School className="h-3.5 w-3.5 text-indigo-200 shrink-0" />
                     <span className="hidden sm:inline">Trusted Cloud ERP for K-12 Schools:</span>
                     <span className="sm:hidden">Nexora School ERP:</span>
                 </span>
-                <span className="text-slate-300 hidden md:inline">CBSE/ICSE Report Cards, WhatsApp UPI Fees &amp; Live Bus GPS.</span>
+                <span className="text-indigo-100 hidden md:inline">CBSE/ICSE Report Cards, WhatsApp UPI Fees &amp; Live Bus GPS.</span>
                 <a
                     href="#interactive-demo"
-                    className="font-semibold text-indigo-300 hover:text-white underline underline-offset-4 inline-flex items-center gap-1 transition-colors shrink-0 whitespace-nowrap"
+                    className="font-semibold text-white hover:text-indigo-100 underline underline-offset-4 inline-flex items-center gap-1 transition-colors shrink-0 whitespace-nowrap"
                 >
                     <span>Explore Demo</span>
                     <ArrowRight className="h-3 w-3" />
@@ -569,24 +569,24 @@ export default function PlatformLanding() {
                     <div className="mt-12 sm:mt-14 relative max-w-5xl mx-auto text-left">
                         <div className="rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-15px_rgba(15,23,42,0.14)] overflow-hidden">
                             {/* Browser Chrome */}
-                            <div className="bg-slate-900 text-white px-4 sm:px-5 py-3 flex items-center justify-between gap-3 flex-wrap">
+                            <div className="bg-slate-100/90 border-b border-slate-200 text-slate-800 px-4 sm:px-5 py-3 flex items-center justify-between gap-3 flex-wrap">
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     <div className="flex items-center gap-1.5 shrink-0">
                                         <span className="h-2.5 w-2.5 rounded-full bg-rose-400"></span>
                                         <span className="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
                                         <span className="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
                                     </div>
-                                    <span className="h-4 w-px bg-slate-700 hidden sm:inline-block" />
+                                    <span className="h-4 w-px bg-slate-300 hidden sm:inline-block" />
                                     <div className="flex items-center gap-2 min-w-0">
-                                        <Building2 className="h-4 w-4 text-indigo-400 shrink-0" />
-                                        <span className="text-xs font-bold truncate">Delhi Public International School</span>
-                                        <span className="text-[10px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded border border-slate-700 hidden md:inline">
+                                        <Building2 className="h-4 w-4 text-indigo-600 shrink-0" />
+                                        <span className="text-xs font-bold text-slate-900 truncate">Delhi Public International School</span>
+                                        <span className="text-[10px] bg-white text-slate-600 font-mono px-2 py-0.5 rounded border border-slate-200 hidden md:inline">
                                             Session 2026-27
                                         </span>
                                     </div>
                                 </div>
-                                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 bg-emerald-950/70 border border-emerald-500/30 px-2.5 py-1 rounded-full">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                     Campus Live &bull; 98.4% Attendance
                                 </span>
                             </div>
@@ -855,17 +855,17 @@ export default function PlatformLanding() {
 
                 <div className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60 overflow-hidden">
                     {/* Sandbox Top Chrome */}
-                    <div className="bg-slate-900 text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-4 flex-wrap">
+                    <div className="bg-slate-100/90 border-b border-slate-200 text-slate-700 px-4 sm:px-6 py-3 flex items-center justify-between gap-4 flex-wrap">
                         <div className="flex items-center gap-2">
                             <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
                             <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
                             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                            <span className="ml-2 text-xs font-mono text-slate-300 hidden sm:inline">
+                            <span className="ml-2 text-xs font-mono text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-md hidden sm:inline">
                                 https://dps-delhi.nexora.app/school-portal
                             </span>
                         </div>
-                        <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1 rounded-full">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                        <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                             <span>School Cloud Synced</span>
                         </div>
                     </div>
@@ -2123,30 +2123,30 @@ export default function PlatformLanding() {
 
             {/* Final CTA Banner */}
             <section className="py-12 sm:py-20 px-4 sm:px-6 max-w-6xl mx-auto">
-                <div className="relative rounded-3xl overflow-hidden p-7 sm:p-14 text-center bg-slate-900 text-white shadow-2xl">
-                    <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-indigo-500/20 rounded-full blur-[100px] pointer-events-none" />
+                <div className="relative rounded-3xl overflow-hidden p-7 sm:p-14 text-center bg-gradient-to-br from-indigo-600 via-blue-600 to-indigo-800 text-white shadow-2xl shadow-indigo-600/20">
+                    <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-white/10 rounded-full blur-[100px] pointer-events-none" />
                     <div className="relative z-10 max-w-2xl mx-auto">
-                        <span className="inline-block text-xs font-bold uppercase tracking-widest text-indigo-300 bg-indigo-950 border border-indigo-500/30 px-4 py-1 rounded-full">
+                        <span className="inline-block text-xs font-bold uppercase tracking-widest text-indigo-100 bg-white/15 border border-white/25 px-4 py-1 rounded-full">
                             Modernize Your School
                         </span>
                         <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white mt-5">
                             Ready to Transform Your Campus?
                         </h2>
-                        <p className="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed">
+                        <p className="mt-4 text-sm sm:text-base text-indigo-100 leading-relaxed">
                             Join 150+ forward-thinking schools. Activate your free 14-day full-access school trial in under 5 minutes.
                         </p>
 
                         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
                             <Link
                                 to="/register-school"
-                                className="w-full sm:w-auto px-8 py-3.5 text-sm sm:text-base font-bold text-white rounded-xl bg-gradient-to-r from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 shadow-lg transition text-center"
+                                className="w-full sm:w-auto px-8 py-3.5 text-sm sm:text-base font-bold text-indigo-700 rounded-xl bg-white hover:bg-indigo-50 shadow-lg transition text-center"
                             >
                                 Register Your School (Free Trial)
                             </Link>
                             <button
                                 type="button"
                                 onClick={() => setIsDemoModalOpen(true)}
-                                className="w-full sm:w-auto px-8 py-3.5 text-sm sm:text-base font-semibold text-slate-200 hover:text-white rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer"
+                                className="w-full sm:w-auto px-8 py-3.5 text-sm sm:text-base font-semibold text-white rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 transition cursor-pointer"
                             >
                                 Schedule 1-on-1 Demo
                             </button>
@@ -2155,29 +2155,39 @@ export default function PlatformLanding() {
                 </div>
             </section>
 
-            {/* Editorial Deep Navy Footer */}
-            <footer className="border-t border-slate-800 bg-slate-950 py-14 sm:py-16 px-4 sm:px-6 text-slate-400 text-xs">
+            {/* Elevated Royal Academic Navy Footer */}
+            <footer className="relative border-t border-slate-200 bg-[#0f172a] py-14 sm:py-16 px-4 sm:px-6 text-slate-300 text-xs">
+                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-blue-500 to-emerald-500" />
                 <div className="max-w-7xl mx-auto">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10 mb-12">
-                        <div className="space-y-4">
-                            <Link to="/" className="inline-flex items-center">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 pb-12">
+                        <div className="lg:col-span-4 space-y-4">
+                            <Link to="/" className="inline-flex items-center group">
                                 <img
                                     src={logoDarkImg}
                                     alt="Nexora Lab Technologies"
                                     loading="lazy"
                                     decoding="async"
-                                    className="h-10 sm:h-11 w-auto object-contain"
+                                    className="h-10 sm:h-11 w-auto object-contain group-hover:scale-[1.02] transition-transform"
                                 />
                             </Link>
-                            <p className="leading-relaxed text-slate-400 text-xs max-w-sm">
-                                <span className="text-white font-bold block mb-1 text-sm tracking-tight">Nexora Lab Technologies</span>
-                                Powering next-generation digital schools and educational institutions with secure, high-performance cloud ERP solutions.
+                            <p className="leading-relaxed text-slate-300 text-xs max-w-sm">
+                                <span className="text-white font-bold block mb-1.5 text-sm tracking-tight">Nexora Lab Technologies</span>
+                                Empowering schools, principals, teachers, and parents with a secure, modern cloud ERP built for Indian K-12 &amp; international campuses.
                             </p>
+                            <div className="pt-1 flex flex-wrap items-center gap-2">
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-800/90 border border-slate-700 px-3 py-1 text-[11px] font-semibold text-emerald-300">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                    99.99% Cloud Uptime
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-800/90 border border-slate-700 px-3 py-1 text-[11px] font-semibold text-indigo-300">
+                                    NEP 2020 Ready
+                                </span>
+                            </div>
                         </div>
 
-                        <div>
-                            <p className="font-bold text-slate-200 uppercase tracking-wider text-[11px] mb-4">Core School Modules</p>
-                            <ul className="space-y-2.5 font-medium text-xs">
+                        <div className="lg:col-span-3">
+                            <p className="font-bold text-white uppercase tracking-wider text-[11px] mb-4">Core School Modules</p>
+                            <ul className="space-y-2.5 font-medium text-xs text-slate-300">
                                 <li><a href="#features" className="hover:text-white transition">Student Admissions &amp; Enrollment</a></li>
                                 <li><a href="#features" className="hover:text-white transition">Timetable &amp; Lesson Plans</a></li>
                                 <li><a href="#features" className="hover:text-white transition">CBSE/ICSE Exam Report Cards</a></li>
@@ -2187,55 +2197,67 @@ export default function PlatformLanding() {
                             </ul>
                         </div>
 
-                        <div>
-                            <p className="font-bold text-slate-200 uppercase tracking-wider text-[11px] mb-4">Security &amp; Compliance</p>
-                            <ul className="space-y-2.5 font-medium text-xs">
-                                <li className="flex items-center gap-2"><Lock className="h-3.5 w-3.5 text-emerald-400 shrink-0" /> AES-256 Encrypted School DB</li>
-                                <li className="flex items-center gap-2"><Shield className="h-3.5 w-3.5 text-blue-400 shrink-0" /> ISO 27001 Certified Host</li>
-                                <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-indigo-400 shrink-0" /> 99.99% Server SLA Guarantee</li>
-                                <li className="flex items-center gap-2"><HelpCircle className="h-3.5 w-3.5 text-purple-400 shrink-0" /> 24/7 Dedicated School Support</li>
+                        <div className="lg:col-span-2">
+                            <p className="font-bold text-white uppercase tracking-wider text-[11px] mb-4">Trust &amp; Security</p>
+                            <ul className="space-y-2.5 font-medium text-xs text-slate-300">
+                                <li className="flex items-center gap-2"><Lock className="h-3.5 w-3.5 text-emerald-400 shrink-0" /> AES-256 Encrypted DB</li>
+                                <li className="flex items-center gap-2"><Shield className="h-3.5 w-3.5 text-sky-400 shrink-0" /> ISO 27001 Cloud Host</li>
+                                <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-indigo-400 shrink-0" /> Daily Auto Backups</li>
+                                <li className="flex items-center gap-2"><HelpCircle className="h-3.5 w-3.5 text-purple-400 shrink-0" /> 24/7 School Support</li>
                             </ul>
                         </div>
 
-                        <div>
-                            <p className="font-bold text-slate-200 uppercase tracking-wider text-[11px] mb-4">Contact School Support</p>
-                            <ul className="space-y-2.5 font-medium text-xs text-slate-400">
+                        <div className="lg:col-span-3">
+                            <p className="font-bold text-white uppercase tracking-wider text-[11px] mb-4">Contact School Support</p>
+                            <ul className="space-y-3 font-medium text-xs text-slate-300">
                                 <li>
                                     <a
                                         href="mailto:nexoralabtechnologies@gmail.com"
-                                        className="flex items-start gap-2 hover:text-white transition break-all"
+                                        className="flex items-start gap-2.5 hover:text-white transition break-all"
                                     >
-                                        <Mail className="h-3.5 w-3.5 text-indigo-400 shrink-0 mt-0.5" />
+                                        <Mail className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
                                         <span>nexoralabtechnologies@gmail.com</span>
                                     </a>
                                 </li>
                                 <li>
                                     <a
                                         href="tel:+917079884369"
-                                        className="flex items-center gap-2 hover:text-white transition"
+                                        className="flex items-center gap-2.5 hover:text-white transition"
                                     >
-                                        <PhoneCall className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                                        <PhoneCall className="h-4 w-4 text-emerald-400 shrink-0" />
                                         <span>+91 70798 84369</span>
                                     </a>
                                 </li>
-                                <li className="flex items-start gap-2">
-                                    <MapPin className="h-3.5 w-3.5 text-rose-400 shrink-0 mt-0.5" />
+                                <li className="flex items-start gap-2.5">
+                                    <MapPin className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
                                     <span>Siwan, Bihar 841226, India</span>
                                 </li>
                             </ul>
-                            <div className="mt-4 flex items-center gap-3">
-                                <Link to="/login" className="text-indigo-400 hover:text-indigo-300 font-bold">
-                                    School Portal Sign In &rarr;
+                            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                                <Link
+                                    to="/login"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 text-xs font-semibold text-white transition"
+                                >
+                                    School Login
+                                </Link>
+                                <Link
+                                    to="/register-school"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 text-xs font-bold text-white transition"
+                                >
+                                    Free Trial &rarr;
                                 </Link>
                             </div>
                         </div>
                     </div>
 
-                    <div className="border-t border-slate-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between text-center gap-4 text-[11px]">
+                    <div className="border-t border-slate-800 pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
                         <p>&copy; {new Date().getFullYear()} Nexora Lab Technologies. All rights reserved.</p>
-                        <p className="text-slate-400 font-bold uppercase tracking-wider">
-                            Next-Gen School Management Cloud Platform
-                        </p>
+                        <div className="flex flex-wrap items-center justify-center gap-5 font-semibold text-slate-300">
+                            <a href="#features" className="hover:text-white transition">Modules</a>
+                            <a href="#solutions" className="hover:text-white transition">Portals</a>
+                            <a href="#pricing" className="hover:text-white transition">Pricing</a>
+                            <a href="#faq" className="hover:text-white transition">FAQ</a>
+                        </div>
                     </div>
                 </div>
             </footer>

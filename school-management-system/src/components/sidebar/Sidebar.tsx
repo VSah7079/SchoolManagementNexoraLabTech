@@ -145,7 +145,7 @@ const Sidebar = ({ collapsed, mobileOpen, setMobileOpen }: SidebarProps) => {
                         className={`w-full flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition cursor-pointer ${
                             isActive
                                 ? "text-slate-900 bg-slate-100 font-semibold"
-                                : "text-slate-650 hover:text-slate-950 hover:bg-slate-50"
+                                : "text-slate-600 hover:text-slate-950 hover:bg-slate-50"
                         }`}
                         title={collapsed ? item.title : undefined}
                     >
@@ -166,7 +166,7 @@ const Sidebar = ({ collapsed, mobileOpen, setMobileOpen }: SidebarProps) => {
                     
                     {/* Collapsible Submenu */}
                     {isExpanded && (
-                        <div className={`pl-9 space-y-1 mt-1 border-l border-slate-250 ml-5 ${collapsed ? "lg:hidden" : ""}`}>
+                        <div className={`pl-9 space-y-1 mt-1 border-l border-slate-200 ml-5 ${collapsed ? "lg:hidden" : ""}`}>
                             {item.children?.map((child) => {
                                 const isChildActive = child.path && location.pathname === child.path;
                                 return (
@@ -177,7 +177,7 @@ const Sidebar = ({ collapsed, mobileOpen, setMobileOpen }: SidebarProps) => {
                                         className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
                                             isChildActive
                                                 ? "text-blue-600 font-semibold"
-                                                : "text-slate-500 hover:text-slate-805 hover:translate-x-0.5"
+                                                : "text-slate-500 hover:text-slate-800 hover:translate-x-0.5"
                                         }`}
                                     >
                                         {child.icon && renderIcon(child.icon, 16)}
@@ -201,7 +201,7 @@ const Sidebar = ({ collapsed, mobileOpen, setMobileOpen }: SidebarProps) => {
                     `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                         isActive
                             ? "text-blue-600 bg-blue-50/70 font-semibold"
-                            : "text-slate-650 hover:text-slate-950 hover:bg-slate-50"
+                            : "text-slate-600 hover:text-slate-950 hover:bg-slate-50"
                     }`
                 }
                 title={collapsed ? item.title : undefined}
@@ -216,7 +216,7 @@ const Sidebar = ({ collapsed, mobileOpen, setMobileOpen }: SidebarProps) => {
         );
     };
 
-    const sidebarClass = `fixed top-0 bottom-0 left-0 z-40 flex flex-col bg-white text-slate-850 transition-all duration-300 border-r border-slate-200/80 w-64 ${
+    const sidebarClass = `fixed top-0 bottom-0 left-0 z-40 flex flex-col bg-white text-slate-800 transition-all duration-300 border-r border-slate-200/80 w-64 ${
         collapsed ? "lg:w-20" : "lg:w-64"
     } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`;
 
@@ -269,7 +269,7 @@ const Sidebar = ({ collapsed, mobileOpen, setMobileOpen }: SidebarProps) => {
                         </div>
                         <div className="flex flex-col overflow-hidden">
                             <span className="text-xs font-semibold text-slate-800 truncate max-w-[150px]">{user?.name || "User Account"}</span>
-                            <span className="text-xxs text-slate-550 truncate max-w-[150px]">Academic Yr: 2026-27</span>
+                            <span className="text-xxs text-slate-500 truncate max-w-[150px]">Academic Yr: 2026-27</span>
                         </div>
                     </div>
                 </div>
