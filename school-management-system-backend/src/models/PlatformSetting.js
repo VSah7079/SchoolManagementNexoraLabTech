@@ -19,7 +19,9 @@ const platformSettingSchema = new mongoose.Schema({
         provider: { type: String, enum: ["RAZORPAY", "STRIPE", "MANUAL"], default: "RAZORPAY" },
         testMode: { type: Boolean, default: true },
         keyId: { type: String, default: "rzp_test_mock_12345" },
-        keySecret: { type: String, default: "" }
+        keySecret: { type: String, default: "" },
+        upiId: { type: String, default: "" },
+        bankDetails: { type: String, default: "" }
     }
 }, { timestamps: true });
 

@@ -68,8 +68,8 @@ export const resolveTenant = asyncHandler(async (req, res, next) => {
     // 5. Validate subscription status & expiry
     const isExpired = school.subscriptionExpiresAt && new Date(school.subscriptionExpiresAt) < new Date();
     
-    // Bypass subscription blocking for public auth requests and mock checkout routes
-    const isBypassRoute = req.path.startsWith("/api/v1/auth/") || req.path.endsWith("/subscription-mock-checkout");
+    // Bypass subscription blocking for public auth requests and director subscription renewal endpoints
+    const isBypassRoute = req.path.startsWith("/api/v1/auth/") || req.path.includes("/finance/subscription");
     if (isExpired && !isBypassRoute) {
         throw new ApiError(402, "Subscription expired. Please renew your subscription to reactivate access.");
     }
