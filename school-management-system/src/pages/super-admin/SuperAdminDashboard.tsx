@@ -4,15 +4,74 @@ import {
     Building2, Users, CreditCard, Sparkles, Plus,
     RefreshCw, Trash2, CheckCircle, XCircle, Calendar,
     Edit2, Loader2, ArrowRightLeft, Eye, Layers, Settings,
-    Key, Megaphone, Search, SlidersHorizontal,
-    Check, ExternalLink, Clock, Lock, Mail, Phone,
-    MapPin, AlertTriangle, TrendingUp, BarChart3,
+    Key, Megaphone, Search,
+    Check, ExternalLink, Clock, Lock,
+    AlertTriangle, TrendingUp, BarChart3,
     UserCheck, ShieldCheck, Globe, Copy, CheckCheck,
-    X, AlertCircle, LayoutGrid, List, ChevronRight,
-    Shield, Server, ArrowUpRight
+    X, AlertCircle, LayoutGrid, List
 } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../services/api";
+
+// ============================================================================
+// ENVIRONMENT & ERROR HELPERS
+// ============================================================================
+
+const PAAS_HOSTS = [
+    "vercel.app",
+    "netlify.app",
+    "onrender.com",
+    "pages.dev",
+    "github.io",
+    "railway.app",
+    "herokuapp.com",
+    "web.app",
+    "firebaseapp.com"
+];
+
+const isPaaSHost = (host: string): boolean =>
+    PAAS_HOSTS.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
+
+const isLocalDevHost = (host: string): boolean =>
+    host === "localhost" || host === "127.0.0.1" || host.endsWith(".lvh.me");
+
+const getTenantRootSuffix = (): string => {
+    if (typeof window === "undefined") return ".lvh.me";
+    const host = window.location.hostname.toLowerCase().replace(/^www\./, "");
+    if (isLocalDevHost(host)) return ".lvh.me";
+    if (isPaaSHost(host)) return ` (${host})`;
+    return `.${host}`;
+};
+
+const getTenantDisplayHost = (subdomain: string): string => {
+    if (typeof window === "undefined") return `${subdomain}.lvh.me`;
+    const host = window.location.hostname.toLowerCase().replace(/^www\./, "");
+    if (isLocalDevHost(host)) return `${subdomain}.lvh.me`;
+    if (isPaaSHost(host)) return `${host} / ${subdomain}`;
+    return `${subdomain}.${host}`;
+};
+
+const getTenantUrl = (subdomain: string): string => {
+    if (typeof window === "undefined") return `http://${subdomain}.lvh.me:5173`;
+    const { protocol, hostname, port, origin } = window.location;
+    const cleanHost = hostname.toLowerCase().replace(/^www\./, "");
+    if (isLocalDevHost(cleanHost)) {
+        return `${protocol}//${subdomain}.lvh.me${port ? `:${port}` : ""}`;
+    }
+    if (isPaaSHost(cleanHost)) {
+        return `${origin}/login`;
+    }
+    return `${protocol}//${subdomain}.${cleanHost}${port ? `:${port}` : ""}`;
+};
+
+const getErrorMessage = (err: unknown, fallback: string): string => {
+    if (typeof err === "object" && err !== null && "response" in err) {
+        const resp = (err as { response?: { data?: { message?: string } } }).response;
+        if (resp?.data?.message) return resp.data.message;
+    }
+    if (err instanceof Error && err.message) return err.message;
+    return fallback;
+};
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -152,7 +211,6 @@ export default function SuperAdminDashboard() {
     const [plans, setPlans] = useState<Plan[]>([]);
     const [invoices, setInvoices] = useState<SubscriptionInvoice[]>([]);
     const [users, setUsers] = useState<PlatformUser[]>([]);
-    const [settings, setSettings] = useState<PlatformSettings | null>(null);
 
     // Filter states for School list
     const [schoolSearch, setSchoolSearch] = useState("");
@@ -176,10 +234,12 @@ export default function SuperAdminDashboard() {
     const [showEditSchoolModal, setShowEditSchoolModal] = useState<School | null>(null);
     const [showRenewModal, setShowRenewModal] = useState<School | null>(null);
     const [showResetDirectorPasswordModal, setShowResetDirectorPasswordModal] = useState<School | null>(null);
+    const [showResetUserPasswordModal, setShowResetUserPasswordModal] = useState<PlatformUser | null>(null);
     const [showCreatePlanModal, setShowCreatePlanModal] = useState(false);
     const [showEditPlanModal, setShowEditPlanModal] = useState<Plan | null>(null);
     const [showRecordPaymentModal, setShowRecordPaymentModal] = useState(false);
     const [showCreateAdminModal, setShowCreateAdminModal] = useState(false);
+    const [updatingInvoiceId, setUpdatingInvoiceId] = useState<string | null>(null);
 
     // Custom Danger / Confirmation Dialog State
     const [confirmModal, setConfirmModal] = useState<{
@@ -245,6 +305,9 @@ export default function SuperAdminDashboard() {
     const [resetPasswordVal, setResetPasswordVal] = useState("");
     const [resettingPassword, setResettingPassword] = useState(false);
 
+    const [userResetPasswordVal, setUserResetPasswordVal] = useState("");
+    const [resettingUserPassword, setResettingUserPassword] = useState(false);
+
     const [planForm, setPlanForm] = useState<{
         name: string;
         slug: string;
@@ -297,34 +360,61 @@ export default function SuperAdminDashboard() {
     // DATA FETCHING
     // ============================================================================
 
+    const applyPlatformPayload = (
+        statsData: PlatformStats,
+        schoolsData: School[],
+        plansData: Plan[],
+        invoicesData: SubscriptionInvoice[],
+        usersData: PlatformUser[],
+        settingsData: PlatformSettings
+    ) => {
+        setStats(statsData);
+        setSchools(schoolsData);
+        setPlans(plansData);
+        setInvoices(invoicesData);
+        setUsers(usersData);
+        setSettingsForm(settingsData);
+        setError("");
+    };
+
+    const requestAllPlatformData = async () => {
+        const [statsRes, schoolsRes, plansRes, invoicesRes, usersRes, settingsRes] = await Promise.all([
+            api.get<{ data: PlatformStats }>("/super-admin/stats"),
+            api.get<{ data: School[] }>("/super-admin/schools"),
+            api.get<{ data: Plan[] }>("/super-admin/plans"),
+            api.get<{ data: SubscriptionInvoice[] }>("/super-admin/invoices"),
+            api.get<{ data: PlatformUser[] }>("/super-admin/users"),
+            api.get<{ data: PlatformSettings }>("/super-admin/settings")
+        ]);
+        return {
+            stats: statsRes.data.data,
+            schools: schoolsRes.data.data,
+            plans: plansRes.data.data,
+            invoices: invoicesRes.data.data,
+            users: usersRes.data.data,
+            settings: settingsRes.data.data
+        };
+    };
+
     const fetchAllData = async (isManualRefresh = false) => {
         if (isManualRefresh) setRefreshing(true);
-        else setLoading(true);
-        setError("");
         try {
-            const [statsRes, schoolsRes, plansRes, invoicesRes, usersRes, settingsRes] = await Promise.all([
-                api.get<{ data: PlatformStats }>("/super-admin/stats"),
-                api.get<{ data: School[] }>("/super-admin/schools"),
-                api.get<{ data: Plan[] }>("/super-admin/plans"),
-                api.get<{ data: SubscriptionInvoice[] }>("/super-admin/invoices"),
-                api.get<{ data: PlatformUser[] }>("/super-admin/users"),
-                api.get<{ data: PlatformSettings }>("/super-admin/settings")
-            ]);
-
-            setStats(statsRes.data.data);
-            setSchools(schoolsRes.data.data);
-            setPlans(plansRes.data.data);
-            setInvoices(invoicesRes.data.data);
-            setUsers(usersRes.data.data);
-            setSettings(settingsRes.data.data);
-            setSettingsForm(settingsRes.data.data);
+            const payload = await requestAllPlatformData();
+            applyPlatformPayload(
+                payload.stats,
+                payload.schools,
+                payload.plans,
+                payload.invoices,
+                payload.users,
+                payload.settings
+            );
 
             if (isManualRefresh) {
                 toast.success("Platform data refreshed successfully!");
             }
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error("Super Admin fetch error:", err);
-            const msg = err.response?.data?.message || "Failed to load SaaS platform data.";
+            const msg = getErrorMessage(err, "Failed to load SaaS platform data.");
             setError(msg);
             toast.error(msg);
         } finally {
@@ -334,8 +424,105 @@ export default function SuperAdminDashboard() {
     };
 
     useEffect(() => {
-        fetchAllData();
+        let active = true;
+        requestAllPlatformData()
+            .then((payload) => {
+                if (!active) return;
+                setStats(payload.stats);
+                setSchools(payload.schools);
+                setPlans(payload.plans);
+                setInvoices(payload.invoices);
+                setUsers(payload.users);
+                setSettingsForm(payload.settings);
+                setError("");
+            })
+            .catch((err: unknown) => {
+                if (!active) return;
+                console.error("Super Admin fetch error:", err);
+                const msg = getErrorMessage(err, "Failed to load SaaS platform data.");
+                setError(msg);
+                toast.error(msg);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
     }, []);
+
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key !== "Escape") return;
+            if (confirmModal.open) {
+                setConfirmModal((prev) => ({ ...prev, open: false }));
+            } else if (showResetUserPasswordModal) {
+                setShowResetUserPasswordModal(null);
+                setUserResetPasswordVal("");
+            } else if (showResetDirectorPasswordModal) {
+                setShowResetDirectorPasswordModal(null);
+                setResetPasswordVal("");
+            } else if (showCreateAdminModal) {
+                setShowCreateAdminModal(false);
+            } else if (showRecordPaymentModal) {
+                setShowRecordPaymentModal(false);
+            } else if (showCreatePlanModal || showEditPlanModal) {
+                setShowCreatePlanModal(false);
+                setShowEditPlanModal(null);
+            } else if (showRenewModal) {
+                setShowRenewModal(null);
+            } else if (showEditSchoolModal) {
+                setShowEditSchoolModal(null);
+            } else if (showSchoolDetailsModal) {
+                setShowSchoolDetailsModal(null);
+            } else if (showCreateSchoolModal) {
+                setShowCreateSchoolModal(false);
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [
+        confirmModal.open,
+        showResetUserPasswordModal,
+        showResetDirectorPasswordModal,
+        showCreateAdminModal,
+        showRecordPaymentModal,
+        showCreatePlanModal,
+        showEditPlanModal,
+        showRenewModal,
+        showEditSchoolModal,
+        showSchoolDetailsModal,
+        showCreateSchoolModal
+    ]);
+
+    const dynamicPlanOptions = useMemo(() => {
+        const defaults = [
+            { slug: "FREE", label: "FREE (Trial / Basic)" },
+            { slug: "STANDARD", label: "STANDARD (Growth)" },
+            { slug: "PREMIUM", label: "PREMIUM (Enterprise)" }
+        ];
+        if (!plans.length) return defaults;
+
+        const seen = new Set<string>();
+        const activePlans = plans
+            .filter((p) => p.isActive !== false && p.slug)
+            .map((p) => {
+                const slug = p.slug.toUpperCase();
+                seen.add(slug);
+                return {
+                    slug,
+                    label: `${slug} (${p.name})`
+                };
+            });
+
+        defaults.forEach((d) => {
+            if (!seen.has(d.slug)) {
+                activePlans.push(d);
+            }
+        });
+        return activePlans;
+    }, [plans]);
 
     const setTab = (tabName: string) => {
         setSearchParams({ tab: tabName });
@@ -388,8 +575,8 @@ export default function SuperAdminDashboard() {
                 adminPassword: ""
             });
             fetchAllData();
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to create school tenant");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to create school tenant"));
         } finally {
             setCreatingSchool(false);
         }
@@ -416,8 +603,8 @@ export default function SuperAdminDashboard() {
             setSchools(schools.map(s => s._id === showEditSchoolModal._id ? { ...s, ...res.data.data } : s));
             toast.success("School profile updated successfully!");
             setShowEditSchoolModal(null);
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to update school profile");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to update school profile"));
         } finally {
             setUpdatingSchool(false);
         }
@@ -430,8 +617,8 @@ export default function SuperAdminDashboard() {
             setSchools(schools.map(s => s._id === id ? { ...s, status: nextStatus } as School : s));
             toast.success(`School is now ${nextStatus === "ACTIVE" ? "Activated" : "Deactivated"}`);
             fetchAllData();
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to update school status");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to update school status"));
         }
     };
 
@@ -461,8 +648,8 @@ export default function SuperAdminDashboard() {
             toast.success(`Subscription updated for ${showRenewModal.name}!`);
             setShowRenewModal(null);
             fetchAllData();
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to renew subscription");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to renew subscription"));
         } finally {
             setRenewing(false);
         }
@@ -478,8 +665,8 @@ export default function SuperAdminDashboard() {
             toast.success(`Director password updated for ${showResetDirectorPasswordModal.name}!`);
             setShowResetDirectorPasswordModal(null);
             setResetPasswordVal("");
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to reset password");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to reset password"));
         } finally {
             setResettingPassword(false);
         }
@@ -489,7 +676,7 @@ export default function SuperAdminDashboard() {
         setConfirmModal({
             open: true,
             title: `Permanently Delete '${school.name}'?`,
-            message: `This will permanently delete school tenant '${school.name}' (${school.subdomain}.lvh.me), all student enrollments, teacher staff, and user logins. This action CANNOT be reversed.`,
+            message: `This will permanently delete school tenant '${school.name}' (${getTenantDisplayHost(school.subdomain)}), all student enrollments, teacher staff, and user logins. This action CANNOT be reversed.`,
             confirmText: "Delete School Tenant",
             danger: true,
             onConfirm: async () => {
@@ -499,8 +686,8 @@ export default function SuperAdminDashboard() {
                     setSchools(schools.filter(s => s._id !== school._id));
                     toast.success(`School '${school.name}' permanently deleted`);
                     fetchAllData();
-                } catch (err: any) {
-                    toast.error(err.response?.data?.message || "Failed to delete school");
+                } catch (err: unknown) {
+                    toast.error(getErrorMessage(err, "Failed to delete school"));
                 }
             }
         });
@@ -554,8 +741,8 @@ export default function SuperAdminDashboard() {
                 setShowCreatePlanModal(false);
             }
             fetchAllData();
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to save plan");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to save plan"));
         } finally {
             setSubmittingPlan(false);
         }
@@ -590,8 +777,8 @@ export default function SuperAdminDashboard() {
                     await api.delete(`/super-admin/plans/${plan._id}`);
                     toast.success(`Plan '${plan.name}' removed`);
                     fetchAllData();
-                } catch (err: any) {
-                    toast.error(err.response?.data?.message || "Failed to delete plan");
+                } catch (err: unknown) {
+                    toast.error(getErrorMessage(err, "Failed to delete plan"));
                 }
             }
         });
@@ -619,10 +806,29 @@ export default function SuperAdminDashboard() {
                 notes: ""
             });
             fetchAllData();
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to record payment");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to record payment"));
         } finally {
             setRecordingPayment(false);
+        }
+    };
+
+    const handleUpdateInvoiceStatus = async (
+        invoiceId: string,
+        status: SubscriptionInvoice["status"]
+    ) => {
+        setUpdatingInvoiceId(invoiceId);
+        try {
+            await api.put(`/super-admin/invoices/${invoiceId}/status`, { status });
+            setInvoices((prev) =>
+                prev.map((inv) => (inv._id === invoiceId ? { ...inv, status } : inv))
+            );
+            toast.success(`Invoice marked as ${status}`);
+            fetchAllData();
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to update invoice status"));
+        } finally {
+            setUpdatingInvoiceId(null);
         }
     };
 
@@ -639,8 +845,8 @@ export default function SuperAdminDashboard() {
             setShowCreateAdminModal(false);
             setAdminForm({ name: "", email: "", password: "", phone: "" });
             fetchAllData();
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to create Super Admin");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to create Super Admin"));
         } finally {
             setCreatingAdmin(false);
         }
@@ -652,8 +858,29 @@ export default function SuperAdminDashboard() {
             await api.put(`/super-admin/users/${user._id}/status`, { status: nextStatus });
             setUsers(users.map(u => u._id === user._id ? { ...u, status: nextStatus } : u));
             toast.success(`User account status: ${nextStatus}`);
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to update user status");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to update user status"));
+        }
+    };
+
+    const handleResetUserPassword = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!showResetUserPasswordModal || userResetPasswordVal.length < 6) {
+            toast.error("Password must be at least 6 characters long");
+            return;
+        }
+        setResettingUserPassword(true);
+        try {
+            await api.put(`/super-admin/users/${showResetUserPasswordModal._id}/reset-password`, {
+                newPassword: userResetPasswordVal
+            });
+            toast.success(`Password updated for ${showResetUserPasswordModal.email}`);
+            setShowResetUserPasswordModal(null);
+            setUserResetPasswordVal("");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to reset user password"));
+        } finally {
+            setResettingUserPassword(false);
         }
     };
 
@@ -667,10 +894,9 @@ export default function SuperAdminDashboard() {
         setSavingSettings(true);
         try {
             await api.put("/super-admin/settings", settingsForm);
-            setSettings(settingsForm);
             toast.success("Platform settings and broadcast banner updated!");
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to save settings");
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to save settings"));
         } finally {
             setSavingSettings(false);
         }
@@ -681,7 +907,7 @@ export default function SuperAdminDashboard() {
     // ============================================================================
 
     const filteredSchools = useMemo(() => {
-        let result = schools.filter(s => {
+        const result = schools.filter(s => {
             const matchesSearch = schoolSearch === "" ||
                 s.name.toLowerCase().includes(schoolSearch.toLowerCase()) ||
                 s.subdomain.toLowerCase().includes(schoolSearch.toLowerCase()) ||
@@ -765,7 +991,7 @@ export default function SuperAdminDashboard() {
                     <div className="flex items-center gap-2">
                         <AlertCircle className="h-4 w-4 shrink-0 animate-bounce" />
                         <span>
-                            Active Workspace Session in memory: <strong className="underline underline-offset-2">{activeSubdomain || "school"}.lvh.me</strong>
+                            Active Workspace Session in memory: <strong className="underline underline-offset-2">{getTenantDisplayHost(activeSubdomain || "school")}</strong>
                         </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -842,7 +1068,7 @@ export default function SuperAdminDashboard() {
                 </div>
 
                 {/* Platform Ticker Bar */}
-                <div className="mt-6 pt-5 border-t border-slate-700/60 grid grid-cols-2 sm:grid-cols-4 gap-3 text-slate-300">
+                <div className="mt-6 pt-5 border-t border-slate-700/60 grid grid-cols-2 sm:grid-cols-4 gap-3 text-slate-300 tabular-nums">
                     <div>
                         <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Total Tenants</span>
                         <span className="text-base sm:text-lg font-black text-white">{stats?.totalSchools || 0} Schools</span>
@@ -1071,7 +1297,7 @@ export default function SuperAdminDashboard() {
                                         <span className="text-slate-700 flex items-center gap-1.5">
                                             <span className="h-2 w-2 rounded-full bg-amber-500" /> Free / 14-Day Trial
                                         </span>
-                                        <span className="text-amber-700 font-extrabold">{stats?.plans?.FREE || 0} Schools</span>
+                                        <span className="text-amber-700 font-extrabold tabular-nums">{stats?.plans?.FREE || 0} Schools</span>
                                     </div>
                                     <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                                         <div
@@ -1082,6 +1308,28 @@ export default function SuperAdminDashboard() {
                                         />
                                     </div>
                                 </div>
+
+                                {/* Dynamic Custom Plans (if any beyond FREE/STANDARD/PREMIUM) */}
+                                {Object.entries(stats?.plans || {})
+                                    .filter(([slug]) => !["FREE", "STANDARD", "PREMIUM"].includes(slug))
+                                    .map(([slug, count]) => (
+                                        <div key={slug}>
+                                            <div className="flex justify-between text-xs font-bold mb-1.5">
+                                                <span className="text-slate-700 flex items-center gap-1.5">
+                                                    <span className="h-2 w-2 rounded-full bg-emerald-600" /> {slug}
+                                                </span>
+                                                <span className="text-emerald-700 font-extrabold tabular-nums">{count} Schools</span>
+                                            </div>
+                                            <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                                                <div
+                                                    className="h-full bg-gradient-to-r from-emerald-500 to-teal-600 rounded-full transition-all duration-500"
+                                                    style={{
+                                                        width: `${stats?.totalSchools ? (count / stats.totalSchools) * 100 : 0}%`
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
                             </div>
 
                             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
@@ -1132,11 +1380,11 @@ export default function SuperAdminDashboard() {
                                                         </span>
                                                     </h5>
                                                     <p className="text-[11px] text-blue-600 font-mono mt-0.5 flex items-center gap-1">
-                                                        <span>{school.subdomain}.lvh.me</span>
+                                                        <span>{getTenantDisplayHost(school.subdomain)}</span>
                                                         <button
-                                                            onClick={() => copyToClipboard(`http://${school.subdomain}.lvh.me:5173`, school._id)}
+                                                            onClick={() => copyToClipboard(getTenantUrl(school.subdomain), school._id)}
                                                             className="text-slate-400 hover:text-blue-600 cursor-pointer"
-                                                            title="Copy Subdomain URL"
+                                                            title="Copy Tenant URL"
                                                         >
                                                             {copiedKey === school._id ? <CheckCheck className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
                                                         </button>
@@ -1227,9 +1475,11 @@ export default function SuperAdminDashboard() {
                                 className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
                             >
                                 <option value="ALL">All Plans</option>
-                                <option value="FREE">FREE</option>
-                                <option value="STANDARD">STANDARD</option>
-                                <option value="PREMIUM">PREMIUM</option>
+                                {dynamicPlanOptions.map((p) => (
+                                    <option key={p.slug} value={p.slug}>
+                                        {p.slug}
+                                    </option>
+                                ))}
                             </select>
 
                             {/* Status Filter */}
@@ -1344,11 +1594,11 @@ export default function SuperAdminDashboard() {
                                                     </td>
                                                     <td className="px-5 py-4">
                                                         <div className="flex items-center gap-1.5 font-mono text-xs text-blue-600 font-semibold">
-                                                            <span>{school.subdomain}.lvh.me</span>
+                                                            <span>{getTenantDisplayHost(school.subdomain)}</span>
                                                             <button
-                                                                onClick={() => copyToClipboard(`http://${school.subdomain}.lvh.me:5173`, `sub-${school._id}`)}
+                                                                onClick={() => copyToClipboard(getTenantUrl(school.subdomain), `sub-${school._id}`)}
                                                                 className="text-slate-400 hover:text-blue-600 cursor-pointer"
-                                                                title="Copy Subdomain Link"
+                                                                title="Copy Tenant URL"
                                                             >
                                                                 {copiedKey === `sub-${school._id}` ? <CheckCheck className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
                                                             </button>
@@ -1505,10 +1755,11 @@ export default function SuperAdminDashboard() {
                                                             {school.name}
                                                         </h4>
                                                         <div className="flex items-center gap-1.5 font-mono text-[11px] text-blue-600 mt-0.5">
-                                                            <span>{school.subdomain}.lvh.me</span>
+                                                            <span>{getTenantDisplayHost(school.subdomain)}</span>
                                                             <button
-                                                                onClick={() => copyToClipboard(`http://${school.subdomain}.lvh.me:5173`, `card-${school._id}`)}
+                                                                onClick={() => copyToClipboard(getTenantUrl(school.subdomain), `card-${school._id}`)}
                                                                 className="text-slate-400 hover:text-blue-600 cursor-pointer"
+                                                                title="Copy Tenant URL"
                                                             >
                                                                 {copiedKey === `card-${school._id}` ? <CheckCheck className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
                                                             </button>
@@ -1587,7 +1838,7 @@ export default function SuperAdminDashboard() {
                                         </div>
 
                                         {/* Card Actions Bottom Bar */}
-                                        <div className="pt-3 border-t border-slate-150 flex items-center justify-between gap-1.5">
+                                        <div className="pt-3 border-t border-slate-200/70 flex items-center justify-between gap-1.5">
                                             <button
                                                 onClick={() => handleEnterSchoolWorkspace(school)}
                                                 className="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
@@ -1696,7 +1947,7 @@ export default function SuperAdminDashboard() {
                                                 {plan.slug}
                                             </span>
                                         </div>
-                                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-50 text-blue-700 border border-blue-150">
+                                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-50 text-blue-700 border border-blue-200/80">
                                             {plan.schoolCount || 0} Schools
                                         </span>
                                     </div>
@@ -1704,20 +1955,20 @@ export default function SuperAdminDashboard() {
                                     <p className="text-xs text-slate-500 mt-2.5 min-h-[36px]">{plan.description}</p>
 
                                     {/* Price Box */}
-                                    <div className="mt-5 pt-4 border-t border-slate-150">
-                                        <div className="flex items-baseline gap-1">
+                                    <div className="mt-5 pt-4 border-t border-slate-200/70">
+                                        <div className="flex items-baseline gap-1 tabular-nums">
                                             <span className="text-3xl font-black text-slate-900">
                                                 ₹{plan.priceMonthly.toLocaleString("en-IN")}
                                             </span>
                                             <span className="text-xs text-slate-400 font-medium">/ month</span>
                                         </div>
-                                        <div className="text-[11px] text-slate-400 font-medium mt-1">
+                                        <div className="text-[11px] text-slate-400 font-medium mt-1 tabular-nums">
                                             or <b>₹{plan.priceYearly.toLocaleString("en-IN")}</b> billed annually
                                         </div>
                                     </div>
 
                                     {/* Plan Quotas Card */}
-                                    <div className="grid grid-cols-3 gap-2 py-3 px-2 rounded-2xl bg-slate-50 border border-slate-150 mt-5 text-center">
+                                    <div className="grid grid-cols-3 gap-2 py-3 px-2 rounded-2xl bg-slate-50 border border-slate-200/70 mt-5 text-center tabular-nums">
                                         <div>
                                             <span className="text-[10px] font-bold text-slate-400 uppercase block">Students</span>
                                             <span className="text-xs font-black text-slate-800">{plan.maxStudents}</span>
@@ -1748,7 +1999,7 @@ export default function SuperAdminDashboard() {
                                     </div>
                                 </div>
 
-                                <div className="mt-7 pt-4 border-t border-slate-150 flex items-center justify-end gap-2">
+                                <div className="mt-7 pt-4 border-t border-slate-200/70 flex items-center justify-end gap-2">
                                     <button
                                         onClick={() => handleOpenEditPlan(plan)}
                                         className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition cursor-pointer"
@@ -1796,6 +2047,7 @@ export default function SuperAdminDashboard() {
                                 <option value="PAID">PAID</option>
                                 <option value="PENDING">PENDING</option>
                                 <option value="FAILED">FAILED</option>
+                                <option value="CANCELLED">CANCELLED</option>
                             </select>
 
                             <button
@@ -1851,7 +2103,7 @@ export default function SuperAdminDashboard() {
                                                 <span className="font-bold text-slate-800">{inv.plan}</span>
                                                 <span className="text-[10px] text-slate-400 font-semibold block">{inv.billingCycle}</span>
                                             </td>
-                                            <td className="px-5 py-4 font-black text-slate-900 text-sm">
+                                            <td className="px-5 py-4 font-black text-slate-900 text-sm tabular-nums">
                                                 ₹{inv.amount.toLocaleString("en-IN")}
                                             </td>
                                             <td className="px-5 py-4">
@@ -1861,15 +2113,38 @@ export default function SuperAdminDashboard() {
                                                 <span className="text-[10px] text-slate-400 font-mono block mt-0.5">{inv.transactionId}</span>
                                             </td>
                                             <td className="px-5 py-4">
-                                                <span
-                                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                                        inv.status === "PAID"
-                                                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                            : "bg-amber-50 text-amber-700 border border-amber-200"
-                                                    }`}
-                                                >
-                                                    {inv.status}
-                                                </span>
+                                                <div className="flex items-center gap-2">
+                                                    <span
+                                                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                                                            inv.status === "PAID"
+                                                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                                : inv.status === "FAILED"
+                                                                ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                                                : inv.status === "CANCELLED"
+                                                                ? "bg-slate-100 text-slate-600 border border-slate-200"
+                                                                : "bg-amber-50 text-amber-700 border border-amber-200"
+                                                        }`}
+                                                    >
+                                                        {inv.status}
+                                                    </span>
+                                                    <select
+                                                        value={inv.status}
+                                                        disabled={updatingInvoiceId === inv._id}
+                                                        onChange={(e) =>
+                                                            handleUpdateInvoiceStatus(
+                                                                inv._id,
+                                                                e.target.value as SubscriptionInvoice["status"]
+                                                            )
+                                                        }
+                                                        aria-label={`Change status for ${inv.invoiceNumber}`}
+                                                        className="rounded-lg bg-slate-50 border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-600 focus:outline-none cursor-pointer disabled:opacity-50"
+                                                    >
+                                                        <option value="PAID">PAID</option>
+                                                        <option value="PENDING">PENDING</option>
+                                                        <option value="FAILED">FAILED</option>
+                                                        <option value="CANCELLED">CANCELLED</option>
+                                                    </select>
+                                                </div>
                                             </td>
                                             <td className="px-5 py-4 text-right text-slate-500 text-[11px]">
                                                 {new Date(inv.createdAt).toLocaleDateString()}
@@ -1899,6 +2174,10 @@ export default function SuperAdminDashboard() {
                                             className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
                                                 inv.status === "PAID"
                                                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                    : inv.status === "FAILED"
+                                                    ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                                    : inv.status === "CANCELLED"
+                                                    ? "bg-slate-100 text-slate-600 border border-slate-200"
                                                     : "bg-amber-50 text-amber-700 border border-amber-200"
                                             }`}
                                         >
@@ -2021,7 +2300,7 @@ export default function SuperAdminDashboard() {
                                                 {u.schoolId && typeof u.schoolId === "object" ? (
                                                     <div>
                                                         <span className="font-bold text-slate-800">{u.schoolId.name}</span>
-                                                        <span className="text-[10px] text-blue-600 font-mono block">{u.schoolId.subdomain}.lvh.me</span>
+                                                        <span className="text-[10px] text-blue-600 font-mono block">{getTenantDisplayHost(u.schoolId.subdomain)}</span>
                                                     </div>
                                                 ) : (
                                                     <span className="text-slate-400 text-[11px] font-medium italic">Global Platform Admin</span>
@@ -2040,16 +2319,28 @@ export default function SuperAdminDashboard() {
                                             </td>
                                             <td className="px-5 py-4 text-right">
                                                 {u.email !== "superadmin@school.com" ? (
-                                                    <button
-                                                        onClick={() => handleToggleUserStatus(u)}
-                                                        className={`px-3 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer border ${
-                                                            u.status === "ACTIVE"
-                                                                ? "border-rose-200 text-rose-700 hover:bg-rose-50"
-                                                                : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                                                        }`}
-                                                    >
-                                                        {u.status === "ACTIVE" ? "Deactivate" : "Activate"}
-                                                    </button>
+                                                    <div className="inline-flex items-center gap-1.5">
+                                                        <button
+                                                            onClick={() => {
+                                                                setShowResetUserPasswordModal(u);
+                                                                setUserResetPasswordVal("");
+                                                            }}
+                                                            className="p-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition cursor-pointer"
+                                                            title="Reset User Password"
+                                                        >
+                                                            <Key className="h-3.5 w-3.5" />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleToggleUserStatus(u)}
+                                                            className={`px-3 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer border ${
+                                                                u.status === "ACTIVE"
+                                                                    ? "border-rose-200 text-rose-700 hover:bg-rose-50"
+                                                                    : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                                                            }`}
+                                                        >
+                                                            {u.status === "ACTIVE" ? "Deactivate" : "Activate"}
+                                                        </button>
+                                                    </div>
                                                 ) : (
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase">Primary Admin</span>
                                                 )}
@@ -2092,19 +2383,31 @@ export default function SuperAdminDashboard() {
                                         </span>
                                     </div>
 
-                                    <div className="text-[11px] text-slate-500 pt-2 border-t border-slate-100 flex items-center justify-between">
-                                        <span>
+                                    <div className="text-[11px] text-slate-500 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                                        <span className="truncate">
                                             {u.schoolId && typeof u.schoolId === "object" ? u.schoolId.name : "Platform Global"}
                                         </span>
                                         {u.email !== "superadmin@school.com" && (
-                                            <button
-                                                onClick={() => handleToggleUserStatus(u)}
-                                                className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold border transition ${
-                                                    u.status === "ACTIVE" ? "border-rose-200 text-rose-700" : "border-emerald-200 text-emerald-700"
-                                                }`}
-                                            >
-                                                {u.status === "ACTIVE" ? "Deactivate" : "Activate"}
-                                            </button>
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                <button
+                                                    onClick={() => {
+                                                        setShowResetUserPasswordModal(u);
+                                                        setUserResetPasswordVal("");
+                                                    }}
+                                                    className="p-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition cursor-pointer"
+                                                    title="Reset User Password"
+                                                >
+                                                    <Key className="h-3 w-3" />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleToggleUserStatus(u)}
+                                                    className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
+                                                        u.status === "ACTIVE" ? "border-rose-200 text-rose-700" : "border-emerald-200 text-emerald-700"
+                                                    }`}
+                                                >
+                                                    {u.status === "ACTIVE" ? "Deactivate" : "Activate"}
+                                                </button>
+                                            </div>
                                         )}
                                     </div>
                                 </div>
@@ -2121,7 +2424,7 @@ export default function SuperAdminDashboard() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fadeIn">
                     {/* Platform Identity */}
                     <form onSubmit={handleSaveSettings} className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-                        <div className="flex items-center gap-2.5 border-b border-slate-150 pb-3">
+                        <div className="flex items-center gap-2.5 border-b border-slate-200/70 pb-3">
                             <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
                                 <Globe className="h-5 w-5" />
                             </span>
@@ -2197,7 +2500,7 @@ export default function SuperAdminDashboard() {
                             </div>
                         </div>
 
-                        <div className="pt-4 border-t border-slate-150 flex justify-end">
+                        <div className="pt-4 border-t border-slate-200/70 flex justify-end">
                             <button
                                 type="submit"
                                 disabled={savingSettings}
@@ -2210,7 +2513,7 @@ export default function SuperAdminDashboard() {
 
                     {/* Broadcast Banner Editor */}
                     <form onSubmit={handleSaveSettings} className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-                        <div className="flex items-center gap-2.5 border-b border-slate-150 pb-3">
+                        <div className="flex items-center gap-2.5 border-b border-slate-200/70 pb-3">
                             <span className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
                                 <Megaphone className="h-5 w-5" />
                             </span>
@@ -2274,7 +2577,10 @@ export default function SuperAdminDashboard() {
                                     value={settingsForm.broadcastAnnouncement.type}
                                     onChange={(e) => setSettingsForm({
                                         ...settingsForm,
-                                        broadcastAnnouncement: { ...settingsForm.broadcastAnnouncement, type: e.target.value as any }
+                                        broadcastAnnouncement: {
+                                            ...settingsForm.broadcastAnnouncement,
+                                            type: e.target.value as PlatformSettings["broadcastAnnouncement"]["type"]
+                                        }
                                     })}
                                     className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
                                 >
@@ -2307,7 +2613,7 @@ export default function SuperAdminDashboard() {
                             )}
                         </div>
 
-                        <div className="pt-4 border-t border-slate-150 flex justify-end">
+                        <div className="pt-4 border-t border-slate-200/70 flex justify-end">
                             <button
                                 type="submit"
                                 disabled={savingSettings}
@@ -2330,7 +2636,7 @@ export default function SuperAdminDashboard() {
                         className="w-full max-w-xl max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
                     >
                         {/* Sticky Modal Header */}
-                        <div className="p-5 sm:p-6 border-b border-slate-150 flex items-center justify-between shrink-0 bg-white">
+                        <div className="p-5 sm:p-6 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-white">
                             <div>
                                 <h3 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
                                     <Building2 className="h-5 w-5 text-blue-600" />
@@ -2383,8 +2689,8 @@ export default function SuperAdminDashboard() {
                                             }
                                             className="w-full rounded-l-xl bg-slate-50 border border-r-0 border-slate-200 px-3 py-2 text-xs font-mono focus:bg-white focus:outline-none focus:border-blue-600 transition"
                                         />
-                                        <span className="rounded-r-xl bg-slate-100 border border-slate-200 px-2.5 py-2 text-[11px] font-mono text-slate-500">
-                                            .lvh.me
+                                        <span className="rounded-r-xl bg-slate-100 border border-slate-200 px-2.5 py-2 text-[11px] font-mono text-slate-500 whitespace-nowrap">
+                                            {getTenantRootSuffix()}
                                         </span>
                                     </div>
                                 </div>
@@ -2434,7 +2740,7 @@ export default function SuperAdminDashboard() {
                             </div>
 
                             {/* Plan Selection */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-slate-150">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-slate-200/70">
                                 <div>
                                     <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
                                         Initial Plan
@@ -2444,9 +2750,11 @@ export default function SuperAdminDashboard() {
                                         onChange={(e) => setCreateSchoolForm({ ...createSchoolForm, subscriptionPlan: e.target.value })}
                                         className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold focus:outline-none cursor-pointer"
                                     >
-                                        <option value="FREE">FREE (14-Day Trial)</option>
-                                        <option value="STANDARD">STANDARD (Growth)</option>
-                                        <option value="PREMIUM">PREMIUM (Enterprise)</option>
+                                        {dynamicPlanOptions.map((p) => (
+                                            <option key={p.slug} value={p.slug}>
+                                                {p.label}
+                                            </option>
+                                        ))}
                                     </select>
                                 </div>
                                 <div>
@@ -2464,7 +2772,7 @@ export default function SuperAdminDashboard() {
                             </div>
 
                             {/* Director Initial Credentials */}
-                            <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-150 space-y-3 mt-2">
+                            <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-3 mt-2">
                                 <span className="text-xs font-black text-blue-900 flex items-center gap-1.5">
                                     <Lock className="h-3.5 w-3.5" /> Initial School Admin (Director) Login Credentials
                                 </span>
@@ -2504,7 +2812,7 @@ export default function SuperAdminDashboard() {
                         </div>
 
                         {/* Sticky Footer */}
-                        <div className="p-4 sm:p-5 border-t border-slate-150 flex items-center justify-end gap-3 shrink-0 bg-slate-50">
+                        <div className="p-4 sm:p-5 border-t border-slate-200/70 flex items-center justify-end gap-3 shrink-0 bg-slate-50">
                             <button
                                 type="button"
                                 onClick={() => setShowCreateSchoolModal(false)}
@@ -2530,11 +2838,11 @@ export default function SuperAdminDashboard() {
             {showSchoolDetailsModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
                     <div className="w-full max-w-lg max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-                        <div className="p-5 sm:p-6 border-b border-slate-150 flex items-start justify-between shrink-0 bg-white">
+                        <div className="p-5 sm:p-6 border-b border-slate-200/70 flex items-start justify-between shrink-0 bg-white">
                             <div>
                                 <h3 className="text-lg font-black text-slate-900">{showSchoolDetailsModal.name}</h3>
                                 <p className="text-xs font-mono font-bold text-blue-600 mt-0.5">
-                                    {showSchoolDetailsModal.subdomain}.lvh.me
+                                    {getTenantDisplayHost(showSchoolDetailsModal.subdomain)}
                                 </p>
                             </div>
                             <button
@@ -2546,7 +2854,7 @@ export default function SuperAdminDashboard() {
                         </div>
 
                         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs">
-                            <div className="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-150">
+                            <div className="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
                                 <div>
                                     <span className="text-[10px] text-slate-400 block font-black uppercase">Enrolled Students</span>
                                     <span className="text-xl font-black text-slate-900">{showSchoolDetailsModal.studentCount || 0}</span>
@@ -2587,7 +2895,7 @@ export default function SuperAdminDashboard() {
                             </div>
 
                             {showSchoolDetailsModal.director && (
-                                <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-150 mt-3">
+                                <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 mt-3">
                                     <span className="text-[10px] font-black text-blue-900 uppercase tracking-wider block mb-1">
                                         Director Account
                                     </span>
@@ -2597,7 +2905,7 @@ export default function SuperAdminDashboard() {
                             )}
                         </div>
 
-                        <div className="p-4 sm:p-5 border-t border-slate-150 flex items-center justify-between shrink-0 bg-slate-50">
+                        <div className="p-4 sm:p-5 border-t border-slate-200/70 flex items-center justify-between shrink-0 bg-slate-50">
                             <button
                                 onClick={() => handleEnterSchoolWorkspace(showSchoolDetailsModal)}
                                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-black text-white shadow-md shadow-blue-600/20 transition cursor-pointer"
@@ -2624,7 +2932,7 @@ export default function SuperAdminDashboard() {
                         onSubmit={handleSaveEditSchool}
                         className="w-full max-w-md max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
                     >
-                        <div className="p-5 sm:p-6 border-b border-slate-150 flex items-center justify-between shrink-0 bg-white">
+                        <div className="p-5 sm:p-6 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-white">
                             <div>
                                 <h3 className="text-base font-black text-slate-900">Edit School Profile</h3>
                                 <p className="text-xs text-slate-400 mt-0.5">Tenant: {showEditSchoolModal.name}</p>
@@ -2720,7 +3028,7 @@ export default function SuperAdminDashboard() {
                             </div>
                         </div>
 
-                        <div className="p-4 sm:p-5 border-t border-slate-150 flex items-center justify-end gap-3 shrink-0 bg-slate-50">
+                        <div className="p-4 sm:p-5 border-t border-slate-200/70 flex items-center justify-end gap-3 shrink-0 bg-slate-50">
                             <button
                                 type="button"
                                 onClick={() => setShowEditSchoolModal(null)}
@@ -2746,7 +3054,7 @@ export default function SuperAdminDashboard() {
             {showRenewModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
                     <div className="w-full max-w-md max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-                        <div className="p-5 sm:p-6 border-b border-slate-150 flex items-center justify-between shrink-0 bg-white">
+                        <div className="p-5 sm:p-6 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-white">
                             <div>
                                 <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
                                     <ArrowRightLeft className="h-4 w-4 text-purple-600" />
@@ -2780,9 +3088,11 @@ export default function SuperAdminDashboard() {
                                     }}
                                     className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold focus:outline-none cursor-pointer"
                                 >
-                                    <option value="FREE">FREE (Trial / Basic)</option>
-                                    <option value="STANDARD">STANDARD (Growth)</option>
-                                    <option value="PREMIUM">PREMIUM (Enterprise)</option>
+                                    {dynamicPlanOptions.map((p) => (
+                                        <option key={p.slug} value={p.slug}>
+                                            {p.label}
+                                        </option>
+                                    ))}
                                 </select>
                             </div>
 
@@ -2793,7 +3103,12 @@ export default function SuperAdminDashboard() {
                                     </label>
                                     <select
                                         value={renewForm.subscriptionStatus}
-                                        onChange={(e) => setRenewForm({ ...renewForm, subscriptionStatus: e.target.value as any })}
+                                        onChange={(e) =>
+                                            setRenewForm({
+                                                ...renewForm,
+                                                subscriptionStatus: e.target.value as School["subscriptionStatus"]
+                                            })
+                                        }
                                         className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold focus:outline-none cursor-pointer"
                                     >
                                         <option value="ACTIVE">ACTIVE</option>
@@ -2866,7 +3181,7 @@ export default function SuperAdminDashboard() {
                             </div>
                         </div>
 
-                        <div className="p-4 sm:p-5 border-t border-slate-150 flex items-center justify-end gap-3 shrink-0 bg-slate-50">
+                        <div className="p-4 sm:p-5 border-t border-slate-200/70 flex items-center justify-end gap-3 shrink-0 bg-slate-50">
                             <button
                                 onClick={() => setShowRenewModal(null)}
                                 className="rounded-xl border border-slate-200 hover:bg-slate-100 px-4 py-2 text-xs font-bold text-slate-600 transition cursor-pointer"
@@ -2891,7 +3206,7 @@ export default function SuperAdminDashboard() {
             {showResetDirectorPasswordModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
                     <div className="w-full max-w-sm flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-                        <div className="p-5 border-b border-slate-150 flex items-center justify-between shrink-0 bg-white">
+                        <div className="p-5 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-white">
                             <div>
                                 <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
                                     <Key className="h-4 w-4 text-amber-600" /> Reset Director Password
@@ -2922,7 +3237,7 @@ export default function SuperAdminDashboard() {
                             />
                         </div>
 
-                        <div className="p-4 border-t border-slate-150 flex items-center justify-end gap-2 shrink-0 bg-slate-50">
+                        <div className="p-4 border-t border-slate-200/70 flex items-center justify-end gap-2 shrink-0 bg-slate-50">
                             <button
                                 onClick={() => {
                                     setShowResetDirectorPasswordModal(null);
@@ -2953,7 +3268,7 @@ export default function SuperAdminDashboard() {
                         onSubmit={handleSavePlan}
                         className="w-full max-w-md max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
                     >
-                        <div className="p-5 sm:p-6 border-b border-slate-150 flex items-center justify-between shrink-0 bg-white">
+                        <div className="p-5 sm:p-6 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-white">
                             <div>
                                 <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
                                     <Layers className="h-4 w-4 text-blue-600" />
@@ -3097,7 +3412,7 @@ export default function SuperAdminDashboard() {
                             </label>
                         </div>
 
-                        <div className="p-4 sm:p-5 border-t border-slate-150 flex items-center justify-end gap-3 shrink-0 bg-slate-50">
+                        <div className="p-4 sm:p-5 border-t border-slate-200/70 flex items-center justify-end gap-3 shrink-0 bg-slate-50">
                             <button
                                 type="button"
                                 onClick={() => {
@@ -3129,7 +3444,7 @@ export default function SuperAdminDashboard() {
                         onSubmit={handleRecordPayment}
                         className="w-full max-w-md max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
                     >
-                        <div className="p-5 sm:p-6 border-b border-slate-150 flex items-center justify-between shrink-0 bg-white">
+                        <div className="p-5 sm:p-6 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-white">
                             <div>
                                 <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
                                     <CreditCard className="h-4 w-4 text-indigo-600" /> Record Offline Payment
@@ -3161,7 +3476,7 @@ export default function SuperAdminDashboard() {
                                     <option value="">-- Choose School Tenant --</option>
                                     {schools.map((s) => (
                                         <option key={s._id} value={s._id}>
-                                            {s.name} ({s.subdomain}.lvh.me)
+                                            {s.name} ({getTenantDisplayHost(s.subdomain)})
                                         </option>
                                     ))}
                                 </select>
@@ -3185,8 +3500,13 @@ export default function SuperAdminDashboard() {
                                         }}
                                         className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold cursor-pointer"
                                     >
-                                        <option value="STANDARD">Growth Standard</option>
-                                        <option value="PREMIUM">Enterprise Premium</option>
+                                        {dynamicPlanOptions
+                                            .filter((p) => p.slug !== "FREE")
+                                            .map((p) => (
+                                                <option key={p.slug} value={p.slug}>
+                                                    {p.label}
+                                                </option>
+                                            ))}
                                     </select>
                                 </div>
                                 <div>
@@ -3278,7 +3598,7 @@ export default function SuperAdminDashboard() {
                             </div>
                         </div>
 
-                        <div className="p-4 sm:p-5 border-t border-slate-150 flex items-center justify-end gap-3 shrink-0 bg-slate-50">
+                        <div className="p-4 sm:p-5 border-t border-slate-200/70 flex items-center justify-end gap-3 shrink-0 bg-slate-50">
                             <button
                                 type="button"
                                 onClick={() => setShowRecordPaymentModal(false)}
@@ -3307,7 +3627,7 @@ export default function SuperAdminDashboard() {
                         onSubmit={handleCreateSuperAdmin}
                         className="w-full max-w-sm flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
                     >
-                        <div className="p-5 border-b border-slate-150 flex items-center justify-between shrink-0 bg-white">
+                        <div className="p-5 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-white">
                             <div>
                                 <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
                                     <ShieldCheck className="h-4 w-4 text-rose-600" />
@@ -3381,7 +3701,7 @@ export default function SuperAdminDashboard() {
                             </div>
                         </div>
 
-                        <div className="p-4 border-t border-slate-150 flex items-center justify-end gap-2 shrink-0 bg-slate-50">
+                        <div className="p-4 border-t border-slate-200/70 flex items-center justify-end gap-2 shrink-0 bg-slate-50">
                             <button
                                 type="button"
                                 onClick={() => setShowCreateAdminModal(false)}
@@ -3421,7 +3741,7 @@ export default function SuperAdminDashboard() {
                             </div>
                         </div>
 
-                        <div className="pt-3 border-t border-slate-150 flex items-center justify-end gap-2.5">
+                        <div className="pt-3 border-t border-slate-200/70 flex items-center justify-end gap-2.5">
                             <button
                                 type="button"
                                 onClick={() => setConfirmModal(prev => ({ ...prev, open: false }))}
@@ -3442,6 +3762,74 @@ export default function SuperAdminDashboard() {
                             </button>
                         </div>
                     </div>
+                </div>
+            )}
+
+            {/* ============================================================================
+                MODAL 10: RESET PLATFORM USER PASSWORD
+               ============================================================================ */}
+            {showResetUserPasswordModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
+                    <form
+                        onSubmit={handleResetUserPassword}
+                        className="w-full max-w-sm flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
+                    >
+                        <div className="p-5 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-white">
+                            <div>
+                                <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                                    <Key className="h-4 w-4 text-amber-600" /> Reset User Password
+                                </h3>
+                                <p className="text-xs text-slate-400 mt-0.5 truncate max-w-[230px]">
+                                    {showResetUserPasswordModal.name} ({showResetUserPasswordModal.email})
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowResetUserPasswordModal(null);
+                                    setUserResetPasswordVal("");
+                                }}
+                                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        <div className="p-5 space-y-3">
+                            <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
+                                New Password (Min 6 Characters)
+                            </label>
+                            <input
+                                type="text"
+                                required
+                                minLength={6}
+                                placeholder="Enter new temporary password"
+                                value={userResetPasswordVal}
+                                onChange={(e) => setUserResetPasswordVal(e.target.value)}
+                                className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs focus:bg-white focus:outline-none focus:border-blue-600 transition font-mono"
+                            />
+                        </div>
+
+                        <div className="p-4 border-t border-slate-200/70 flex items-center justify-end gap-2 shrink-0 bg-slate-50">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowResetUserPasswordModal(null);
+                                    setUserResetPasswordVal("");
+                                }}
+                                className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-600 transition cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={resettingUserPassword || userResetPasswordVal.length < 6}
+                                className="rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2 text-xs font-black text-white shadow-md shadow-amber-600/20 transition cursor-pointer disabled:opacity-50"
+                            >
+                                {resettingUserPassword ? <Loader2 className="h-3 w-3 animate-spin" /> : "Update Password"}
+                            </button>
+                        </div>
+                    </form>
                 </div>
             )}
         </div>
