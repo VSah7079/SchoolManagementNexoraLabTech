@@ -50,9 +50,17 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401) {
+        const requestUrl = error.config?.url || "";
+        const isLoginRequest = requestUrl.includes("/auth/login");
+
+        if (error.response?.status === 401 && !isLoginRequest) {
             localStorage.removeItem("token");
-            window.location.href = "/login";
+            localStorage.removeItem("user");
+            localStorage.removeItem("superadmin_school_id");
+            localStorage.removeItem("superadmin_school_subdomain");
+            if (window.location.pathname !== "/login") {
+                window.location.href = "/login?expired=1";
+            }
         }
 
         if (error.response?.status === 402) {
@@ -66,7 +74,9 @@ api.interceptors.response.use(
                         }
                         return Promise.reject(error);
                     }
-                } catch (e) {}
+                } catch {
+                    // Ignore malformed user JSON
+                }
             }
             window.location.href = "/subscription-expired";
         }

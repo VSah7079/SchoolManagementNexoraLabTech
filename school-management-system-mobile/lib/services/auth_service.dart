@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,6 +12,8 @@ class AuthService extends ChangeNotifier {
   static const _cachedUserKey = 'cached_user_data';
   static const _authTokenKey = 'auth_token';
   static const _secureStorage = FlutterSecureStorage();
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
 
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
@@ -19,12 +21,32 @@ class AuthService extends ChangeNotifier {
 
   UserModel? _currentUser;
   bool _isLoading = false;
+  bool _handlingExpiry = false;
   String? _errorMessage;
 
   UserModel? get currentUser => _currentUser;
   bool get isAuthenticated => _currentUser != null;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  static bool isTokenExpired(String token) {
+    final parts = token.split('.');
+    if (parts.length != 3) return false;
+    try {
+      final normalized = base64Url.normalize(parts[1]);
+      final payloadJson = utf8.decode(base64Url.decode(normalized));
+      final payload = jsonDecode(payloadJson);
+      if (payload is! Map<String, dynamic>) return true;
+      final exp = payload['exp'];
+      if (exp is num) {
+        final nowSeconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+        return exp.toInt() <= nowSeconds + 30;
+      }
+      return false;
+    } catch (_) {
+      return true;
+    }
+  }
 
   Future<void> init() async {
     _isLoading = true;
@@ -43,10 +65,12 @@ class AuthService extends ChangeNotifier {
           userMap.remove('token');
           await prefs.setString(_cachedUserKey, jsonEncode(userMap));
         }
-        if (token?.isNotEmpty == true) {
+        if (token?.isNotEmpty == true && !isTokenExpired(token!)) {
           _currentUser = UserModel.fromJson(userMap, token: token);
         } else {
+          await _secureStorage.delete(key: _authTokenKey);
           await prefs.remove(_cachedUserKey);
+          _currentUser = null;
         }
       }
     } catch (e) {
@@ -98,6 +122,29 @@ class AuthService extends ChangeNotifier {
     }
 
     return loginSucceeded;
+  }
+
+  Future<void> handleSessionExpired([String? message]) async {
+    if (_handlingExpiry) return;
+    _handlingExpiry = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await _secureStorage.delete(key: _authTokenKey);
+      await prefs.remove(_cachedUserKey);
+      _currentUser = null;
+      _errorMessage =
+          message ?? 'Your session has expired. Please sign in again.';
+      notifyListeners();
+      navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    } finally {
+      _handlingExpiry = false;
+    }
+  }
+
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
   }
 
   Future<void> logout() async {

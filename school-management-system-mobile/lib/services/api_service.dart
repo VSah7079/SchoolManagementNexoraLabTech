@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_constants.dart';
+import 'auth_service.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -177,6 +178,12 @@ class ApiService {
         '(HTTP ${response.statusCode}).',
         statusCode: response.statusCode,
       );
+    }
+
+    if (response.statusCode == 401 && token?.isNotEmpty == true) {
+      const sessionMsg = 'Your session has expired. Please sign in again.';
+      await AuthService().handleSessionExpired(sessionMsg);
+      throw const ApiException(sessionMsg, statusCode: 401);
     }
 
     if (response.statusCode < 200 ||

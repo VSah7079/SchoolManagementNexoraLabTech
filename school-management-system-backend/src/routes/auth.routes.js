@@ -125,7 +125,7 @@ router.post("/login", asyncHandler(async (req, res) => {
     const token = jwt.sign(
         { id: user._id, role: user.role, schoolId: user.schoolId },
         process.env.JWT_ACCESS_SECRET || "super_access_token_secret_key_abc_123_xyz",
-        { expiresIn: "1d" } // extended to 1 day for smoother testing
+        { expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || "7d" }
     );
 
     res.status(200).json(new ApiResponse(200, {

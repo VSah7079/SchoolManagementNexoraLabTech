@@ -25,6 +25,7 @@ class SchoolApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: themeController,
       builder: (context, _) => MaterialApp(
+        navigatorKey: AuthService.navigatorKey,
         title: 'Nexora School Platform',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,

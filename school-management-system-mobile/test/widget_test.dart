@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -82,6 +84,21 @@ void main() {
     if (buildTimeUrl.isNotEmpty) {
       expect(preferences.getString(ApiConstants.keyCustomBaseUrl), expectedUrl);
     }
+  });
+
+  test('isTokenExpired detects expired and valid JWT payloads', () {
+    String makeJwt(int expSeconds) {
+      final header = base64Url.encode(utf8.encode('{"alg":"HS256","typ":"JWT"}'));
+      final payload = base64Url.encode(utf8.encode('{"id":"123","exp":$expSeconds}'));
+      return '$header.$payload.signature';
+    }
+
+    final pastExp = (DateTime.now().millisecondsSinceEpoch ~/ 1000) - 3600;
+    final futureExp = (DateTime.now().millisecondsSinceEpoch ~/ 1000) + 3600;
+
+    expect(AuthService.isTokenExpired(makeJwt(pastExp)), isTrue);
+    expect(AuthService.isTokenExpired(makeJwt(futureExp)), isFalse);
+    expect(AuthService.isTokenExpired('header.invalid_base64.sig'), isTrue);
   });
 }
 

@@ -31,7 +31,16 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
 
         next();
     } catch (error) {
-        throw new ApiError(401, `Invalid or expired access token: ${error instanceof Error ? error.message : error}`);
+        if (error instanceof ApiError) {
+            throw error;
+        }
+        const isExpired = error instanceof Error && error.name === "TokenExpiredError";
+        throw new ApiError(
+            401,
+            isExpired
+                ? "Your session has expired. Please sign in again."
+                : "Invalid session token. Please sign in again."
+        );
     }
 });
 

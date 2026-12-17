@@ -33,6 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
+    AuthService().clearError();
     setState(() {
       _submitting = true;
       _errorText = null;
@@ -278,7 +279,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ),
-                        if (_errorText != null) ...[
+                        if ((_errorText ?? auth.errorMessage) != null) ...[
                           const SizedBox(height: 14),
                           Container(
                             padding: const EdgeInsets.all(11),
@@ -300,7 +301,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    _errorText!,
+                                    (_errorText ?? auth.errorMessage)!,
                                     style: GoogleFonts.outfit(
                                       fontSize: 11.5,
                                       height: 1.35,

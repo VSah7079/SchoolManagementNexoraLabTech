@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import useAuth from "../../hooks/useAuth";
 import { login as loginApi } from "../../services/auth.service";
 import { Mail, Lock, Eye, EyeOff, ShieldAlert, Compass, UserCheck, Briefcase, GraduationCap, Users } from "lucide-react";
@@ -17,6 +17,8 @@ const DEMO_ACCOUNTS = [
 const Login = () => {
     const { login } = useAuth();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const isSessionExpired = searchParams.get("expired") === "1";
 
     const [formData, setFormData] = useState({
         email: "",
@@ -30,7 +32,9 @@ const Login = () => {
 
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [apiError, setApiError] = useState("");
+    const [apiError, setApiError] = useState(() =>
+        isSessionExpired ? "Your session has expired. Please sign in again." : ""
+    );
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData((prev) => ({
