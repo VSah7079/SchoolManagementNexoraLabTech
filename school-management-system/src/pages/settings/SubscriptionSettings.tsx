@@ -79,14 +79,13 @@ interface RazorpaySuccessResponse {
     razorpay_signature: string;
 }
 
-declare global {
-    interface Window {
-        Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
-    }
-}
+type RazorpayCtor = new (options: Record<string, unknown>) => { open: () => void };
+
+const getWindowRazorpay = (): RazorpayCtor | undefined =>
+    (window as unknown as { Razorpay?: RazorpayCtor }).Razorpay;
 
 const loadRazorpayScript = (): Promise<boolean> => {
-    if (window.Razorpay) return Promise.resolve(true);
+    if (getWindowRazorpay()) return Promise.resolve(true);
     return new Promise((resolve) => {
         const script = document.createElement("script");
         script.src = "https://checkout.razorpay.com/v1/checkout.js";
@@ -110,6 +109,7 @@ export default function SubscriptionSettings() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [billingCycle, setBillingCycle] = useState<"MONTHLY" | "YEARLY">("YEARLY");
+    const [renderTimestamp, setRenderTimestamp] = useState(() => Date.now());
 
     // Checkout Modal State
     const [selectedPlanForBuy, setSelectedPlanForBuy] = useState<PlanItem | null>(null);
@@ -125,6 +125,7 @@ export default function SubscriptionSettings() {
         try {
             const res = await api.get<{ data: SubscriptionOverviewData }>("/finance/subscription-overview");
             setOverview(res.data.data);
+            setRenderTimestamp(Date.now());
             setError("");
             if (res.data.data.paymentInfo.razorpayEnabled) {
                 setCheckoutTab("RAZORPAY");
@@ -163,7 +164,8 @@ export default function SubscriptionSettings() {
         setSubmitting(true);
         try {
             const loaded = await loadRazorpayScript();
-            if (!loaded || !window.Razorpay) {
+            const RazorpayClass = getWindowRazorpay();
+            if (!loaded || !RazorpayClass) {
                 toast.error("Unable to load Razorpay checkout. Please use UPI / Bank Transfer instead.");
                 setCheckoutTab("MANUAL");
                 return;
@@ -186,7 +188,7 @@ export default function SubscriptionSettings() {
 
             const orderData = orderRes.data.data;
 
-            const rzp = new window.Razorpay({
+            const rzp = new RazorpayClass({
                 key: orderData.keyId,
                 amount: orderData.amount,
                 currency: orderData.currency,
@@ -268,7 +270,7 @@ export default function SubscriptionSettings() {
 
     const { school, usage, plans, invoices, paymentInfo } = overview;
     const expiryDate = new Date(school.subscriptionExpiresAt);
-    const daysLeft = Math.max(0, Math.ceil((expiryDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
+    const daysLeft = Math.max(0, Math.ceil((expiryDate.getTime() - renderTimestamp) / (1000 * 60 * 60 * 24)));
     const pendingRequests = invoices.filter((i) => i.status === "PENDING_APPROVAL");
     const quotaPercent = usage.maxStudents > 0 ? Math.min(100, Math.round((usage.studentCount / usage.maxStudents) * 100)) : 0;
 
