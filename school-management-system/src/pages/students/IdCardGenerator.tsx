@@ -10,12 +10,8 @@ import {
     Trash2,
     GraduationCap,
     Bus,
-    CheckSquare,
-    Square,
-    Users,
     Layers,
-    X,
-    Filter
+    X
 } from "lucide-react";
 import api from "../../services/api";
 import toast from "react-hot-toast";
@@ -160,12 +156,67 @@ const SAMPLE_STUDENTS: SchoolStudent[] = [
     }
 ];
 
+interface BackendIdStudent {
+    _id?: string;
+    id?: string;
+    name?: string;
+    admissionNumber?: string;
+    className?: string;
+    section?: string;
+    dateOfBirth?: string;
+    bloodGroup?: string;
+    fatherName?: string;
+    motherName?: string;
+    phone?: string;
+    avatarUrl?: string;
+}
+
+const mapStudentToIdCard = (s: BackendIdStudent, idx: number): SchoolStudent => {
+    const classNameStr = s.className || "Class 10";
+    const isSenior = classNameStr.includes("11") || classNameStr.includes("12");
+    const stream = isSenior
+        ? "Science / Senior Secondary"
+        : classNameStr.includes("Nursery") || classNameStr.includes("Playgroup")
+        ? "Early Childhood Wing"
+        : "General Secondary Curriculum";
+
+    const avatars = [
+        "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=500&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=500&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=500&auto=format&fit=crop&q=80"
+    ];
+
+    return {
+        id: s._id || s.id || `st_${idx}`,
+        name: (s.name || "STUDENT").toUpperCase(),
+        admissionNo: s.admissionNumber || `ADM2026${idx + 1}`,
+        rollNo: String(idx + 1).padStart(2, "0"),
+        classId: classNameStr.toLowerCase().replace(/\s+/g, "_"),
+        className: classNameStr,
+        section: s.section || "A",
+        stream,
+        dob: s.dateOfBirth ? new Date(s.dateOfBirth).toLocaleDateString("en-IN") : "15-05-2011",
+        bloodGroup: s.bloodGroup || (idx % 2 === 0 ? "O+" : "B+"),
+        house: idx % 3 === 0 ? "Tagore House (Red)" : idx % 3 === 1 ? "Ashoka House (Green)" : "Shivaji House (Blue)",
+        fatherName: s.fatherName ? `Mr. ${s.fatherName}` : "Mr. Guardian",
+        motherName: s.motherName ? `Mrs. ${s.motherName}` : "Mrs. Guardian",
+        parentPhone: s.phone || "+91 98765 00000",
+        emergencyPhone: s.phone || "+91 98111 22233",
+        busRoute: "Route 04 (Campus Line)",
+        busStop: "Main Stop",
+        address: "Campus City",
+        avatarUrl: s.avatarUrl || avatars[idx % avatars.length],
+        validUntil: "31 March 2027"
+    };
+};
+
 export default function IdCardGenerator() {
     const { tenant } = useTenant();
     const [selectedTemplate, setSelectedTemplate] = useState<CardTemplate>("arch");
     const [activeSide, setActiveSide] = useState<CardSide>("both");
     const [studentsList, setStudentsList] = useState<SchoolStudent[]>(SAMPLE_STUDENTS);
-    const [loadingStudents, setLoadingStudents] = useState(false);
     const [selectedClassFilter, setSelectedClassFilter] = useState<string>("ALL");
     const [selectedStudent, setSelectedStudent] = useState<SchoolStudent>(SAMPLE_STUDENTS[0]);
 
@@ -174,8 +225,8 @@ export default function IdCardGenerator() {
     const [showBatchPrintModal, setShowBatchPrintModal] = useState(false);
 
     // School Identity & Branding
-    const [schoolName, setSchoolName] = useState(tenant?.name || "ABC PUBLIC SCHOOL");
-    const [schoolAffiliation, setSchoolAffiliation] = useState("Affiliated to CBSE | Code: ABC12345");
+    const [schoolName, setSchoolName] = useState(() => tenant?.name || "SCHOOL NAME");
+    const [schoolAffiliation, setSchoolAffiliation] = useState("Affiliated to CBSE");
     const [academicSession, setAcademicSession] = useState("SESSION: 2026 - 2027");
     const [customLogo, setCustomLogo] = useState<string | null>(null);
 
@@ -188,65 +239,27 @@ export default function IdCardGenerator() {
 
     const cardContainerRef = useRef<HTMLDivElement>(null);
 
-    // Fetch real students from MongoDB
-    const fetchStudentsFromDB = async () => {
-        try {
-            setLoadingStudents(true);
-            const res = await api.get<{ data: any[] }>("/students");
-            if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-                const mapped: SchoolStudent[] = res.data.data.map((s: any, idx: number) => {
-                    const classNameStr = s.className || "Class 10";
-                    const isSenior = classNameStr.includes("11") || classNameStr.includes("12");
-                    const stream = isSenior ? "Science / Senior Secondary" : (classNameStr.includes("Nursery") || classNameStr.includes("Playgroup") ? "Early Childhood Wing" : "General Secondary Curriculum");
-
-                    const avatars = [
-                        "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=500&auto=format&fit=crop&q=80",
-                        "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=500&auto=format&fit=crop&q=80",
-                        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop&q=80",
-                        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=80",
-                        "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=500&auto=format&fit=crop&q=80"
-                    ];
-
-                    return {
-                        id: s._id || s.id || `st_${idx}`,
-                        name: (s.name || "STUDENT").toUpperCase(),
-                        admissionNo: s.admissionNumber || `ADM2026${idx + 1}`,
-                        rollNo: String(idx + 1).padStart(2, "0"),
-                        classId: classNameStr.toLowerCase().replace(/\s+/g, "_"),
-                        className: classNameStr,
-                        section: s.section || "A",
-                        stream,
-                        dob: s.dateOfBirth ? new Date(s.dateOfBirth).toLocaleDateString("en-IN") : "15-05-2011",
-                        bloodGroup: s.bloodGroup || (idx % 2 === 0 ? "O+" : "B+"),
-                        house: idx % 3 === 0 ? "Tagore House (Red)" : (idx % 3 === 1 ? "Ashoka House (Green)" : "Shivaji House (Blue)"),
-                        fatherName: s.fatherName ? `Mr. ${s.fatherName}` : "Mr. Guardian",
-                        motherName: s.motherName ? `Mrs. ${s.motherName}` : "Mrs. Guardian",
-                        parentPhone: s.phone || "+91 98765 00000",
-                        emergencyPhone: s.phone || "+91 98111 22233",
-                        busRoute: "Route 04 (Dwarka Line)",
-                        busStop: "Sector 10 Crossing",
-                        address: "Dwarka, New Delhi - 110075",
-                        avatarUrl: s.avatarUrl || avatars[idx % avatars.length],
-                        validUntil: "31 March 2027"
-                    };
-                });
-
-                setStudentsList(mapped);
-                setSelectedStudent(mapped[0]);
-                setSelectedStudentIds([mapped[0].id]);
-            }
-        } catch (err) {
-            console.warn("Could not load backend students, using sample students:", err);
-        } finally {
-            setLoadingStudents(false);
-        }
-    };
-
     useEffect(() => {
-        fetchStudentsFromDB();
-        if (tenant?.name) {
-            setSchoolName(tenant.name);
-        }
+        let active = true;
+        api.get<{ data: BackendIdStudent[] }>("/students")
+            .then((res) => {
+                if (!active) return;
+                if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+                    const mapped = res.data.data.map(mapStudentToIdCard);
+                    setStudentsList(mapped);
+                    setSelectedStudent(mapped[0]);
+                    setSelectedStudentIds([mapped[0].id]);
+                }
+                if (tenant?.name) {
+                    setSchoolName(tenant.name);
+                }
+            })
+            .catch((err: unknown) => {
+                console.warn("Could not load backend students, using sample students:", err);
+            });
+        return () => {
+            active = false;
+        };
     }, [tenant]);
 
     // Handlers with Multer Backend Upload
@@ -264,7 +277,7 @@ export default function IdCardGenerator() {
                 const uploadedUrl = res.data?.data?.fullUrl || res.data?.data?.url;
                 setCustomAvatar(uploadedUrl);
                 toast.success("Student photo uploaded and applied!", { id: "avatar-upload" });
-            } catch (err) {
+            } catch {
                 // Fallback to local DataURL
                 const reader = new FileReader();
                 reader.onload = (uploadEvent) => {
@@ -292,7 +305,7 @@ export default function IdCardGenerator() {
                 const uploadedUrl = res.data?.data?.fullUrl || res.data?.data?.url;
                 setCustomLogo(uploadedUrl);
                 toast.success("School logo uploaded and applied!", { id: "logo-upload" });
-            } catch (err) {
+            } catch {
                 const reader = new FileReader();
                 reader.onload = (uploadEvent) => {
                     if (uploadEvent.target?.result) {
@@ -319,7 +332,7 @@ export default function IdCardGenerator() {
                 const uploadedUrl = res.data?.data?.fullUrl || res.data?.data?.url;
                 setCustomSignature(uploadedUrl);
                 toast.success("Signature uploaded and applied!", { id: "sign-upload" });
-            } catch (err) {
+            } catch {
                 const reader = new FileReader();
                 reader.onload = (uploadEvent) => {
                     if (uploadEvent.target?.result) {

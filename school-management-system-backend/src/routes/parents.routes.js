@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { Parent } from "../models/Parent.js";
-import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { verifyJWT, checkRole } from "../middlewares/auth.middleware.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
@@ -19,20 +19,39 @@ router.get("/profile/me", asyncHandler(async (req, res) => {
 
 // Get all parents populated with children details
 router.get("/", asyncHandler(async (req, res) => {
-    const { search } = req.query;
-    const query = { schoolId: req.user.schoolId };
-
-    if (search) {
-        query.name = { $regex: search, $options: "i" };
+    if (!req.user.schoolId) {
+        throw new ApiError(400, "School context is required");
     }
 
-    const parents = await Parent.find(query).populate("children", "name admissionNumber className section");
+    const { search, status } = req.query;
+    const query = { schoolId: req.user.schoolId };
+
+    if (status && ["ACTIVE", "INACTIVE"].includes(String(status).toUpperCase())) {
+        query.status = String(status).toUpperCase();
+    }
+
+    if (search) {
+        query.$or = [
+            { name: { $regex: search, $options: "i" } },
+            { phone: { $regex: search, $options: "i" } },
+            { email: { $regex: search, $options: "i" } },
+            { occupation: { $regex: search, $options: "i" } }
+        ];
+    }
+
+    const parents = await Parent.find(query)
+        .sort({ createdAt: -1 })
+        .populate("children", "name admissionNumber className section");
     res.status(200).json(new ApiResponse(200, parents, "Parents list retrieved successfully"));
 }));
 
 // Create a parent profile
-router.post("/", asyncHandler(async (req, res) => {
-    const { name, phone, email, occupation, children } = req.body;
+router.post("/", checkRole(["DIRECTOR", "PRINCIPAL", "TEACHER", "SUPER_ADMIN"]), asyncHandler(async (req, res) => {
+    if (!req.user.schoolId) {
+        throw new ApiError(400, "School context is required");
+    }
+
+    const { name, phone, email, occupation, children, status } = req.body;
 
     if (!name || !phone) {
         throw new ApiError(400, "Parent name and contact phone number are required");
@@ -40,41 +59,59 @@ router.post("/", asyncHandler(async (req, res) => {
 
     const parent = await Parent.create({
         schoolId: req.user.schoolId,
-        name,
-        phone,
-        email,
-        occupation,
-        children: children || []
+        name: String(name).trim(),
+        phone: String(phone).trim(),
+        email: email ? String(email).trim() : "",
+        occupation: occupation ? String(occupation).trim() : "",
+        children: Array.isArray(children) ? children : [],
+        status: status && ["ACTIVE", "INACTIVE"].includes(String(status).toUpperCase())
+            ? String(status).toUpperCase()
+            : "ACTIVE"
     });
 
-    res.status(201).json(new ApiResponse(201, parent, "Parent profile registered successfully"));
+    const populated = await parent.populate("children", "name admissionNumber className section");
+    res.status(201).json(new ApiResponse(201, populated, "Parent profile registered successfully"));
 }));
 
 // Edit parent details
-router.patch("/:parentId", asyncHandler(async (req, res) => {
+router.patch("/:parentId", checkRole(["DIRECTOR", "PRINCIPAL", "TEACHER", "SUPER_ADMIN"]), asyncHandler(async (req, res) => {
     const { parentId } = req.params;
-    const { name, phone, email, occupation, children } = req.body;
+    const { name, phone, email, occupation, children, status } = req.body;
 
     const update = {};
-    if (name) update.name = name;
-    if (phone) update.phone = phone;
-    if (email) update.email = email;
-    if (occupation) update.occupation = occupation;
-    if (children) update.children = children;
+    if (name !== undefined) update.name = String(name).trim();
+    if (phone !== undefined) update.phone = String(phone).trim();
+    if (email !== undefined) update.email = String(email).trim();
+    if (occupation !== undefined) update.occupation = String(occupation).trim();
+    if (Array.isArray(children)) update.children = children;
+    if (status && ["ACTIVE", "INACTIVE"].includes(String(status).toUpperCase())) {
+        update.status = String(status).toUpperCase();
+    }
 
     const parent = await Parent.findOneAndUpdate(
         { _id: parentId, schoolId: req.user.schoolId },
         update,
         { new: true }
-    );
+    ).populate("children", "name admissionNumber className section");
 
     if (!parent) throw new ApiError(404, "Parent profile not found");
 
     res.status(200).json(new ApiResponse(200, parent, "Parent profile updated successfully"));
 }));
 
+// Delete a parent profile
+router.delete("/:parentId", checkRole(["DIRECTOR", "PRINCIPAL", "SUPER_ADMIN"]), asyncHandler(async (req, res) => {
+    const { parentId } = req.params;
+    const deleted = await Parent.findOneAndDelete({ _id: parentId, schoolId: req.user.schoolId });
+    if (!deleted) {
+        throw new ApiError(404, "Parent profile not found");
+    }
+
+    res.status(200).json(new ApiResponse(200, null, "Parent profile deleted permanently"));
+}));
+
 // Link child to parent
-router.post("/:parentId/children", asyncHandler(async (req, res) => {
+router.post("/:parentId/children", checkRole(["DIRECTOR", "PRINCIPAL", "TEACHER", "SUPER_ADMIN"]), asyncHandler(async (req, res) => {
     const { parentId } = req.params;
     const { studentId } = req.body;
 
@@ -83,12 +120,13 @@ router.post("/:parentId/children", asyncHandler(async (req, res) => {
     const parent = await Parent.findOne({ _id: parentId, schoolId: req.user.schoolId });
     if (!parent) throw new ApiError(404, "Parent profile not found");
 
-    if (!parent.children.includes(studentId)) {
+    if (!parent.children.some((id) => String(id) === String(studentId))) {
         parent.children.push(studentId);
         await parent.save();
     }
 
-    res.status(200).json(new ApiResponse(200, parent, "Child linked to parent profile successfully"));
+    const populated = await parent.populate("children", "name admissionNumber className section");
+    res.status(200).json(new ApiResponse(200, populated, "Child linked to parent profile successfully"));
 }));
 
 export default router;

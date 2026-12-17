@@ -13,7 +13,6 @@ import {
     Smartphone, 
     Volume2, 
     Wifi, 
-    X, 
     Calendar, 
     UserX,
     ShieldCheck,
@@ -65,6 +64,15 @@ const CLASSES_LIST = [
 
 const SECTIONS_LIST = ["A", "B", "C"];
 
+interface BackendAttendanceStudent {
+    _id: string;
+    admissionNumber?: string;
+    name?: string;
+    className?: string;
+    section?: string;
+    attendancePercentage?: number;
+}
+
 interface DailyStudent {
     id: string;
     rollNo: number;
@@ -79,13 +87,11 @@ const Attendance = () => {
     const [selectedClass, setSelectedClass] = useState("c10");
     const [selectedSection, setSelectedSection] = useState("A");
     const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().split("T")[0]);
-    const [dailyStudents, setDailyStudents] = useState<DailyStudent[]>([]);
-    const [dailyStatuses, setDailyStatuses] = useState<Record<string, "PRESENT" | "ABSENT" | "LATE" | "LEAVE">>({});
+    const [dailyOverrides, setDailyOverrides] = useState<Record<string, "PRESENT" | "ABSENT" | "LATE" | "LEAVE">>({});
     const [showSuccessToast, setShowSuccessToast] = useState(false);
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
 
     // Live Database Students
-    const [rawStudents, setRawStudents] = useState<any[]>([]);
     const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>(INITIAL_ATTENDANCE);
 
     // Summary Mode State
@@ -100,25 +106,24 @@ const Attendance = () => {
     const [rfidScanStatus, setRfidScanStatus] = useState<"idle" | "scanning" | "success" | "error">("idle");
     const [scannedName, setScannedName] = useState("");
     const [rfidAlertText, setRfidAlertText] = useState("");
-    const [isBeeping, setIsBeeping] = useState(false);
     const [showRfidMobileAlert, setShowRfidMobileAlert] = useState(false);
 
     // Fetch live students from backend
     useEffect(() => {
-        const fetchStudents = async () => {
-            try {
-                const res = await api.get("/students");
+        let active = true;
+        api.get<{ data: BackendAttendanceStudent[] }>("/students")
+            .then((res) => {
+                if (!active) return;
                 if (res.data?.data && res.data.data.length > 0) {
                     const students = res.data.data;
-                    setRawStudents(students);
-                    const records: AttendanceRecord[] = students.map((s: any) => {
+                    const records: AttendanceRecord[] = students.map((s) => {
                         const classClean = (s.className || "Class 10").toLowerCase().replace(/\s+/g, "");
                         const classId = classClean.includes("9") ? "c9" : classClean.includes("11") ? "c11" : classClean.includes("12") ? "c12" : classClean.includes("nur") ? "c_nur" : "c10";
                         const rate = s.attendancePercentage || 94.0;
                         return {
                             id: s._id,
-                            admissionNo: s.admissionNumber,
-                            name: s.name,
+                            admissionNo: s.admissionNumber || "",
+                            name: s.name || "Student",
                             classId,
                             className: s.className || "Class 10",
                             section: s.section || "A",
@@ -133,22 +138,27 @@ const Attendance = () => {
                         setSelectedRfidStudentId(records[0].id);
                     }
                 }
-            } catch (err) {
+            })
+            .catch((err: unknown) => {
                 console.error("Error loading live students for attendance:", err);
-            }
+            });
+        return () => {
+            active = false;
         };
-        fetchStudents();
     }, []);
 
     const handleTriggerRfidScan = async () => {
         const student = attendanceRecords.find(s => s.id === selectedRfidStudentId) || attendanceRecords[0] || INITIAL_ATTENDANCE[0];
         setRfidScanStatus("scanning");
-        setIsBeeping(true);
         setShowRfidMobileAlert(false);
 
         // Web Audio API - synthesize standard biometric scanner beep
         try {
-            const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+            const winAudio = window as unknown as {
+                AudioContext?: typeof AudioContext;
+                webkitAudioContext?: typeof AudioContext;
+            };
+            const AudioCtx = winAudio.AudioContext || winAudio.webkitAudioContext;
             if (AudioCtx) {
                 const context = new AudioCtx();
                 const osc = context.createOscillator();
@@ -165,7 +175,6 @@ const Attendance = () => {
         }
 
         setTimeout(async () => {
-            setIsBeeping(false);
             try {
                 const res = await api.post("/students/simulate-rfid-scan", {
                     admissionNo: student.admissionNo,
@@ -180,7 +189,7 @@ const Attendance = () => {
                     setShowRfidMobileAlert(true);
 
                     // Update live daily sheet statuses
-                    setDailyStatuses(prev => ({
+                    setDailyOverrides(prev => ({
                         ...prev,
                         [student.id]: "PRESENT"
                     }));
@@ -192,62 +201,45 @@ const Attendance = () => {
         }, 800);
     };
 
-    // Load/Generate students based on class selection
-    useEffect(() => {
-        const matched = attendanceRecords.filter(
-            s => s.classId === selectedClass && s.section === selectedSection
-        );
+    const matchedDaily = attendanceRecords.filter(
+        s => s.classId === selectedClass && s.section === selectedSection
+    );
 
-        let studentsList: DailyStudent[] = matched.map((s, idx) => ({
-            id: s.id,
-            rollNo: idx + 1,
-            name: s.name,
-            admissionNo: s.admissionNo
-        }));
+    const dailyStudents: DailyStudent[] =
+        matchedDaily.length > 0
+            ? matchedDaily.map((s, idx) => ({
+                id: s.id,
+                rollNo: idx + 1,
+                name: s.name,
+                admissionNo: s.admissionNo
+            }))
+            : attendanceRecords.length > 0
+            ? attendanceRecords.slice(0, 6).map((s, idx) => ({
+                id: s.id,
+                rollNo: idx + 1,
+                name: s.name,
+                admissionNo: s.admissionNo
+            }))
+            : [];
 
-        if (studentsList.length === 0) {
-            if (attendanceRecords.length > 0) {
-                studentsList = attendanceRecords.slice(0, 6).map((s, idx) => ({
-                    id: s.id,
-                    rollNo: idx + 1,
-                    name: s.name,
-                    admissionNo: s.admissionNo
-                }));
-            } else {
-                const className = CLASSES_LIST.find(c => c.id === selectedClass)?.name || "Class";
-                for (let i = 1; i <= 6; i++) {
-                    studentsList.push({
-                        id: `gen-${selectedClass}-${selectedSection}-${i}`,
-                        rollNo: i,
-                        name: `${className} Pupil ${i}`,
-                        admissionNo: `ADM00${selectedClass.replace(/\D/g, "") || "1"}${i.toString().padStart(2, "0")}`
-                    });
-                }
-            }
-        }
-
-        setDailyStudents(studentsList);
-
-        const initialStatuses: Record<string, "PRESENT" | "ABSENT" | "LATE" | "LEAVE"> = {};
-        studentsList.forEach(s => {
-            initialStatuses[s.id] = "PRESENT";
-        });
-        setDailyStatuses(initialStatuses);
-    }, [selectedClass, selectedSection, attendanceRecords]);
+    const dailyStatuses: Record<string, "PRESENT" | "ABSENT" | "LATE" | "LEAVE"> = {};
+    dailyStudents.forEach(s => {
+        dailyStatuses[s.id] = dailyOverrides[s.id] || "PRESENT";
+    });
 
     const handleStatusChange = (studentId: string, status: "PRESENT" | "ABSENT" | "LATE" | "LEAVE") => {
-        setDailyStatuses(prev => ({
+        setDailyOverrides(prev => ({
             ...prev,
             [studentId]: status
         }));
     };
 
     const handleMarkAll = (status: "PRESENT" | "ABSENT") => {
-        const updated: Record<string, "PRESENT" | "ABSENT" | "LATE" | "LEAVE"> = {};
+        const updated: Record<string, "PRESENT" | "ABSENT" | "LATE" | "LEAVE"> = { ...dailyOverrides };
         dailyStudents.forEach(s => {
             updated[s.id] = status;
         });
-        setDailyStatuses(updated);
+        setDailyOverrides(updated);
         toast.success(`Marked all ${dailyStudents.length} students as ${status}!`);
     };
 
@@ -266,10 +258,8 @@ const Attendance = () => {
             setShowSuccessToast(true);
             toast.success(`Daily attendance saved and synchronized for ${selectedClass.toUpperCase()} - Sec ${selectedSection}!`);
             setTimeout(() => setShowSuccessToast(false), 3000);
-        } catch (err) {
-            setShowSuccessToast(true);
-            toast.success(`Daily attendance saved for ${selectedClass.toUpperCase()} - Sec ${selectedSection}!`);
-            setTimeout(() => setShowSuccessToast(false), 3000);
+        } catch {
+            toast.error("Could not save attendance. Please try again.");
         }
     };
 

@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import api from "../../services/api";
 import {
     ResponsiveContainer,
-    LineChart,
     Line,
     XAxis,
     YAxis,
@@ -21,15 +20,11 @@ import {
     Users,
     CheckSquare,
     DollarSign,
-    AlertCircle,
-    UserPlus,
-    Bell,
     ArrowUpRight,
     Clock,
     Award,
     FileText,
     FileEdit,
-    CheckCircle,
     Loader2,
     Building2,
     Bus,
@@ -37,7 +32,6 @@ import {
     Megaphone,
     CreditCard,
     ClipboardSignature,
-    TrendingUp,
     ShieldCheck,
     Send,
     X,
@@ -46,19 +40,12 @@ import {
     XCircle,
     Download,
     QrCode,
-    Star,
-    FileSpreadsheet,
     Calendar,
     BookOpen,
     UserCheck,
     MessageSquare,
     Layers,
-    FolderOpen,
-    Eye,
-    Check,
-    ChevronRight,
-    ShieldAlert,
-    HelpCircle
+    ChevronRight
 } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import toast from "react-hot-toast";
@@ -138,13 +125,106 @@ const RECENT_TRANSACTIONS = [
     { id: "TXN-9018", student: "Ananya Saxena", class: "Class 6-C", amount: "₹14,500", type: "Quarterly Fee", method: "Cash / Counter", time: "1 hour ago" }
 ];
 
+interface DashboardWingItem {
+    wing: string;
+    count: number;
+    percentage: number;
+    bg: string;
+}
+
+interface DashboardTeacherActivityItem {
+    id: string | number;
+    name: string;
+    subject?: string;
+    department?: string;
+    attendance?: number;
+    syllabus?: number;
+    lessonPlan?: number;
+    grading?: number;
+}
+
+interface DashboardTransactionItem {
+    id: string;
+    student: string;
+    class: string;
+    amount: string;
+    type: string;
+    method: string;
+    time: string;
+}
+
+interface DashboardFunnelItem {
+    name: string;
+    count: number;
+    fill?: string;
+}
+
+interface DashboardSummary {
+    counts?: {
+        totalStudents?: number;
+        activeStudents?: number;
+        totalTeachers?: number;
+        activeTeachers?: number;
+        totalParents?: number;
+        pendingAdmissions?: number;
+        pendingLeaves?: number;
+    };
+    attendance?: {
+        avgAttendance?: number;
+        presentToday?: number;
+        totalToday?: number;
+    };
+    finance?: {
+        totalFeeTarget?: number;
+        totalFeeCollected?: number;
+        totalFeePending?: number;
+        totalExpenses?: number;
+        netSurplus?: number;
+        collectionRate?: number;
+    };
+    academicTrend?: { name: string; score: number; distinction: number; target: number }[];
+    financialFlow?: { month: string; inflow: number; outflow: number; surplus: number }[];
+    wingDistribution?: DashboardWingItem[];
+    admissionFunnel?: DashboardFunnelItem[];
+    teacherActivity?: DashboardTeacherActivityItem[];
+    recentTransactions?: DashboardTransactionItem[];
+    leaveRequests?: Array<{
+        _id?: string;
+        id?: string;
+        applicantName?: string;
+        teacherName?: string;
+        studentName?: string;
+        department?: string;
+        applicantType?: string;
+        leaveType?: string;
+        durationDays?: number;
+        remarks?: string;
+        status?: string;
+    }>;
+}
+
+interface StudentProfileData {
+    name?: string;
+    rollNo?: string;
+    className?: string;
+    section?: string;
+    admissionNumber?: string;
+    admissionNo?: string;
+    fatherName?: string;
+    parentName?: string;
+    motherName?: string;
+    phone?: string;
+    attendancePercentage?: number;
+    attendance?: number;
+}
+
 const DashboardPage = () => {
     const { user } = useAuth();
     const rawRole = (user?.role || "DIRECTOR").toUpperCase();
     const role = rawRole === "ADMIN" || rawRole === "TRUSTEE" ? "DIRECTOR" : rawRole;
 
-    const [studentProfile, setStudentProfile] = useState<any>(null);
-    const [summary, setSummary] = useState<any>(null);
+    const [studentProfile, setStudentProfile] = useState<StudentProfileData | null>(null);
+    const [summary, setSummary] = useState<DashboardSummary | null>(null);
     const [loading, setLoading] = useState(true);
 
     // Director Dashboard Active Sub-Tab
@@ -157,7 +237,7 @@ const DashboardPage = () => {
     const [broadcastModalOpen, setBroadcastModalOpen] = useState(false);
     const [briefingModalOpen, setBriefingModalOpen] = useState(false);
     const [marksheetModalOpen, setMarksheetModalOpen] = useState(false);
-    const [reportTerm, setReportTerm] = useState<"term2" | "term1" | "midterm">("term2");
+    const [reportTerm] = useState<"term2" | "term1" | "midterm">("term2");
 
     // Interactive Forms state
     const [broadcastTitle, setBroadcastTitle] = useState("");
@@ -207,8 +287,8 @@ const DashboardPage = () => {
                 const data = res.data.data;
                 setSummary(data);
                 if (data.leaveRequests && data.leaveRequests.length > 0) {
-                    setLeaveRequests(data.leaveRequests.map((r: any) => ({
-                        id: r._id || r.id,
+                    setLeaveRequests(data.leaveRequests.map((r: NonNullable<DashboardSummary["leaveRequests"]>[number]) => ({
+                        id: r._id || r.id || "",
                         teacher: r.applicantName || r.teacherName || r.studentName || "Faculty Member",
                         dept: r.department || r.applicantType || "Academics",
                         type: r.leaveType || "Casual Leave",
@@ -305,9 +385,8 @@ const DashboardPage = () => {
             setLeaveRequests(prev => prev.map(req => req.id === id ? { ...req, status: "APPROVED" } : req));
             toast.success(`Leave approved for ${teacherName}. Substitute notified.`);
             fetchSummary();
-        } catch (err) {
-            setLeaveRequests(prev => prev.map(req => req.id === id ? { ...req, status: "APPROVED" } : req));
-            toast.success(`Leave approved for ${teacherName}. Substitute notified.`);
+        } catch {
+            toast.error("Failed to update leave status on server.");
         }
     };
 
@@ -317,9 +396,8 @@ const DashboardPage = () => {
             setLeaveRequests(prev => prev.map(req => req.id === id ? { ...req, status: "REJECTED" } : req));
             toast.error(`Leave request rejected for ${teacherName}.`);
             fetchSummary();
-        } catch (err) {
-            setLeaveRequests(prev => prev.map(req => req.id === id ? { ...req, status: "REJECTED" } : req));
-            toast.error(`Leave request rejected for ${teacherName}.`);
+        } catch {
+            toast.error("Failed to reject leave status on server.");
         }
     };
 
@@ -348,31 +426,30 @@ const DashboardPage = () => {
             setBroadcastTitle("");
             setBroadcastMessage("");
             fetchSummary();
-        } catch (err) {
-            toast.success(`Campus Broadcast published to ${broadcastAudience.toUpperCase()} audience successfully!`);
-            setBroadcastModalOpen(false);
-            setBroadcastTitle("");
-            setBroadcastMessage("");
+        } catch {
+            toast.error("Failed to publish notice. Please check your connection.");
         }
     };
 
-    // Derived real-time institutional metrics with nullish safety
-    const totalStudentsVal = (summary?.counts?.totalStudents ?? 8420).toLocaleString();
-    const activeTeachersVal = summary?.counts?.activeTeachers ?? 186;
-    const totalTeachersVal = summary?.counts?.totalTeachers ?? 193;
-    const facultyDutyPct = totalTeachersVal > 0 ? ((activeTeachersVal / totalTeachersVal) * 100).toFixed(1) : "96.4";
+    // Derived real-time institutional metrics from live backend summary
+    const totalStudentsVal = (summary?.counts?.totalStudents ?? 0).toLocaleString();
+    const activeTeachersVal = summary?.counts?.activeTeachers ?? 0;
+    const totalTeachersVal = summary?.counts?.totalTeachers ?? 0;
+    const facultyDutyPct = totalTeachersVal > 0 ? ((activeTeachersVal / totalTeachersVal) * 100).toFixed(1) : "0.0";
     const feeCollectedLakhs = summary?.finance?.totalFeeCollected !== undefined && summary?.finance?.totalFeeCollected !== null
         ? (summary.finance.totalFeeCollected / 100000).toFixed(2)
-        : "42.50";
-    const collectionRateVal = summary?.finance?.collectionRate ?? 86.2;
+        : "0.00";
+    const collectionRateVal = summary?.finance?.collectionRate ?? 0;
     const feePendingLakhs = summary?.finance?.totalFeePending !== undefined && summary?.finance?.totalFeePending !== null
         ? (summary.finance.totalFeePending / 100000).toFixed(2)
-        : "6.80";
-    const defaultersCount = summary?.counts?.totalStudents ? Math.max(1, Math.round(summary.counts.totalStudents * 0.04)) : 312;
-    const admissionsConfirmed = summary?.admissionFunnel?.find((f: any) => f.name === 'Confirmed')?.count ?? 184;
-    const admissionsTotal = summary?.admissionFunnel?.find((f: any) => f.name === 'Inquiries')?.count ?? 420;
-    const avgAttendanceVal = summary?.attendance?.avgAttendance ?? 92.4;
-    const presentTodayVal = (summary?.attendance?.presentToday ?? 7782).toLocaleString();
+        : "0.00";
+    const defaultersCount = summary?.finance?.totalFeePending && summary.finance.totalFeePending > 0
+        ? Math.max(1, Math.round((summary.counts?.totalStudents || 1) * 0.04))
+        : 0;
+    const admissionsConfirmed = summary?.admissionFunnel?.find((f) => f.name === "Confirmed")?.count ?? 0;
+    const admissionsTotal = summary?.admissionFunnel?.find((f) => f.name === "Inquiries")?.count ?? 0;
+    const avgAttendanceVal = summary?.attendance?.avgAttendance ?? 0;
+    const presentTodayVal = (summary?.attendance?.presentToday ?? 0).toLocaleString();
 
     // Quick Action Defaulter Reminder
     const handleBroadcastFeeReminders = () => {
@@ -387,13 +464,10 @@ const DashboardPage = () => {
         const financialFlowData = summary?.financialFlow?.length ? summary.financialFlow : FINANCIAL_FLOW_DATA;
         const wingDistributionData = summary?.wingDistribution?.length ? summary.wingDistribution : WING_DISTRIBUTION;
         const admissionFunnelData = summary?.admissionFunnel?.length ? summary.admissionFunnel : ADMISSION_FUNNEL_DATA;
-        const teacherActivityData = summary?.teacherActivity?.length ? summary.teacherActivity : INITIAL_TEACHER_ACTIVITY;
-        const recentTransactionsData = summary?.recentTransactions?.length ? summary.recentTransactions : RECENT_TRANSACTIONS;
+        const teacherActivityData: DashboardTeacherActivityItem[] = summary?.teacherActivity || INITIAL_TEACHER_ACTIVITY;
+        const recentTransactionsData = summary?.recentTransactions ?? RECENT_TRANSACTIONS;
 
-        const rawName = user?.name || "";
-        const directorDisplayName = (!rawName || rawName === "Dr. Alok Sen" || rawName.toLowerCase().includes("alok"))
-            ? "Director Vijay Kumar"
-            : rawName;
+        const directorDisplayName = user?.name || "School Director";
 
         return (
             <div className="space-y-6 animate-in fade-in duration-300 pb-12">
@@ -551,7 +625,7 @@ const DashboardPage = () => {
                         return (
                             <button
                                 key={t.id}
-                                onClick={() => setActiveTab(t.id as any)}
+                                onClick={() => setActiveTab(t.id as "overview" | "finance" | "academics" | "operations")}
                                 className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                                     isActive
                                         ? "bg-slate-900 text-white shadow-md shadow-slate-900/20"
@@ -603,7 +677,7 @@ const DashboardPage = () => {
                                 <div>
                                     <h3 className="font-bold text-slate-800 text-base border-b border-slate-100 pb-3 mb-4">Wing-Wise Enrollment</h3>
                                     <div className="space-y-3">
-                                        {wingDistributionData.map((w: any) => (
+                                        {wingDistributionData.map((w) => (
                                             <div key={w.wing} className="space-y-1">
                                                 <div className="flex justify-between text-xs font-semibold">
                                                     <span className="text-slate-700">{w.wing}</span>
@@ -667,7 +741,11 @@ const DashboardPage = () => {
                                     </span>
                                 </div>
                                 <div className="divide-y divide-slate-100">
-                                    {recentTransactionsData.map((txn: any) => (
+                                    {recentTransactionsData.length === 0 ? (
+                                        <div className="py-6 text-center text-xs text-slate-400">
+                                            No fee payments recorded yet.
+                                        </div>
+                                    ) : recentTransactionsData.map((txn) => (
                                         <div key={txn.id} className="py-3 flex items-center justify-between hover:bg-slate-50/60 px-2 rounded-lg transition">
                                             <div>
                                                 <p className="text-xs font-bold text-slate-800">{txn.student}</p>
@@ -800,7 +878,13 @@ const DashboardPage = () => {
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
-                                        {teacherActivityData.map((t: any) => (
+                                        {teacherActivityData.length === 0 ? (
+                                            <tr>
+                                                <td colSpan={6} className="px-6 py-8 text-center text-xs font-medium text-slate-400">
+                                                    No faculty profiles found yet. Add teachers under Faculty &amp; Staff to track compliance metrics.
+                                                </td>
+                                            </tr>
+                                        ) : teacherActivityData.map((t) => (
                                             <tr key={t.id} className="hover:bg-slate-50/70 transition">
                                                 <td className="px-6 py-4 font-bold text-slate-800 flex items-center gap-2">
                                                     <div className="h-8 w-8 rounded-full bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center border border-blue-100 uppercase">
@@ -846,7 +930,11 @@ const DashboardPage = () => {
 
                             {/* Mobile Responsive Cards */}
                             <div className="md:hidden divide-y divide-slate-100">
-                                {teacherActivityData.map((t: any) => (
+                                {teacherActivityData.length === 0 ? (
+                                    <div className="p-6 text-center text-xs font-medium text-slate-400">
+                                        No faculty profiles found yet. Add teachers under Faculty &amp; Staff to track compliance metrics.
+                                    </div>
+                                ) : teacherActivityData.map((t) => (
                                     <div key={t.id} className="p-4 space-y-3">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2.5">
@@ -965,7 +1053,7 @@ const DashboardPage = () => {
                                             <YAxis stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} />
                                             <RechartsTooltip contentStyle={{ background: "#0F172A", color: "#FFF", borderRadius: 8, border: "none" }} />
                                             <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={45}>
-                                                {admissionFunnelData.map((entry: any, index: number) => (
+                                                {admissionFunnelData.map((entry, index) => (
                                                     <Cell key={`cell-${index}`} fill={entry.fill || "#3B82F6"} />
                                                 ))}
                                             </Bar>
@@ -1135,7 +1223,7 @@ const DashboardPage = () => {
                         return (
                             <button
                                 key={t.id}
-                                onClick={() => setPrincipalTab(t.id as any)}
+                                onClick={() => setPrincipalTab(t.id as "overview" | "approvals" | "academics" | "roster")}
                                 className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                                     isActive
                                         ? "bg-indigo-900 text-white shadow-md shadow-indigo-950/20"
@@ -1538,8 +1626,6 @@ const DashboardPage = () => {
         const totalDays = studentData.totalWorkingDays || 195;
         const attendancePct = typeof studentData.attendance === "number" ? studentData.attendance : 94.0;
         const presentDays = Math.round((attendancePct / 100) * totalDays);
-        const grandMax = 600;
-        const grandObtained = 559;
         const aggregatePercentage = 93.2;
         const cgpa = 9.8;
 
@@ -1901,20 +1987,16 @@ const DashboardPage = () => {
     }
 
     // Role-based Router Dispatch
-    let contentToRender = null;
-    if (role === "SUPER_ADMIN" || role === "DIRECTOR") {
-        contentToRender = renderDirectorExecutiveDashboard();
-    } else if (role === "PRINCIPAL") {
-        contentToRender = renderPrincipalDashboard();
-    } else if (role === "TEACHER") {
-        contentToRender = renderTeacherDashboard();
-    } else if (role === "PARENT") {
-        contentToRender = renderParentDashboard();
-    } else if (role === "STUDENT") {
-        contentToRender = renderStudentDashboard();
-    } else {
-        contentToRender = renderDirectorExecutiveDashboard();
-    }
+    const contentToRender =
+        role === "PRINCIPAL"
+            ? renderPrincipalDashboard()
+            : role === "TEACHER"
+            ? renderTeacherDashboard()
+            : role === "PARENT"
+            ? renderParentDashboard()
+            : role === "STUDENT"
+            ? renderStudentDashboard()
+            : renderDirectorExecutiveDashboard();
 
     const studentData = getStudentData();
     const isAman = studentData.name.toLowerCase().includes("aman");
@@ -1922,7 +2004,17 @@ const DashboardPage = () => {
     const attendancePct = typeof studentData.attendance === "number" ? studentData.attendance : 94.0;
     const presentDays = Math.round((attendancePct / 100) * totalDays);
 
-    const subjects = (studentData.subjects && studentData.subjects.length > 0) ? studentData.subjects.map((sub: any, idx: number) => {
+    interface ReportSubItem {
+        code?: string;
+        name: string;
+        maxMarks?: number;
+        term1Assignment: number;
+        term1Exam: number;
+        term2Assignment: number;
+        term2Exam: number;
+    }
+
+    const subjects = (studentData.subjects && studentData.subjects.length > 0) ? studentData.subjects.map((sub: ReportSubItem, idx: number) => {
         let theoryObt = sub.term2Exam;
         let iaObt = sub.term2Assignment;
         if (reportTerm === "term1") {
@@ -2007,7 +2099,7 @@ const DashboardPage = () => {
                                     <label className="block text-xs font-bold text-slate-700 mb-1">Target Audience</label>
                                     <select
                                         value={broadcastAudience}
-                                        onChange={(e: any) => setBroadcastAudience(e.target.value)}
+                                        onChange={(e) => setBroadcastAudience(e.target.value as "all" | "students" | "parents" | "teachers")}
                                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                                     >
                                         <option value="all">All (Students, Parents, Staff)</option>
@@ -2020,7 +2112,7 @@ const DashboardPage = () => {
                                     <label className="block text-xs font-bold text-slate-700 mb-1">Priority</label>
                                     <select
                                         value={broadcastUrgency}
-                                        onChange={(e: any) => setBroadcastUrgency(e.target.value)}
+                                        onChange={(e) => setBroadcastUrgency(e.target.value as "normal" | "high" | "emergency")}
                                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                                     >
                                         <option value="normal">🟢 Routine Announcement</option>

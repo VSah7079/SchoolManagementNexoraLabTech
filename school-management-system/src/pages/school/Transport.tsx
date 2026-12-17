@@ -31,9 +31,8 @@ const Transport = () => {
 
     // Animate bus position along stops
     useEffect(() => {
-        let interval: any;
+        let interval: ReturnType<typeof setInterval> | undefined;
         if (busState === "RUNNING") {
-            setSpeed(42);
             interval = setInterval(() => {
                 setBusProgress(prev => {
                     if (prev >= 100) {
@@ -57,21 +56,18 @@ const Transport = () => {
                     return nextProgress;
                 });
             }, 300);
-        } else if (busState === "IDLE") {
-            setSpeed(0);
-        } else if (busState === "DELAYED") {
-            setSpeed(15);
-        } else if (busState === "EMERGENCY") {
-            setSpeed(0);
         }
 
-        return () => clearInterval(interval);
+        return () => {
+            if (interval) clearInterval(interval);
+        };
     }, [busState]);
 
     const handleStartRoute = () => {
         setBusProgress(0);
         setCurrentStopIndex(0);
         setEtaMinutes(25);
+        setSpeed(42);
         setBusState("RUNNING");
         setShowAlertBanner(false);
     };

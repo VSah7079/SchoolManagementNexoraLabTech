@@ -47,11 +47,42 @@ const INITIAL_CLASSES: ClassItem[] = [
 
 const WINGS = ["All", "Pre-Primary", "Primary", "Middle", "Secondary", "Senior Secondary"] as const;
 
+interface BackendClassItem {
+    _id?: string;
+    id?: string;
+    name: string;
+    code: string;
+    wing: ClassItem["wing"];
+    sections?: string[];
+    studentsCount?: number;
+    displayOrder?: number;
+    status?: ClassItem["status"];
+}
+
+const mapBackendClass = (c: BackendClassItem): ClassItem => ({
+    id: c._id || c.id || "",
+    name: c.name,
+    code: c.code,
+    wing: c.wing,
+    sections: c.sections || ["A"],
+    studentsCount: c.studentsCount || 0,
+    displayOrder: c.displayOrder || 1,
+    status: c.status || "active"
+});
+
+const getClassErrorMessage = (err: unknown, fallback: string): string => {
+    if (typeof err === "object" && err !== null && "response" in err) {
+        const resp = (err as { response?: { data?: { message?: string } } }).response;
+        if (resp?.data?.message) return resp.data.message;
+    }
+    return fallback;
+};
+
 const Classes = () => {
     const [classes, setClasses] = useState<ClassItem[]>(INITIAL_CLASSES);
     const [selectedWing, setSelectedWing] = useState<typeof WINGS[number]>("All");
+
     const [searchQuery, setSearchQuery] = useState("");
-    const [loadingClasses, setLoadingClasses] = useState(false);
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
     
     // Modal states
@@ -66,30 +97,30 @@ const Classes = () => {
     const [order, setOrder] = useState<number>(0);
 
     const fetchClasses = async () => {
-        setLoadingClasses(true);
         try {
-            const res = await api.get<{ data: any[] }>("/school/classes");
+            const res = await api.get<{ data: BackendClassItem[] }>("/school/classes");
             if (res.data?.data && res.data.data.length > 0) {
-                setClasses(res.data.data.map((c: any) => ({
-                    id: c._id || c.id,
-                    name: c.name,
-                    code: c.code,
-                    wing: c.wing,
-                    sections: c.sections || ["A"],
-                    studentsCount: c.studentsCount || 0,
-                    displayOrder: c.displayOrder || 1,
-                    status: c.status || "active"
-                })));
+                setClasses(res.data.data.map(mapBackendClass));
             }
-        } catch (err) {
+        } catch (err: unknown) {
             console.error("Failed to load classes:", err);
-        } finally {
-            setLoadingClasses(false);
         }
     };
 
     useEffect(() => {
-        fetchClasses();
+        let active = true;
+        api.get<{ data: BackendClassItem[] }>("/school/classes")
+            .then((res) => {
+                if (active && res.data?.data && res.data.data.length > 0) {
+                    setClasses(res.data.data.map(mapBackendClass));
+                }
+            })
+            .catch((err: unknown) => {
+                console.error("Failed to load classes:", err);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const handleOpenAdd = () => {
@@ -122,8 +153,8 @@ const Classes = () => {
                 prev.map(c => c.id === id ? { ...c, status: newStatus } : c)
             );
             toast.success(`${classNameStr} is now ${newStatus.toUpperCase()}`);
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to update status");
+        } catch (err: unknown) {
+            toast.error(getClassErrorMessage(err, "Failed to update status"));
         }
     };
 
@@ -133,8 +164,8 @@ const Classes = () => {
             await api.delete(`/school/classes/${id}`);
             setClasses(prev => prev.filter(c => c.id !== id));
             toast.error(`${classNameStr} removed from directory.`);
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to delete class");
+        } catch (err: unknown) {
+            toast.error(getClassErrorMessage(err, "Failed to delete class"));
         }
     };
 
@@ -172,8 +203,8 @@ const Classes = () => {
             }
             setModalOpen(false);
             fetchClasses();
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to save class");
+        } catch (err: unknown) {
+            toast.error(getClassErrorMessage(err, "Failed to save class"));
         }
     };
 
@@ -653,7 +684,7 @@ const Classes = () => {
                                 <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider">Wing / Category</label>
                                 <select
                                     value={wing}
-                                    onChange={(e: any) => setWing(e.target.value)}
+                                    onChange={(e) => setWing(e.target.value as ClassItem["wing"])}
                                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition bg-white"
                                 >
                                     <option value="Pre-Primary">🌸 Pre-Primary (Playgroup, Nursery, LKG, UKG)</option>

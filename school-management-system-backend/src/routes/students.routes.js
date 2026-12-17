@@ -84,6 +84,33 @@ router.post("/", checkRole(["DIRECTOR", "PRINCIPAL"]), asyncHandler(async (req, 
     res.status(201).json(new ApiResponse(201, student, "Student registered successfully"));
 }));
 
+// Update student profile details
+router.patch("/:studentId", checkRole(["DIRECTOR", "PRINCIPAL", "TEACHER", "SUPER_ADMIN"]), asyncHandler(async (req, res) => {
+    const { studentId } = req.params;
+    const { name, admissionNumber, gender, dateOfBirth, className, section, fatherName, motherName, phone } = req.body;
+
+    const update = {};
+    if (name !== undefined) update.name = String(name).trim();
+    if (admissionNumber !== undefined) update.admissionNumber = String(admissionNumber).trim();
+    if (gender !== undefined) update.gender = String(gender).toUpperCase();
+    if (dateOfBirth !== undefined) update.dateOfBirth = dateOfBirth;
+    if (className !== undefined) update.className = String(className).trim();
+    if (section !== undefined) update.section = String(section).trim();
+    if (fatherName !== undefined) update.fatherName = String(fatherName).trim();
+    if (motherName !== undefined) update.motherName = String(motherName).trim();
+    if (phone !== undefined) update.phone = String(phone).trim();
+
+    const student = await Student.findOneAndUpdate(
+        { _id: studentId, schoolId: req.user.schoolId },
+        update,
+        { new: true }
+    );
+
+    if (!student) throw new ApiError(404, "Student record not found");
+
+    res.status(200).json(new ApiResponse(200, student, "Student profile updated successfully"));
+}));
+
 // Update student status
 router.patch("/:studentId/status", checkRole(["DIRECTOR", "PRINCIPAL"]), asyncHandler(async (req, res) => {
     const { studentId } = req.params;

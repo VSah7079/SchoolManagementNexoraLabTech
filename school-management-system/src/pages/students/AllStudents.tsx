@@ -6,7 +6,6 @@ import {
     Plus, 
     Edit2, 
     Eye, 
-    UserX, 
     X, 
     Phone, 
     Mail, 
@@ -81,9 +80,45 @@ const getAvatarColor = (name: string) => {
     return colors[hash % colors.length];
 };
 
+interface BackendStudent {
+    _id?: string;
+    id?: string;
+    admissionNumber?: string;
+    admissionNo?: string;
+    name?: string;
+    className?: string;
+    section?: string;
+    attendancePercentage?: number;
+    fatherName?: string;
+    parentName?: string;
+    phone?: string;
+    email?: string;
+    gender?: string;
+    dateOfBirth?: string;
+    status?: string;
+}
+
+const mapBackendStudent = (item: BackendStudent): StudentItem => {
+    const matchedClass = CLASSES_LIST.find((c) => c.name.toLowerCase() === (item.className || "").toLowerCase());
+    return {
+        id: item._id || item.id || "",
+        admissionNo: item.admissionNumber || item.admissionNo || "ADM00123",
+        name: item.name || "Student",
+        classId: matchedClass ? matchedClass.id : "c10",
+        className: item.className || "Class 10",
+        section: item.section || "A",
+        attendance: item.attendancePercentage || 94,
+        parentName: item.fatherName || item.parentName || "Parent",
+        phone: item.phone || "+91 98765 00001",
+        email: item.email || `${(item.name || "student").toLowerCase().replace(/\s+/g, "")}@student.school.edu.in`,
+        gender: item.gender === "FEMALE" ? "Female" : "Male",
+        dob: item.dateOfBirth ? new Date(item.dateOfBirth).toISOString().split("T")[0] : "2012-05-15",
+        status: (item.status || "ACTIVE").toLowerCase() as "active" | "inactive" | "suspended"
+    };
+};
+
 const AllStudents = () => {
     const [students, setStudents] = useState<StudentItem[]>(INITIAL_STUDENTS);
-    const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [selectedClass, setSelectedClass] = useState("all");
     const [selectedSection, setSelectedSection] = useState("All");
@@ -93,38 +128,29 @@ const AllStudents = () => {
     // Fetch students from backend
     const fetchStudents = async () => {
         try {
-            setLoading(true);
-            const res = await api.get("/students");
+            const res = await api.get<{ data: BackendStudent[] }>("/students");
             if (res.data?.data && Array.isArray(res.data.data)) {
-                const mapped: StudentItem[] = res.data.data.map((item: any) => {
-                    const matchedClass = CLASSES_LIST.find(c => c.name.toLowerCase() === (item.className || "").toLowerCase());
-                    return {
-                        id: item._id || item.id,
-                        admissionNo: item.admissionNumber || item.admissionNo || "ADM00123",
-                        name: item.name || "Student",
-                        classId: matchedClass ? matchedClass.id : "c10",
-                        className: item.className || "Class 10",
-                        section: item.section || "A",
-                        attendance: item.attendancePercentage || 94,
-                        parentName: item.fatherName || item.parentName || "Parent",
-                        phone: item.phone || "+91 98765 00001",
-                        email: item.email || `${(item.name || "student").toLowerCase().replace(/\s+/g, "")}@student.school.edu.in`,
-                        gender: item.gender === "FEMALE" ? "Female" : "Male",
-                        dob: item.dateOfBirth ? new Date(item.dateOfBirth).toISOString().split("T")[0] : "2012-05-15",
-                        status: (item.status || "ACTIVE").toLowerCase() as "active" | "inactive" | "suspended"
-                    };
-                });
-                setStudents(mapped);
+                setStudents(res.data.data.map(mapBackendStudent));
             }
-        } catch (err) {
+        } catch (err: unknown) {
             console.error("Error fetching students from backend:", err);
-        } finally {
-            setLoading(false);
         }
     };
 
     useEffect(() => {
-        fetchStudents();
+        let active = true;
+        api.get<{ data: BackendStudent[] }>("/students")
+            .then((res) => {
+                if (active && res.data?.data && Array.isArray(res.data.data)) {
+                    setStudents(res.data.data.map(mapBackendStudent));
+                }
+            })
+            .catch((err: unknown) => {
+                console.error("Error fetching students from backend:", err);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     // Modal state
@@ -140,7 +166,6 @@ const AllStudents = () => {
     const [section, setSection] = useState("A");
     const [parent, setParent] = useState("");
     const [phone, setPhone] = useState("");
-    const [email, setEmail] = useState("");
     const [gender, setGender] = useState<"Male" | "Female">("Male");
     const [dob, setDob] = useState("");
 
@@ -153,7 +178,6 @@ const AllStudents = () => {
             setSection(item.section);
             setParent(item.parentName);
             setPhone(item.phone);
-            setEmail(item.email);
             setGender(item.gender);
             setDob(item.dob);
         } else {
@@ -164,7 +188,6 @@ const AllStudents = () => {
             setSection("A");
             setParent("");
             setPhone("");
-            setEmail("");
             setGender("Male");
             setDob("2015-01-01");
         }
@@ -178,7 +201,6 @@ const AllStudents = () => {
         setAdmNo("");
         setParent("");
         setPhone("");
-        setEmail("");
     };
 
     const isNameInvalid = name.length > 0 && name.trim().length < 3;
@@ -209,82 +231,59 @@ const AllStudents = () => {
         const className = targetClass && targetClass.id !== "all" ? targetClass.name : "Class 1";
 
         if (editingId) {
-            setStudents(prev =>
-                prev.map(s => {
-                    if (s.id === editingId) {
-                        return { 
-                            ...s, 
-                            name: name.trim(), 
-                            admissionNo: admNo.trim(), 
-                            classId, 
-                            className, 
-                            section, 
-                            parentName: parent.trim(), 
-                            phone: phone.trim(), 
-                            email: email.trim(),
-                            gender,
-                            dob
-                        };
-                    }
-                    return s;
-                })
-            );
-            toast.success(`Student profile for ${name} updated!`);
+            try {
+                await api.patch(`/students/${editingId}`, {
+                    name: name.trim(),
+                    admissionNumber: admNo.trim(),
+                    gender: gender.toUpperCase(),
+                    dateOfBirth: dob ? new Date(dob) : undefined,
+                    className,
+                    section,
+                    fatherName: parent.trim(),
+                    phone: phone.trim()
+                });
+                toast.success(`Student profile for ${name} updated!`);
+                await fetchStudents();
+            } catch (err: unknown) {
+                const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to update student profile.";
+                toast.error(msg);
+                return;
+            }
         } else {
             try {
                 await api.post("/students", {
-                    name,
-                    admissionNumber: admNo,
+                    name: name.trim(),
+                    admissionNumber: admNo.trim(),
                     gender: gender.toUpperCase(),
                     dateOfBirth: dob ? new Date(dob) : new Date("2015-01-01"),
                     className,
                     section,
-                    fatherName: parent,
+                    fatherName: parent.trim(),
                     motherName: "Parent",
-                    phone
+                    phone: phone.trim()
                 });
                 toast.success(`New student ${name} registered in ${className}-${section}!`);
-                fetchStudents();
-            } catch (err: any) {
-                const newStudent: StudentItem = {
-                    id: `st_${Date.now()}`,
-                    admissionNo: admNo,
-                    name,
-                    classId,
-                    className,
-                    section,
-                    attendance: 100,
-                    parentName: parent,
-                    phone,
-                    email: email || `${name.toLowerCase().replace(/[^a-z]/g, "")}@student.school.edu.in`,
-                    gender,
-                    dob,
-                    status: "active"
-                };
-                setStudents(prev => [...prev, newStudent]);
-                toast.success(`New student ${name} registered in ${className}-${section}!`);
+                await fetchStudents();
+            } catch (err: unknown) {
+                const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to register student.";
+                toast.error(msg);
+                return;
             }
         }
         handleFormClose();
     };
 
-    const handleStatusToggle = async (id: string, name: string) => {
-        const student = students.find(s => s.id === id);
+    const handleStatusToggle = async (id: string, studentName: string) => {
+        const student = students.find((s) => s.id === id);
         const nextStatus = student?.status === "active" ? "inactive" : "active";
         try {
             await api.patch(`/students/${id}/status`, { status: nextStatus.toUpperCase() });
-            fetchStudents();
-        } catch (err) {
-            setStudents(prev =>
-                prev.map(s => {
-                    if (s.id === id) {
-                        return { ...s, status: nextStatus };
-                    }
-                    return s;
-                })
-            );
+            await fetchStudents();
+            toast.success(`Status updated for ${studentName}`);
+        } catch (err: unknown) {
+            const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to update student status.";
+            toast.error(msg);
         }
-        toast.success(`Status updated for ${name}`);
     };
 
     const handleViewProfile = (s: StudentItem) => {

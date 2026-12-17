@@ -10,16 +10,13 @@ import {
     Globe,
     MapPin,
     User,
-    FileText,
     Upload,
     Image as ImageIcon,
     Award,
     CheckCircle2,
     ShieldCheck,
     Sparkles,
-    Calendar,
-    GraduationCap,
-    Loader2
+    Calendar
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -73,7 +70,7 @@ const SchoolProfile = () => {
     const [isEditing, setIsEditing] = useState(false);
     const [school, setSchool] = useState<SchoolData>(INITIAL_SCHOOL_DATA);
     const [formData, setFormData] = useState<SchoolData>(INITIAL_SCHOOL_DATA);
-    const [saving, setSaving] = useState(false);
+    const [, setSaving] = useState(false);
 
     const logoInputRef = useRef<HTMLInputElement>(null);
     const principalSigInputRef = useRef<HTMLInputElement>(null);
@@ -82,7 +79,9 @@ const SchoolProfile = () => {
     useEffect(() => {
         const fetchProfile = async () => {
             try {
-                const res = await api.get<{ data: any }>("/school/profile");
+                const res = await api.get<{
+                    data: Partial<SchoolData> & { logo?: string; settings?: { logoUrl?: string } };
+                }>("/school/profile");
                 if (res.data?.data) {
                     const d = res.data.data;
                     const mapped: SchoolData = {
@@ -99,13 +98,13 @@ const SchoolProfile = () => {
                         accreditation: d.accreditation || "Grade A++ (National Quality Standard)",
                         email: d.email || "",
                         phone: d.phone || "",
-                        website: d.website || "www.abcpublic.com",
+                        website: d.website || "",
                         address: d.address || "",
-                        city: d.city || "New Delhi",
-                        state: d.state || "Delhi",
-                        pinCode: d.pinCode || "110075",
+                        city: d.city || "",
+                        state: d.state || "",
+                        pinCode: d.pinCode || "",
                         country: d.country || "India",
-                        description: d.description || "Leading educational institution dedicated to holistic academic excellence."
+                        description: d.description || ""
                     };
                     setSchool(mapped);
                     setFormData(mapped);
@@ -181,8 +180,9 @@ const SchoolProfile = () => {
             setSchool({ ...formData });
             setIsEditing(false);
             toast.success("School Profile & Institutional parameters saved successfully!");
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to update profile");
+        } catch (err: unknown) {
+            const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to update profile";
+            toast.error(msg);
         } finally {
             setSaving(false);
         }

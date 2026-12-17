@@ -1,23 +1,34 @@
-import { useState } from "react";
-import { 
-    Users2, 
-    Search, 
-    Plus, 
-    Edit2, 
-    Eye, 
-    UserX, 
-    X, 
-    User, 
-    Phone, 
-    Mail, 
+import { useEffect, useState, type FormEvent } from "react";
+import {
+    Users2,
+    Search,
+    Plus,
+    Edit2,
+    Eye,
+    UserX,
+    X,
+    User,
+    Phone,
+    Mail,
     Briefcase,
     ShieldCheck,
     Sparkles,
     CheckCircle2,
     LayoutGrid,
-    List
+    List,
+    Loader2,
+    Trash2
 } from "lucide-react";
 import toast from "react-hot-toast";
+import api from "../../services/api";
+
+interface LinkedChild {
+    _id: string;
+    name: string;
+    admissionNumber?: string;
+    className?: string;
+    section?: string;
+}
 
 interface ParentItem {
     id: string;
@@ -25,22 +36,24 @@ interface ParentItem {
     phone: string;
     email: string;
     occupation: string;
-    children: string[]; // Names of children
+    children: LinkedChild[];
     status: "active" | "inactive";
 }
 
-const INITIAL_PARENTS: ParentItem[] = [
-    { id: "pr1", name: "Rajesh Kumar", phone: "+91 98765 00200", email: "parent@school.com", occupation: "Businessperson", children: ["Rahul Kumar"], status: "active" },
-    { id: "pr2", name: "Anil Sharma", phone: "+91 98765 00002", email: "anil.sharma@gmail.com", occupation: "Software Engineer", children: ["Priya Sharma"], status: "active" },
-    { id: "pr3", name: "Sanjay Verma", phone: "+91 98765 00003", email: "sanjay.verma@yahoo.com", occupation: "Doctor", children: ["Aman Verma"], status: "active" },
-    { id: "pr4", name: "Karan Raina", phone: "+91 98765 00004", email: "karan.raina@gmail.com", occupation: "Bank Manager", children: ["Suresh Raina"], status: "active" },
-    { id: "pr5", name: "Murthy Teja", phone: "+91 98765 00005", email: "murthy.teja@rediffmail.com", occupation: "Professor", children: ["Divya Teja"], status: "inactive" },
-    { id: "pr6", name: "Meenakshi Sen", phone: "+91 98765 22002", email: "meena.sen@gmail.com", occupation: "Architect", children: ["Sana Sen"], status: "active" }
-];
+interface BackendParent {
+    _id: string;
+    name: string;
+    phone: string;
+    email?: string;
+    occupation?: string;
+    children?: LinkedChild[];
+    status?: string;
+}
 
 const getParentInitials = (fullName: string) => {
     const cleanName = fullName.replace(/^(Mr\.|Mrs\.|Ms\.|Dr\.)\s+/i, "").trim();
     const parts = cleanName.split(" ").filter(Boolean);
+    if (parts.length === 0) return "PR";
     if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
@@ -48,18 +61,41 @@ const getParentInitials = (fullName: string) => {
 const getAvatarColor = (name: string) => {
     const colors = [
         "bg-blue-50 text-blue-700 border-blue-200",
+        "bg-indigo-50 text-indigo-700 border-indigo-200",
         "bg-emerald-50 text-emerald-700 border-emerald-200",
         "bg-purple-50 text-purple-700 border-purple-200",
         "bg-amber-50 text-amber-700 border-amber-200",
-        "bg-indigo-50 text-indigo-700 border-indigo-200"
+        "bg-pink-50 text-pink-700 border-pink-200"
     ];
     let hash = 0;
     for (let i = 0; i < name.length; i++) hash += name.charCodeAt(i);
     return colors[hash % colors.length];
 };
 
+const getErrorMessage = (err: unknown, fallback: string): string => {
+    if (typeof err === "object" && err !== null && "response" in err) {
+        const resp = (err as { response?: { data?: { message?: string } } }).response;
+        if (resp?.data?.message) return resp.data.message;
+    }
+    return fallback;
+};
+
+const mapBackendParent = (p: BackendParent): ParentItem => ({
+    id: p._id,
+    name: p.name || "Parent",
+    phone: p.phone || "",
+    email: p.email || "",
+    occupation: p.occupation || "Guardian",
+    children: Array.isArray(p.children) ? p.children : [],
+    status: p.status === "INACTIVE" ? "inactive" : "active"
+});
+
 const AllParents = () => {
-    const [parents, setParents] = useState<ParentItem[]>(INITIAL_PARENTS);
+    const [parents, setParents] = useState<ParentItem[]>([]);
+    const [availableStudents, setAvailableStudents] = useState<LinkedChild[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+
     const [search, setSearch] = useState("");
     const [selectedStatus, setSelectedStatus] = useState("all");
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
@@ -75,7 +111,64 @@ const AllParents = () => {
     const [phone, setPhone] = useState("");
     const [email, setEmail] = useState("");
     const [occupation, setOccupation] = useState("");
-    const [childrenInput, setChildrenInput] = useState("");
+    const [selectedChildIds, setSelectedChildIds] = useState<string[]>([]);
+
+    const loadParentsAndStudents = async () => {
+        try {
+            const [parentsRes, studentsRes] = await Promise.all([
+                api.get<{ data: BackendParent[] }>("/parents"),
+                api.get<{ data: LinkedChild[] }>("/students")
+            ]);
+            if (Array.isArray(parentsRes.data?.data)) {
+                setParents(parentsRes.data.data.map(mapBackendParent));
+            }
+            if (Array.isArray(studentsRes.data?.data)) {
+                setAvailableStudents(studentsRes.data.data);
+            }
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to load parents directory"));
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        let active = true;
+        Promise.all([
+            api.get<{ data: BackendParent[] }>("/parents"),
+            api.get<{ data: LinkedChild[] }>("/students")
+        ])
+            .then(([parentsRes, studentsRes]) => {
+                if (!active) return;
+                if (Array.isArray(parentsRes.data?.data)) {
+                    setParents(parentsRes.data.data.map(mapBackendParent));
+                }
+                if (Array.isArray(studentsRes.data?.data)) {
+                    setAvailableStudents(studentsRes.data.data);
+                }
+            })
+            .catch((err: unknown) => {
+                if (!active) return;
+                toast.error(getErrorMessage(err, "Failed to load parents directory"));
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        const handleEsc = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                setShowForm(false);
+                setShowProfile(false);
+            }
+        };
+        window.addEventListener("keydown", handleEsc);
+        return () => window.removeEventListener("keydown", handleEsc);
+    }, []);
 
     const handleFormOpen = (item?: ParentItem) => {
         if (item) {
@@ -84,14 +177,14 @@ const AllParents = () => {
             setPhone(item.phone);
             setEmail(item.email);
             setOccupation(item.occupation);
-            setChildrenInput(item.children.join(", "));
+            setSelectedChildIds(item.children.map((c) => c._id));
         } else {
             setEditingId(null);
             setName("");
             setPhone("");
             setEmail("");
             setOccupation("");
-            setChildrenInput("");
+            setSelectedChildIds([]);
         }
         setShowForm(true);
     };
@@ -99,65 +192,74 @@ const AllParents = () => {
     const handleFormClose = () => {
         setShowForm(false);
         setEditingId(null);
-        setName("");
-        setPhone("");
-        setEmail("");
-        setOccupation("");
-        setChildrenInput("");
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!name || !phone) return;
-
-        const childrenList = childrenInput
-            ? childrenInput.split(",").map(c => c.trim()).filter(Boolean)
-            : [];
-
-        if (editingId) {
-            setParents(prev =>
-                prev.map(p => {
-                    if (p.id === editingId) {
-                        return { 
-                            ...p, 
-                            name, 
-                            phone, 
-                            email, 
-                            occupation, 
-                            children: childrenList 
-                        };
-                    }
-                    return p;
-                })
-            );
-            toast.success(`Updated parent details for ${name}!`);
-        } else {
-            const newItem: ParentItem = {
-                id: `pr${Date.now()}`,
-                name,
-                phone,
-                email,
-                occupation,
-                children: childrenList,
-                status: "active"
-            };
-            setParents(prev => [...prev, newItem]);
-            toast.success(`Registered parent ${name} successfully!`);
-        }
-        handleFormClose();
-    };
-
-    const handleStatusToggle = (id: string) => {
-        setParents(prev =>
-            prev.map(p => {
-                if (p.id === id) {
-                    const nextStatus = p.status === "active" ? "inactive" : "active";
-                    toast.success(`Marked ${p.name} as ${nextStatus}!`);
-                    return { ...p, status: nextStatus };
-                }
-                return p;
-            })
+    const toggleChildSelection = (studentId: string) => {
+        setSelectedChildIds((prev) =>
+            prev.includes(studentId) ? prev.filter((id) => id !== studentId) : [...prev, studentId]
         );
+    };
+
+    const handleSave = async (e: FormEvent) => {
+        e.preventDefault();
+        if (!name.trim() || !phone.trim()) {
+            toast.error("Parent name and contact phone are required.");
+            return;
+        }
+
+        setSaving(true);
+        try {
+            const payload = {
+                name: name.trim(),
+                phone: phone.trim(),
+                email: email.trim(),
+                occupation: occupation.trim() || "Guardian",
+                children: selectedChildIds
+            };
+
+            if (editingId) {
+                const res = await api.patch<{ data: BackendParent }>(`/parents/${editingId}`, payload);
+                const updated = mapBackendParent(res.data.data);
+                setParents((prev) => prev.map((p) => (p.id === editingId ? updated : p)));
+                toast.success(`Updated parent profile for ${updated.name}!`);
+            } else {
+                const res = await api.post<{ data: BackendParent }>("/parents", payload);
+                const created = mapBackendParent(res.data.data);
+                setParents((prev) => [created, ...prev]);
+                toast.success(`Registered parent ${created.name} successfully!`);
+            }
+            handleFormClose();
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to save parent record"));
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleStatusToggle = async (item: ParentItem) => {
+        const nextStatusUpper = item.status === "active" ? "INACTIVE" : "ACTIVE";
+        try {
+            await api.patch(`/parents/${item.id}`, { status: nextStatusUpper });
+            setParents((prev) =>
+                prev.map((p) =>
+                    p.id === item.id ? { ...p, status: nextStatusUpper === "ACTIVE" ? "active" : "inactive" } : p
+                )
+            );
+            toast.success(`Marked ${item.name} as ${nextStatusUpper.toLowerCase()}!`);
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to update parent status"));
+        }
+    };
+
+    const handleDeleteParent = async (item: ParentItem) => {
+        if (!window.confirm(`Delete parent profile for ${item.name}?`)) return;
+        try {
+            await api.delete(`/parents/${item.id}`);
+            setParents((prev) => prev.filter((p) => p.id !== item.id));
+            toast.success(`Removed ${item.name} from directory`);
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to delete parent record"));
+        }
     };
 
     const handleViewProfile = (item: ParentItem) => {
@@ -165,26 +267,35 @@ const AllParents = () => {
         setShowProfile(true);
     };
 
-    // Filter Logic
-    const filteredParents = parents.filter(p => {
-        const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) ||
-            p.phone.toLowerCase().includes(search.toLowerCase()) ||
-            p.email.toLowerCase().includes(search.toLowerCase()) ||
-            p.children.some(child => child.toLowerCase().includes(search.toLowerCase()));
-        
-        const matchesStatus = selectedStatus === "all" || p.status === selectedStatus;
+    const filteredParents = parents.filter((p) => {
+        const q = search.toLowerCase();
+        const matchesSearch =
+            q === "" ||
+            p.name.toLowerCase().includes(q) ||
+            p.phone.toLowerCase().includes(q) ||
+            p.email.toLowerCase().includes(q) ||
+            p.occupation.toLowerCase().includes(q) ||
+            p.children.some((child) => child.name.toLowerCase().includes(q));
 
+        const matchesStatus = selectedStatus === "all" || p.status === selectedStatus;
         return matchesSearch && matchesStatus;
     });
 
-    // KPI stats
     const totalParents = parents.length;
-    const activeParents = parents.filter(p => p.status === "active").length;
-    const inactiveParents = parents.filter(p => p.status === "inactive").length;
+    const activeParents = parents.filter((p) => p.status === "active").length;
+    const inactiveParents = parents.filter((p) => p.status === "inactive").length;
     const totalLinkedChildren = parents.reduce((sum, p) => sum + p.children.length, 0);
 
+    if (loading) {
+        return (
+            <div className="flex min-h-[50vh] items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+            </div>
+        );
+    }
+
     return (
-        <div className="space-y-6 max-w-7xl w-full">
+        <div className="space-y-6 max-w-7xl w-full pb-12">
             {/* 1. Breadcrumb */}
             <div className="text-xs font-semibold text-slate-500 tracking-wider uppercase">
                 Panel / Parents / All Parents Directory
@@ -192,46 +303,54 @@ const AllParents = () => {
 
             {/* 2. Page Header */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-5">
-                <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 shadow-xs">
+                <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 shadow-xs">
                         <Users2 size={24} />
                     </div>
-                    <div>
-                        <h1 className="text-2xl font-bold text-slate-900">Parents & Guardians Directory</h1>
+                    <div className="min-w-0">
+                        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 truncate">Parents &amp; Guardians Directory</h1>
                         <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                            Manage parent profiles, occupation information, contact details, and link student wards.
+                            Manage live guardian profiles, occupation info, contact details, and link student wards.
                         </p>
                     </div>
                 </div>
-                <button
-                    onClick={() => handleFormOpen()}
-                    className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 transition cursor-pointer shadow-sm self-start sm:self-auto"
-                >
-                    <Plus size={15} />
-                    <span>Register Parent</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                    <button
+                        onClick={loadParentsAndStudents}
+                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                    >
+                        Refresh
+                    </button>
+                    <button
+                        onClick={() => handleFormOpen()}
+                        className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 transition cursor-pointer shadow-sm"
+                    >
+                        <Plus size={15} />
+                        <span>Register Parent</span>
+                    </button>
+                </div>
             </div>
 
             {/* 3. Top KPI Summary Banner */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Guardians</p>
-                        <p className="text-2xl font-extrabold text-slate-900">{totalParents}</p>
+                        <p className="text-2xl font-extrabold text-slate-900 tabular-nums">{totalParents}</p>
                         <p className="text-[11px] font-medium text-slate-400">Registered Directory</p>
                     </div>
-                    <div className="h-12 w-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
+                    <div className="h-12 w-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 shrink-0">
                         <Users2 size={22} />
                     </div>
                 </div>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex items-center justify-between">
                     <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Active Portal Logins</p>
-                        <p className="text-2xl font-extrabold text-emerald-600">{activeParents}</p>
-                        <p className="text-[11px] font-medium text-emerald-700">Mobile App Synced</p>
+                        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Active Guardians</p>
+                        <p className="text-2xl font-extrabold text-emerald-600 tabular-nums">{activeParents}</p>
+                        <p className="text-[11px] font-medium text-emerald-600">Synced with portal</p>
                     </div>
-                    <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+                    <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 shrink-0">
                         <CheckCircle2 size={22} />
                     </div>
                 </div>
@@ -239,490 +358,468 @@ const AllParents = () => {
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Linked Student Wards</p>
-                        <p className="text-2xl font-extrabold text-indigo-600">{totalLinkedChildren}</p>
-                        <p className="text-[11px] font-medium text-indigo-700">Enrolled Students</p>
+                        <p className="text-2xl font-extrabold text-purple-600 tabular-nums">{totalLinkedChildren}</p>
+                        <p className="text-[11px] font-medium text-slate-400">Total enrolled children</p>
                     </div>
-                    <div className="h-12 w-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
-                        <User size={22} />
+                    <div className="h-12 w-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100 shrink-0">
+                        <Sparkles size={22} />
                     </div>
                 </div>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Inactive Accounts</p>
-                        <p className="text-2xl font-extrabold text-amber-600">{inactiveParents}</p>
-                        <p className="text-[11px] font-medium text-amber-700">Pending Verification</p>
+                        <p className="text-2xl font-extrabold text-slate-700 tabular-nums">{inactiveParents}</p>
+                        <p className="text-[11px] font-medium text-slate-400">Paused / Archived</p>
                     </div>
-                    <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
-                        <UserX size={22} />
+                    <div className="h-12 w-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center border border-slate-200 shrink-0">
+                        <ShieldCheck size={22} />
                     </div>
                 </div>
             </div>
 
-            {/* 4. Search, Filters, and View Switcher Bar */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4">
-                <div className="flex flex-1 flex-col sm:flex-row gap-3">
-                    <div className="relative flex-1">
-                        <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                            type="text"
-                            placeholder="Search parents by name, phone, email, or student ward..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-4 text-xs font-medium text-slate-800 placeholder-slate-400 outline-none focus:border-blue-600 shadow-2xs"
-                        />
-                    </div>
+            {/* 4. Filter & View Controls */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                <div className="relative flex-1 sm:max-w-md">
+                    <Search size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                    <input
+                        type="text"
+                        placeholder="Search by parent name, phone, email, or child..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        className="w-full rounded-xl bg-slate-50 border border-slate-200 pl-10 pr-4 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+                    />
+                </div>
 
-                    <div className="w-full sm:w-48">
-                        <select
-                            value={selectedStatus}
-                            onChange={(e) => setSelectedStatus(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-blue-600 shadow-2xs cursor-pointer"
+                <div className="flex flex-wrap items-center gap-2">
+                    <select
+                        value={selectedStatus}
+                        onChange={(e) => setSelectedStatus(e.target.value)}
+                        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
+                    >
+                        <option value="all">All Status</option>
+                        <option value="active">Active Only</option>
+                        <option value="inactive">Inactive Only</option>
+                    </select>
+
+                    <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+                        <button
+                            onClick={() => setViewMode("grid")}
+                            className={`p-1.5 rounded-lg transition cursor-pointer ${
+                                viewMode === "grid" ? "bg-white text-blue-600 shadow-2xs" : "text-slate-400 hover:text-slate-700"
+                            }`}
+                            title="Grid View"
                         >
-                            <option value="all">All Statuses</option>
-                            <option value="active">Active Accounts</option>
-                            <option value="inactive">Inactive Accounts</option>
-                        </select>
+                            <LayoutGrid size={16} />
+                        </button>
+                        <button
+                            onClick={() => setViewMode("table")}
+                            className={`p-1.5 rounded-lg transition cursor-pointer ${
+                                viewMode === "table" ? "bg-white text-blue-600 shadow-2xs" : "text-slate-400 hover:text-slate-700"
+                            }`}
+                            title="Table View"
+                        >
+                            <List size={16} />
+                        </button>
                     </div>
-                </div>
-
-                {/* View Switcher Toggle */}
-                <div className="flex items-center gap-1 bg-slate-200/80 p-1 rounded-xl border border-slate-200 self-end sm:self-auto shrink-0">
-                    <button
-                        onClick={() => setViewMode("grid")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            viewMode === "grid"
-                                ? "bg-white text-blue-600 shadow-xs"
-                                : "text-slate-600 hover:text-slate-900"
-                        }`}
-                        title="Card Grid View"
-                    >
-                        <LayoutGrid size={14} />
-                        <span>Cards</span>
-                    </button>
-                    <button
-                        onClick={() => setViewMode("table")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            viewMode === "table"
-                                ? "bg-white text-blue-600 shadow-xs"
-                                : "text-slate-600 hover:text-slate-900"
-                        }`}
-                        title="Table Register View"
-                    >
-                        <List size={14} />
-                        <span>Table</span>
-                    </button>
                 </div>
             </div>
 
-            {/* 5. Directory Container (Card Grid View default, Table View option) */}
-            {viewMode === "grid" ? (
-                <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {/* 5. Empty State or Grid / Table View */}
+            {filteredParents.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs">
+                    <Users2 className="h-10 w-10 mx-auto text-slate-300 mb-3" />
+                    <h3 className="text-sm font-bold text-slate-800">No Parent Profiles Found</h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                        Click "Register Parent" to add a guardian and link their enrolled child.
+                    </p>
+                </div>
+            ) : viewMode === "grid" ? (
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {filteredParents.map((p) => (
                         <div
                             key={p.id}
-                            className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs hover:shadow-md hover:border-blue-300 transition duration-200 flex flex-col justify-between group relative overflow-hidden"
+                            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between space-y-4 min-w-0"
                         >
                             <div>
-                                {/* Header: Avatar, Name, ID & Status Badge */}
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="flex items-center gap-3">
-                                        <div className={`h-11 w-11 rounded-2xl flex items-center justify-center font-bold text-sm border shrink-0 shadow-xs ${getAvatarColor(p.name)}`}>
+                                <div className="flex items-start justify-between gap-2.5">
+                                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                                        <div
+                                            className={`h-11 w-11 rounded-2xl border font-extrabold text-sm flex items-center justify-center shrink-0 ${getAvatarColor(
+                                                p.name
+                                            )}`}
+                                        >
                                             {getParentInitials(p.name)}
                                         </div>
-                                        <div>
-                                            <h3 className="font-bold text-slate-900 text-sm group-hover:text-blue-600 transition">
-                                                {p.name}
-                                            </h3>
-                                            <p className="text-[11px] text-slate-400 font-mono">ID: {p.id}</p>
+                                        <div className="min-w-0 flex-1">
+                                            <h3 className="font-bold text-sm text-slate-900 truncate">{p.name}</h3>
+                                            <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1 mt-0.5 truncate">
+                                                <Briefcase size={11} className="shrink-0" />
+                                                <span className="truncate">{p.occupation || "Guardian"}</span>
+                                            </span>
                                         </div>
                                     </div>
-                                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xxs font-bold border shrink-0 ${
-                                        p.status === "active"
-                                            ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                            : "bg-slate-100 border-slate-200 text-slate-500"
-                                    }`}>
-                                        {p.status === "active" ? <CheckCircle2 size={10} /> : <UserX size={10} />}
-                                        {p.status === "active" ? "Active" : "Inactive"}
+                                    <span
+                                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase shrink-0 ${
+                                            p.status === "active"
+                                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                : "bg-slate-100 text-slate-600 border border-slate-200"
+                                        }`}
+                                    >
+                                        {p.status}
                                     </span>
                                 </div>
 
-                                {/* Occupation & Contact details */}
-                                <div className="mt-4 pt-3 border-t border-slate-100 space-y-2">
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="text-slate-400 flex items-center gap-1.5 font-medium">
-                                            <Briefcase size={12} className="text-slate-400" /> Occupation
-                                        </span>
-                                        <span className="bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg text-xxs font-semibold">
-                                            {p.occupation || "General"}
-                                        </span>
+                                <div className="mt-4 space-y-1.5 text-xs text-slate-600">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <Phone size={12} className="text-slate-400 shrink-0" />
+                                        <span className="font-mono truncate">{p.phone}</span>
                                     </div>
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="text-slate-400 flex items-center gap-1.5 font-medium">
-                                            <Phone size={12} className="text-slate-400" /> Phone
-                                        </span>
-                                        <span className="font-semibold text-slate-700 text-xs">
-                                            {p.phone}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="text-slate-400 flex items-center gap-1.5 font-medium">
-                                            <Mail size={12} className="text-slate-400" /> Email
-                                        </span>
-                                        <span className="font-medium text-slate-600 text-xs truncate max-w-[170px]" title={p.email}>
-                                            {p.email}
-                                        </span>
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <Mail size={12} className="text-slate-400 shrink-0" />
+                                        <span className="truncate">{p.email || "No email provided"}</span>
                                     </div>
                                 </div>
 
-                                {/* Linked Student Wards */}
                                 <div className="mt-4 pt-3 border-t border-slate-100">
-                                    <div className="flex items-center justify-between mb-2">
-                                        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                                            <User size={11} className="text-slate-400" /> Linked Wards
-                                        </span>
-                                        <span className="text-xxs font-semibold text-slate-400">
-                                            {p.children.length} ward{p.children.length !== 1 ? "s" : ""}
-                                        </span>
-                                    </div>
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1.5">
+                                        Linked Student Wards ({p.children.length})
+                                    </span>
                                     <div className="flex flex-wrap gap-1.5">
-                                        {p.children.map((child, idx) => (
-                                            <span
-                                                key={idx}
-                                                className="inline-flex items-center rounded-lg bg-blue-50 px-2 py-1 text-xxs font-bold text-blue-700 border border-blue-100"
-                                            >
-                                                {child}
-                                            </span>
-                                        ))}
-                                        {p.children.length === 0 && (
-                                            <span className="text-slate-400 text-xxs italic">No children registered</span>
+                                        {p.children.length === 0 ? (
+                                            <span className="text-[11px] italic text-slate-400">No students linked yet</span>
+                                        ) : (
+                                            p.children.map((child) => (
+                                                <span
+                                                    key={child._id}
+                                                    className="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-100 text-[11px] font-semibold"
+                                                >
+                                                    {child.name} {child.className ? `(${child.className})` : ""}
+                                                </span>
+                                            ))
                                         )}
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Card Footer Actions */}
-                            <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                                 <button
                                     onClick={() => handleViewProfile(p)}
-                                    className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
+                                    className="flex-1 min-w-[90px] py-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer"
                                 >
-                                    <Eye size={13} />
-                                    <span>Profile</span>
+                                    <Eye size={13} /> View
                                 </button>
-                                <button
-                                    onClick={() => handleFormOpen(p)}
-                                    className="flex items-center justify-center p-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 transition cursor-pointer"
-                                    title="Edit Parent Details"
-                                >
-                                    <Edit2 size={13} />
-                                </button>
-                                <button
-                                    onClick={() => handleStatusToggle(p.id)}
-                                    className={`flex items-center justify-center p-2 rounded-xl transition cursor-pointer ${
-                                        p.status === "active"
-                                            ? "bg-amber-50 hover:bg-amber-100 text-amber-700"
-                                            : "bg-emerald-50 hover:bg-emerald-100 text-emerald-700"
-                                    }`}
-                                    title={p.status === "active" ? "Deactivate Parent" : "Activate Parent"}
-                                >
-                                    {p.status === "active" ? <UserX size={13} /> : <CheckCircle2 size={13} />}
-                                </button>
+                                <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                        onClick={() => handleFormOpen(p)}
+                                        className="p-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 transition cursor-pointer"
+                                        title="Edit Parent"
+                                    >
+                                        <Edit2 size={13} />
+                                    </button>
+                                    <button
+                                        onClick={() => handleStatusToggle(p)}
+                                        className="p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 transition cursor-pointer"
+                                        title="Toggle Active / Inactive"
+                                    >
+                                        <UserX size={13} />
+                                    </button>
+                                    <button
+                                        onClick={() => handleDeleteParent(p)}
+                                        className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer"
+                                        title="Delete Parent"
+                                    >
+                                        <Trash2 size={13} />
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     ))}
-
-                    {filteredParents.length === 0 && (
-                        <div className="col-span-full py-16 text-center text-slate-400 text-xs font-medium bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
-                            No guardians matching the selected filter criteria.
-                        </div>
-                    )}
                 </div>
             ) : (
-                <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
-                            <thead>
-                                <tr className="bg-slate-50/80 border-b border-slate-200 text-xxs font-bold text-slate-500 uppercase tracking-wider">
-                                    <th className="px-5 py-3.5">Guardian Info</th>
-                                    <th className="px-5 py-3.5">Contact Details</th>
-                                    <th className="px-5 py-3.5">Occupation</th>
-                                    <th className="px-5 py-3.5">Linked Wards</th>
-                                    <th className="px-5 py-3.5">Account Status</th>
-                                    <th className="px-5 py-3.5 text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
-                                {filteredParents.map((p) => (
-                                    <tr key={p.id} className="hover:bg-slate-50/60 transition">
-                                        <td className="px-5 py-3.5 font-bold text-slate-900 flex items-center gap-2.5">
-                                            <div className={`h-9 w-9 rounded-xl flex items-center justify-center font-bold text-xs border shrink-0 ${getAvatarColor(p.name)}`}>
-                                                {getParentInitials(p.name)}
-                                            </div>
-                                            <div>
-                                                <p className="font-bold text-slate-900">{p.name}</p>
-                                                <p className="text-[10px] text-slate-400 font-mono">ID: {p.id}</p>
-                                            </div>
-                                        </td>
-                                        <td className="px-5 py-3.5">
-                                            <p className="font-semibold text-slate-700 flex items-center gap-1"><Phone size={11} className="text-slate-400" /> {p.phone}</p>
-                                            <p className="text-xxs text-slate-400 mt-0.5 flex items-center gap-1"><Mail size={11} className="text-slate-400" /> {p.email}</p>
-                                        </td>
-                                        <td className="px-5 py-3.5 text-slate-600 font-medium">
-                                            <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xxs font-semibold">
-                                                {p.occupation || "General"}
-                                            </span>
-                                        </td>
-                                        <td className="px-5 py-3.5">
-                                            <div className="flex flex-wrap gap-1">
-                                                {p.children.map((child, idx) => (
-                                                    <span key={idx} className="inline-flex items-center rounded-lg bg-blue-50 px-2 py-0.5 text-xxs font-bold text-blue-700 border border-blue-100">
-                                                        {child}
+                <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
+                    <table className="w-full min-w-[820px] text-left border-collapse text-xs">
+                        <thead>
+                            <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                                <th className="px-5 py-3.5">Parent Name</th>
+                                <th className="px-5 py-3.5">Contact &amp; Email</th>
+                                <th className="px-5 py-3.5">Occupation</th>
+                                <th className="px-5 py-3.5">Linked Children</th>
+                                <th className="px-5 py-3.5">Status</th>
+                                <th className="px-5 py-3.5 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                            {filteredParents.map((p) => (
+                                <tr key={p.id} className="hover:bg-slate-50/70 transition">
+                                    <td className="px-5 py-3.5 font-bold text-slate-900 whitespace-nowrap">{p.name}</td>
+                                    <td className="px-5 py-3.5">
+                                        <div className="font-mono text-slate-700 whitespace-nowrap">{p.phone}</div>
+                                        <div className="text-[11px] text-slate-400 truncate max-w-[180px]">{p.email || "—"}</div>
+                                    </td>
+                                    <td className="px-5 py-3.5 text-slate-600">{p.occupation || "Guardian"}</td>
+                                    <td className="px-5 py-3.5">
+                                        <div className="flex flex-wrap gap-1">
+                                            {p.children.length === 0 ? (
+                                                <span className="text-slate-400 italic">None</span>
+                                            ) : (
+                                                p.children.map((c) => (
+                                                    <span
+                                                        key={c._id}
+                                                        className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold"
+                                                    >
+                                                        {c.name}
                                                     </span>
-                                                ))}
-                                                {p.children.length === 0 && (
-                                                    <span className="text-slate-400 text-xxs italic">No children linked</span>
-                                                )}
-                                            </div>
-                                        </td>
-                                        <td className="px-5 py-3.5">
-                                            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xxs font-bold border ${
-                                                p.status === "active" 
-                                                    ? "bg-emerald-50 border-emerald-200 text-emerald-700" 
-                                                    : "bg-slate-100 border-slate-200 text-slate-500"
-                                            }`}>
-                                                {p.status === "active" ? <CheckCircle2 size={10} /> : <UserX size={10} />}
-                                                {p.status === "active" ? "Active" : "Inactive"}
-                                            </span>
-                                        </td>
-                                        <td className="px-5 py-3.5 text-right">
-                                            <div className="flex items-center justify-end gap-1.5">
-                                                <button
-                                                    onClick={() => handleViewProfile(p)}
-                                                    className="rounded-lg p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer"
-                                                    title="Quick View Details"
-                                                >
-                                                    <Eye size={13} />
-                                                </button>
-                                                <button
-                                                    onClick={() => handleFormOpen(p)}
-                                                    className="rounded-lg p-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 transition cursor-pointer"
-                                                    title="Edit Parent Info"
-                                                >
-                                                    <Edit2 size={13} />
-                                                </button>
-                                                <button
-                                                    onClick={() => handleStatusToggle(p.id)}
-                                                    className="rounded-lg p-1.5 bg-slate-100 hover:bg-red-50 hover:text-red-700 text-slate-500 transition cursor-pointer"
-                                                    title="Toggle Active/Inactive"
-                                                >
-                                                    <UserX size={13} />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                                ))
+                                            )}
+                                        </div>
+                                    </td>
+                                    <td className="px-5 py-3.5 whitespace-nowrap">
+                                        <span
+                                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                                                p.status === "active"
+                                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                    : "bg-slate-100 text-slate-600 border border-slate-200"
+                                            }`}
+                                        >
+                                            {p.status}
+                                        </span>
+                                    </td>
+                                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                                        <div className="inline-flex items-center gap-1">
+                                            <button
+                                                onClick={() => handleViewProfile(p)}
+                                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                                                title="View Profile"
+                                            >
+                                                <Eye size={14} />
+                                            </button>
+                                            <button
+                                                onClick={() => handleFormOpen(p)}
+                                                className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 cursor-pointer"
+                                                title="Edit Parent"
+                                            >
+                                                <Edit2 size={14} />
+                                            </button>
+                                            <button
+                                                onClick={() => handleStatusToggle(p)}
+                                                className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-600 cursor-pointer"
+                                                title="Toggle Status"
+                                            >
+                                                <UserX size={14} />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDeleteParent(p)}
+                                                className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                                                title="Delete Parent"
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 </div>
             )}
 
-            {/* 6. OPERATIONAL GUIDANCE CARDS (BOTTOM - 2 COLUMNS) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
-                <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/60 to-indigo-50/40 p-5 shadow-xs space-y-3">
-                    <div className="flex items-center gap-2">
-                        <div className="p-2 rounded-xl bg-blue-100 text-blue-700">
-                            <ShieldCheck size={18} />
-                        </div>
-                        <h4 className="font-bold text-slate-800 text-sm">Parent Portal Security & Mobile App Access Protocol</h4>
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                        Parents registered in this directory receive automated one-time credentials for fee payments, report card downloads, and live bus tracking.
-                    </p>
-                    <ul className="text-xs text-slate-600 space-y-1.5 pt-1">
-                        <li className="flex items-start gap-1.5">
-                            <span className="text-blue-600 font-bold">•</span>
-                            <span>Multiple children under the same family are unified under a single parent account.</span>
-                        </li>
-                        <li className="flex items-start gap-1.5">
-                            <span className="text-blue-600 font-bold">•</span>
-                            <span>Emergency SMS alerts are sent strictly to the verified mobile phone listed in this directory.</span>
-                        </li>
-                    </ul>
-                </div>
-
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between space-y-3">
-                    <div>
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                            <h4 className="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-                                <Sparkles size={16} className="text-purple-600" />
-                                Automated Parent Broadcast Gateway
-                            </h4>
-                            <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-100">
-                                WhatsApp Synced
-                            </span>
-                        </div>
-                        <p className="text-xs text-slate-500 leading-relaxed mt-2.5">
-                            Broadcast circulars, upcoming exam schedules, and holiday announcements directly to parent WhatsApp numbers with delivery receipts.
-                        </p>
-                    </div>
-                    <button
-                        onClick={() => toast.success("Parent broadcast gateway verified and active!")}
-                        className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer shadow-xs"
-                    >
-                        <span>Check Parent Communication Health</span>
-                    </button>
-                </div>
-            </div>
-
-            {/* Profile Drawer Side-Overlay */}
-            {showProfile && activeParent && (
-                <div className="fixed inset-0 z-50 flex justify-end">
-                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowProfile(false)} />
-                    <div className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col p-6 overflow-y-auto animate-in slide-in-from-right duration-300">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
-                            <h3 className="font-bold text-slate-900 text-base">Quick Profile Details</h3>
-                            <button onClick={() => setShowProfile(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer">
-                                <X size={18} />
-                            </button>
-                        </div>
-
-                        <div className="space-y-6">
-                            <div className="flex flex-col items-center justify-center text-center space-y-3">
-                                <div className={`h-20 w-20 rounded-2xl flex items-center justify-center text-2xl font-extrabold border ${getAvatarColor(activeParent.name)}`}>
-                                    {getParentInitials(activeParent.name)}
-                                </div>
-                                <div>
-                                    <h4 className="font-bold text-slate-900 text-lg">{activeParent.name}</h4>
-                                    <p className="text-xs text-slate-400">Guardian Account • ID: {activeParent.id}</p>
-                                </div>
-                            </div>
-
-                            <div className="divide-y divide-slate-100 space-y-4 text-xs">
-                                <div className="pt-4 space-y-3">
-                                    <h5 className="font-bold text-slate-400 uppercase tracking-wider text-xxs">Contact Details</h5>
-                                    <div className="flex gap-3 items-center">
-                                        <Phone size={15} className="text-slate-400" />
-                                        <p className="text-slate-800 font-semibold">{activeParent.phone}</p>
-                                    </div>
-                                    <div className="flex gap-3 items-center">
-                                        <Mail size={15} className="text-slate-400" />
-                                        <p className="text-slate-800 font-semibold truncate">{activeParent.email || "No email added"}</p>
-                                    </div>
-                                </div>
-
-                                <div className="pt-4 space-y-3">
-                                    <h5 className="font-bold text-slate-400 uppercase tracking-wider text-xxs">Professional Details</h5>
-                                    <div className="flex gap-3 items-center">
-                                        <Briefcase size={15} className="text-slate-400" />
-                                        <p className="text-slate-800 font-semibold">{activeParent.occupation || "Not Specified"}</p>
-                                    </div>
-                                </div>
-
-                                <div className="pt-4 space-y-3">
-                                    <h5 className="font-bold text-slate-400 uppercase tracking-wider text-xxs">Linked Student Wards</h5>
-                                    <div className="flex flex-col gap-2">
-                                        {activeParent.children.map((child, idx) => (
-                                            <div key={idx} className="flex gap-2 items-center bg-blue-50/60 p-2.5 rounded-xl border border-blue-100">
-                                                <User size={14} className="text-blue-600" />
-                                                <span className="font-bold text-slate-800">{child}</span>
-                                            </div>
-                                        ))}
-                                        {activeParent.children.length === 0 && (
-                                            <p className="text-slate-400 text-xs italic">No child profiles linked yet.</p>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Add / Edit Parent Modal Overlay */}
+            {/* Modal 1: Register / Edit Parent */}
             {showForm && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden space-y-4 p-6">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                            <h3 className="font-bold text-slate-900 text-base">
-                                {editingId ? "Update Parent Profile" : "Register New Parent"}
-                            </h3>
-                            <button onClick={handleFormClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
+                    <form
+                        onSubmit={handleSave}
+                        className="w-full max-w-lg max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
+                    >
+                        <div className="p-5 sm:p-6 border-b border-slate-200 flex items-center justify-between shrink-0">
+                            <div>
+                                <h3 className="text-base sm:text-lg font-black text-slate-900">
+                                    {editingId ? "Edit Parent Profile" : "Register Parent / Guardian"}
+                                </h3>
+                                <p className="text-xs text-slate-400 mt-0.5">Save details and link enrolled student wards</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleFormClose}
+                                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                            >
                                 <X size={18} />
                             </button>
                         </div>
-                        <form onSubmit={handleSubmit} className="space-y-4">
-                            <div className="space-y-1">
-                                <label className="text-xxs font-bold text-slate-500 uppercase tracking-wider">Full Name *</label>
-                                <input
-                                    type="text"
-                                    placeholder="e.g. Rajesh Kumar"
-                                    value={name}
-                                    onChange={(e) => setName(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-blue-600 outline-none"
-                                    required
-                                />
-                            </div>
-                            <div className="grid gap-3 grid-cols-2">
-                                <div className="space-y-1">
-                                    <label className="text-xxs font-bold text-slate-500 uppercase tracking-wider">Phone Number *</label>
+
+                        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3.5 text-xs">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block font-bold text-slate-600 mb-1">Full Name *</label>
                                     <input
                                         type="text"
-                                        placeholder="e.g. +91 98765 00200"
+                                        required
+                                        value={name}
+                                        onChange={(e) => setName(e.target.value)}
+                                        placeholder="e.g. Rajesh Kumar"
+                                        className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 focus:bg-white focus:outline-none focus:border-blue-600"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block font-bold text-slate-600 mb-1">Phone Number *</label>
+                                    <input
+                                        type="text"
+                                        required
                                         value={phone}
                                         onChange={(e) => setPhone(e.target.value)}
-                                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-blue-600 outline-none"
-                                        required
+                                        placeholder="+91 98765 43210"
+                                        className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 focus:bg-white focus:outline-none focus:border-blue-600"
                                     />
                                 </div>
-                                <div className="space-y-1">
-                                    <label className="text-xxs font-bold text-slate-500 uppercase tracking-wider">Email Address</label>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block font-bold text-slate-600 mb-1">Email Address</label>
                                     <input
                                         type="email"
-                                        placeholder="e.g. parent@school.com"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
-                                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-blue-600 outline-none"
+                                        placeholder="parent@gmail.com"
+                                        className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 focus:bg-white focus:outline-none focus:border-blue-600"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block font-bold text-slate-600 mb-1">Occupation</label>
+                                    <input
+                                        type="text"
+                                        value={occupation}
+                                        onChange={(e) => setOccupation(e.target.value)}
+                                        placeholder="e.g. Businessperson / Engineer"
+                                        className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 focus:bg-white focus:outline-none focus:border-blue-600"
                                     />
                                 </div>
                             </div>
-                            <div className="space-y-1">
-                                <label className="text-xxs font-bold text-slate-500 uppercase tracking-wider">Occupation</label>
-                                <input
-                                    type="text"
-                                    placeholder="e.g. Businessperson / Software Engineer"
-                                    value={occupation}
-                                    onChange={(e) => setOccupation(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-blue-600 outline-none"
-                                />
+
+                            <div>
+                                <label className="block font-bold text-slate-600 mb-1.5">
+                                    Link Enrolled Students ({selectedChildIds.length} selected)
+                                </label>
+                                {availableStudents.length === 0 ? (
+                                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 italic">
+                                        No students registered in school yet.
+                                    </div>
+                                ) : (
+                                    <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2 space-y-1">
+                                        {availableStudents.map((st) => {
+                                            const checked = selectedChildIds.includes(st._id);
+                                            return (
+                                                <label
+                                                    key={st._id}
+                                                    className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg cursor-pointer transition ${
+                                                        checked ? "bg-blue-50 text-blue-900" : "hover:bg-white"
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={checked}
+                                                            onChange={() => toggleChildSelection(st._id)}
+                                                            className="h-3.5 w-3.5 rounded text-blue-600"
+                                                        />
+                                                        <span className="font-bold truncate">{st.name}</span>
+                                                    </div>
+                                                    <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                                                        {st.className || ""} {st.section ? `- ${st.section}` : ""}
+                                                    </span>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                )}
                             </div>
-                            <div className="space-y-1">
-                                <label className="text-xxs font-bold text-slate-500 uppercase tracking-wider">Linked Children (Comma Separated)</label>
-                                <input
-                                    type="text"
-                                    placeholder="e.g. Rahul Kumar, Priya Sharma"
-                                    value={childrenInput}
-                                    onChange={(e) => setChildrenInput(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-blue-600 outline-none"
-                                />
+                        </div>
+
+                        <div className="p-4 sm:p-5 border-t border-slate-200 flex items-center justify-end gap-2 bg-slate-50 shrink-0">
+                            <button
+                                type="button"
+                                onClick={handleFormClose}
+                                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={saving}
+                                className="rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2 text-xs font-black text-white shadow-sm cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                            >
+                                {saving ? <Loader2 size={14} className="animate-spin" /> : editingId ? "Save Changes" : "Register Parent"}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {/* Modal 2: Parent Profile View */}
+            {showProfile && activeParent && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
+                    <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+                        <div className="p-5 sm:p-6 border-b border-slate-200 flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="h-12 w-12 rounded-2xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center font-black text-base shrink-0">
+                                    {getParentInitials(activeParent.name)}
+                                </div>
+                                <div className="min-w-0">
+                                    <h3 className="text-base font-black text-slate-900 truncate">{activeParent.name}</h3>
+                                    <p className="text-xs text-slate-500">{activeParent.occupation || "Guardian"}</p>
+                                </div>
                             </div>
-                            <div className="flex gap-2 pt-4 border-t border-slate-100 justify-end">
-                                <button
-                                    type="button"
-                                    onClick={handleFormClose}
-                                    className="rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm"
-                                >
-                                    Save Guardian
-                                </button>
+                            <button
+                                onClick={() => setShowProfile(false)}
+                                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="p-5 sm:p-6 space-y-3 text-xs">
+                            <div className="flex items-center gap-2 text-slate-700">
+                                <Phone size={14} className="text-slate-400" />
+                                <span className="font-mono font-bold">{activeParent.phone}</span>
                             </div>
-                        </form>
+                            <div className="flex items-center gap-2 text-slate-700">
+                                <Mail size={14} className="text-slate-400" />
+                                <span className="break-all">{activeParent.email || "Not provided"}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-slate-700">
+                                <User size={14} className="text-slate-400" />
+                                <span className="uppercase font-bold">{activeParent.status}</span>
+                            </div>
+
+                            <div className="pt-3 border-t border-slate-100">
+                                <span className="text-[10px] font-extrabold text-slate-400 uppercase block mb-2">
+                                    Enrolled Wards
+                                </span>
+                                {activeParent.children.length === 0 ? (
+                                    <span className="text-slate-400 italic">No students linked</span>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        {activeParent.children.map((c) => (
+                                            <div key={c._id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between">
+                                                <span className="font-bold text-slate-800">{c.name}</span>
+                                                <span className="font-mono text-slate-500">
+                                                    {c.admissionNumber || ""} {c.className ? `• ${c.className}` : ""}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="p-4 border-t border-slate-200 bg-slate-50 flex justify-end">
+                            <button
+                                onClick={() => setShowProfile(false)}
+                                className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-5 py-2 text-xs font-bold cursor-pointer"
+                            >
+                                Close
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

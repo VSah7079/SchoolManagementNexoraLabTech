@@ -138,6 +138,32 @@ router.post("/", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN"]), asyncHandler(asy
         : "Teacher registered. Share the login credentials manually."));
 }));
 
+// Update teacher profile details
+router.patch("/:teacherId", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN", "SUPER_ADMIN"]), asyncHandler(async (req, res) => {
+    const { teacherId } = req.params;
+    const { name, employeeId, department, subjects, phone, email, wing, qualification } = req.body;
+
+    const update = {};
+    if (name !== undefined) update.name = String(name).trim();
+    if (employeeId !== undefined) update.employeeId = String(employeeId).trim();
+    if (department !== undefined) update.department = String(department).trim();
+    if (Array.isArray(subjects)) update.subjects = subjects;
+    if (phone !== undefined) update.phone = String(phone).trim();
+    if (email !== undefined) update.email = String(email).trim();
+    if (wing !== undefined) update.wing = String(wing).trim();
+    if (qualification !== undefined) update.qualification = String(qualification).trim();
+
+    const teacher = await Teacher.findOneAndUpdate(
+        { _id: teacherId, schoolId: req.user.schoolId },
+        update,
+        { new: true }
+    );
+
+    if (!teacher) throw new ApiError(404, "Teacher record not found");
+
+    res.status(200).json(new ApiResponse(200, teacher, "Teacher profile updated successfully"));
+}));
+
 // Update teacher status
 router.patch("/:teacherId/status", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN"]), asyncHandler(async (req, res) => {
     const { teacherId } = req.params;

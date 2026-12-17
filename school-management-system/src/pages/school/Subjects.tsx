@@ -70,18 +70,37 @@ const Subjects = () => {
     const [maxMarks, setMaxMarks] = useState<number>(100);
     const [passingMarks, setPassingMarks] = useState<number>(33);
 
+interface BackendSubjectItem {
+    _id?: string;
+    id?: string;
+    className?: string;
+    name: string;
+    code: string;
+    type?: SubjectItem["type"];
+    maxMarks?: number;
+    passingMarks?: number;
+    status?: SubjectItem["status"];
+}
+
+const getSubErrorMessage = (err: unknown, fallback: string): string => {
+    if (typeof err === "object" && err !== null && "response" in err) {
+        const resp = (err as { response?: { data?: { message?: string } } }).response;
+        if (resp?.data?.message) return resp.data.message;
+    }
+    return fallback;
+};
+
     const fetchClassesAndSubjects = async () => {
-        setLoadingSubjects(true);
         try {
             const [classesRes, subjectsRes] = await Promise.all([
-                api.get<{ data: any[] }>("/school/classes"),
-                api.get<{ data: any[] }>("/school/subjects")
+                api.get<{ data: { name: string }[] }>("/school/classes"),
+                api.get<{ data: BackendSubjectItem[] }>("/school/subjects")
             ]);
 
             if (classesRes.data?.data && classesRes.data.data.length > 0) {
                 const dynamicClasses = [
                     { id: "all", name: "All Classes" },
-                    ...classesRes.data.data.map((c: any) => ({
+                    ...classesRes.data.data.map((c) => ({
                         id: c.name,
                         name: c.name
                     }))
@@ -90,8 +109,8 @@ const Subjects = () => {
             }
 
             if (subjectsRes.data?.data && subjectsRes.data.data.length > 0) {
-                setSubjects(subjectsRes.data.data.map((s: any) => ({
-                    id: s._id || s.id,
+                setSubjects(subjectsRes.data.data.map((s) => ({
+                    id: s._id || s.id || "",
                     classId: s.className || "Class 9",
                     className: s.className || "Class 9",
                     name: s.name,
@@ -102,7 +121,7 @@ const Subjects = () => {
                     status: s.status || "active"
                 })));
             }
-        } catch (err) {
+        } catch (err: unknown) {
             console.error("Failed to load subjects:", err);
         } finally {
             setLoadingSubjects(false);
@@ -110,7 +129,45 @@ const Subjects = () => {
     };
 
     useEffect(() => {
-        fetchClassesAndSubjects();
+        let active = true;
+        Promise.all([
+            api.get<{ data: { name: string }[] }>("/school/classes"),
+            api.get<{ data: BackendSubjectItem[] }>("/school/subjects")
+        ])
+            .then(([classesRes, subjectsRes]) => {
+                if (!active) return;
+                if (classesRes.data?.data && classesRes.data.data.length > 0) {
+                    setClassList([
+                        { id: "all", name: "All Classes" },
+                        ...classesRes.data.data.map((c) => ({
+                            id: c.name,
+                            name: c.name
+                        }))
+                    ]);
+                }
+                if (subjectsRes.data?.data && subjectsRes.data.data.length > 0) {
+                    setSubjects(subjectsRes.data.data.map((s) => ({
+                        id: s._id || s.id || "",
+                        classId: s.className || "Class 9",
+                        className: s.className || "Class 9",
+                        name: s.name,
+                        code: s.code,
+                        type: s.type || "THEORY",
+                        maxMarks: s.maxMarks || 100,
+                        passingMarks: s.passingMarks || 33,
+                        status: s.status || "active"
+                    })));
+                }
+            })
+            .catch((err: unknown) => {
+                console.error("Failed to load subjects:", err);
+            })
+            .finally(() => {
+                if (active) setLoadingSubjects(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const handleOpenAdd = () => {
@@ -145,8 +202,8 @@ const Subjects = () => {
                 prev.map(s => s.id === id ? { ...s, status: newStatus } : s)
             );
             toast.success(`Subject ${subName} is now ${newStatus.toUpperCase()}`);
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to update status");
+        } catch (err: unknown) {
+            toast.error(getSubErrorMessage(err, "Failed to update status"));
         }
     };
 
@@ -156,8 +213,8 @@ const Subjects = () => {
             await api.delete(`/school/subjects/${id}`);
             setSubjects(prev => prev.filter(s => s.id !== id));
             toast.error(`Subject ${subName} removed.`);
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to delete subject");
+        } catch (err: unknown) {
+            toast.error(getSubErrorMessage(err, "Failed to delete subject"));
         }
     };
 
@@ -194,8 +251,8 @@ const Subjects = () => {
             }
             setModalOpen(false);
             fetchClassesAndSubjects();
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to save subject");
+        } catch (err: unknown) {
+            toast.error(getSubErrorMessage(err, "Failed to save subject"));
         }
     };
 
@@ -664,7 +721,7 @@ const Subjects = () => {
                                     <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider">Subject Format</label>
                                     <select
                                         value={type}
-                                        onChange={(e: any) => setType(e.target.value)}
+                                        onChange={(e) => setType(e.target.value as SubjectItem["type"])}
                                         className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition bg-white"
                                     >
                                         <option value="THEORY">Theory</option>

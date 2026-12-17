@@ -16,8 +16,6 @@ import {
     Printer,
     Download,
     QrCode,
-    Sparkles,
-    BookOpen,
     Eye,
     LayoutGrid,
     List
@@ -96,6 +94,13 @@ const getGradeInfo = (score: number) => {
     return { grade: "E", point: "0.0", remarks: "Needs Remediation" };
 };
 
+interface ReportCardSubjectScore {
+    term1Assignment: number;
+    term1Exam: number;
+    term2Assignment: number;
+    term2Exam: number;
+}
+
 const buildPerformanceFromStore = (): PerformanceRecord[] => {
     const students = getStoredReportCards();
     if (!students || students.length === 0) return INITIAL_PERFORMANCE;
@@ -105,7 +110,7 @@ const buildPerformanceFromStore = (): PerformanceRecord[] => {
         const sciSub = st.subjects.find(s => s.name.toLowerCase().includes("sci") || s.name.toLowerCase().includes("evs"));
         const engSub = st.subjects.find(s => s.name.toLowerCase().includes("eng") || s.name.toLowerCase().includes("phonic"));
 
-        const getSubScore = (sub?: any) => {
+        const getSubScore = (sub?: ReportCardSubjectScore) => {
             if (!sub) return 75;
             const total = sub.term1Exam > 0 ? (sub.term1Assignment + sub.term1Exam) : (sub.term2Assignment + sub.term2Exam);
             return total > 0 ? total : 75;
@@ -156,7 +161,6 @@ const Performance = () => {
     const [search, setSearch] = useState("");
     const [selectedClass, setSelectedClass] = useState("all");
     const [selectedSection, setSelectedSection] = useState("All");
-    const [selectedTerm, setSelectedTerm] = useState("term2");
     const [statusFilter, setStatusFilter] = useState<"ALL" | "EXCEEDING" | "PASSING" | "NEEDS_ATTENTION">("ALL");
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
 
@@ -404,7 +408,7 @@ const Performance = () => {
                 <div>
                     <select
                         value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value as any)}
+                        onChange={(e) => setStatusFilter(e.target.value as "ALL" | "EXCEEDING" | "PASSING" | "NEEDS_ATTENTION")}
                         className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white font-semibold text-slate-700 focus:outline-none focus:border-blue-500 shadow-2xs"
                     >
                         <option value="ALL">All Performance Status</option>

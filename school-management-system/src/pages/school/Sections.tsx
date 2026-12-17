@@ -52,21 +52,20 @@ const Sections = () => {
 
     const fetchClassesAndSections = async () => {
         try {
-            setLoading(true);
             const [clsRes, secRes] = await Promise.all([
-                api.get("/school/classes"),
-                api.get("/school/sections")
+                api.get<{ data: { _id?: string; id?: string; name: string }[] }>("/school/classes"),
+                api.get<{ data: SectionItem[] }>("/school/sections")
             ]);
             if (clsRes.data?.data) {
-                setClasses(clsRes.data.data.map((c: any) => ({
-                    id: c._id || c.id,
+                setClasses(clsRes.data.data.map((c) => ({
+                    id: c._id || c.id || "",
                     name: c.name
                 })));
             }
             if (secRes.data?.data) {
                 setSections(secRes.data.data);
             }
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error("Failed to load sections", err);
         } finally {
             setLoading(false);
@@ -74,7 +73,32 @@ const Sections = () => {
     };
 
     useEffect(() => {
-        fetchClassesAndSections();
+        let active = true;
+        Promise.all([
+            api.get<{ data: { _id?: string; id?: string; name: string }[] }>("/school/classes"),
+            api.get<{ data: SectionItem[] }>("/school/sections")
+        ])
+            .then(([clsRes, secRes]) => {
+                if (!active) return;
+                if (clsRes.data?.data) {
+                    setClasses(clsRes.data.data.map((c) => ({
+                        id: c._id || c.id || "",
+                        name: c.name
+                    })));
+                }
+                if (secRes.data?.data) {
+                    setSections(secRes.data.data);
+                }
+            })
+            .catch((err: unknown) => {
+                console.error("Failed to load sections", err);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const handleOpenAdd = () => {
@@ -115,8 +139,9 @@ const Sections = () => {
                 })
             );
             toast.success(`Section ${secName} status updated!`);
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to update status");
+        } catch (err: unknown) {
+            const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to update status";
+            toast.error(msg);
         }
     };
 
@@ -126,8 +151,9 @@ const Sections = () => {
             await api.delete(`/school/sections/${id}`);
             setSections(prev => prev.filter(s => s.id !== id));
             toast.success(`Section ${secName} removed.`);
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to remove section");
+        } catch (err: unknown) {
+            const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to remove section";
+            toast.error(msg);
         }
     };
 
@@ -186,8 +212,10 @@ const Sections = () => {
                 toast.success(`New Section ${formClassName}-${name} created!`);
             }
             setModalOpen(false);
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to save section");
+            void fetchClassesAndSections();
+        } catch (err: unknown) {
+            const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to save section";
+            toast.error(msg);
         }
     };
 

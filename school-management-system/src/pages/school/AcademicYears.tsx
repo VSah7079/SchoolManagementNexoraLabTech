@@ -5,7 +5,6 @@ import {
     Plus,
     CheckCircle2,
     Clock,
-    Sparkles,
     X,
     Trash2,
     ShieldCheck,
@@ -76,6 +75,40 @@ const INITIAL_YEARS: AcademicYear[] = [
     }
 ];
 
+interface BackendAcademicYear {
+    _id?: string;
+    id?: string;
+    name: string;
+    startDate: string;
+    endDate: string;
+    status?: string;
+    termType?: string;
+    terms?: TermInfo[];
+    enrolledStudents?: number;
+}
+
+const mapBackendYear = (y: BackendAcademicYear): AcademicYear => ({
+    id: y._id || y.id || "",
+    name: y.name,
+    startDate: y.startDate,
+    endDate: y.endDate,
+    status: (y.status || "upcoming").toLowerCase() as AcademicYear["status"],
+    termType: y.termType || "2 Terms (CBSE Standard)",
+    terms: y.terms || [
+        { name: "Term 1 (Mid-Term)", start: "Apr", end: "Sep" },
+        { name: "Term 2 (Annual)", start: "Oct", end: "Mar" }
+    ],
+    enrolledStudents: y.enrolledStudents || 0
+});
+
+const getYearErrorMessage = (err: unknown, fallback: string): string => {
+    if (typeof err === "object" && err !== null && "response" in err) {
+        const resp = (err as { response?: { data?: { message?: string } } }).response;
+        if (resp?.data?.message) return resp.data.message;
+    }
+    return fallback;
+};
+
 const AcademicYears = () => {
     const [years, setYears] = useState<AcademicYear[]>(INITIAL_YEARS);
     const [addModalOpen, setAddModalOpen] = useState(false);
@@ -83,38 +116,35 @@ const AcademicYears = () => {
     const [newStart, setNewStart] = useState("");
     const [newEnd, setNewEnd] = useState("");
     const [newTermModel, setNewTermModel] = useState("2 Terms (CBSE / State)");
+
     const [makeActiveNew, setMakeActiveNew] = useState(false);
-    const [loadingYears, setLoadingYears] = useState(false);
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
 
     const fetchAcademicYears = async () => {
-        setLoadingYears(true);
         try {
-            const res = await api.get<{ data: any[] }>("/school/academic-years");
+            const res = await api.get<{ data: BackendAcademicYear[] }>("/school/academic-years");
             if (res.data?.data && res.data.data.length > 0) {
-                setYears(res.data.data.map((y: any) => ({
-                    id: y._id || y.id,
-                    name: y.name,
-                    startDate: y.startDate,
-                    endDate: y.endDate,
-                    status: (y.status || "upcoming").toLowerCase() as any,
-                    termType: y.termType || "2 Terms (CBSE Standard)",
-                    terms: y.terms || [
-                        { name: "Term 1 (Mid-Term)", start: "Apr", end: "Sep" },
-                        { name: "Term 2 (Annual)", start: "Oct", end: "Mar" }
-                    ],
-                    enrolledStudents: y.enrolledStudents || 0
-                })));
+                setYears(res.data.data.map(mapBackendYear));
             }
-        } catch (err) {
+        } catch (err: unknown) {
             console.error("Failed to load academic years:", err);
-        } finally {
-            setLoadingYears(false);
         }
     };
 
     useEffect(() => {
-        fetchAcademicYears();
+        let active = true;
+        api.get<{ data: BackendAcademicYear[] }>("/school/academic-years")
+            .then((res) => {
+                if (active && res.data?.data && res.data.data.length > 0) {
+                    setYears(res.data.data.map(mapBackendYear));
+                }
+            })
+            .catch((err: unknown) => {
+                console.error("Failed to load academic years:", err);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     // Currently active year
@@ -136,8 +166,8 @@ const AcademicYears = () => {
             );
             toast.success(`Academic Session ${name} is now the primary active session!`);
             fetchAcademicYears();
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to switch active session");
+        } catch (err: unknown) {
+            toast.error(getYearErrorMessage(err, "Failed to switch active session"));
         }
     };
 
@@ -167,8 +197,8 @@ const AcademicYears = () => {
             setMakeActiveNew(false);
             setAddModalOpen(false);
             fetchAcademicYears();
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to register academic year");
+        } catch (err: unknown) {
+            toast.error(getYearErrorMessage(err, "Failed to register academic year"));
         }
     };
 

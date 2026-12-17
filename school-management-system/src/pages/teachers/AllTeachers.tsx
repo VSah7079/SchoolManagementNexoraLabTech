@@ -34,87 +34,6 @@ interface TeacherItem {
     status: "active" | "inactive";
 }
 
-const INITIAL_TEACHERS: TeacherItem[] = [
-    { 
-        id: "t1", 
-        employeeId: "EMP202101", 
-        name: "Mr. Rajesh Sharma", 
-        department: "Mathematics", 
-        wing: "Secondary Wing", 
-        subject: "Pure Mathematics", 
-        qualification: "M.Sc. Mathematics, B.Ed", 
-        joiningDate: "2021-06-15", 
-        phone: "+91 98765 11001", 
-        email: "sharma.rajesh@school.edu.in", 
-        status: "active" 
-    },
-    { 
-        id: "t2", 
-        employeeId: "EMP202203", 
-        name: "Ms. Priya Sharma", 
-        department: "English", 
-        wing: "Secondary Wing", 
-        subject: "English Literature", 
-        qualification: "M.A. English, B.Ed", 
-        joiningDate: "2022-08-01", 
-        phone: "+91 98765 11002", 
-        email: "priya.sharma@school.edu.in", 
-        status: "active" 
-    },
-    { 
-        id: "t3", 
-        employeeId: "EMP201905", 
-        name: "Dr. Vikram Kumar", 
-        department: "Physics", 
-        wing: "Sr. Secondary", 
-        subject: "Physics & Astronomy", 
-        qualification: "Ph.D. Physics, NET Qualified", 
-        joiningDate: "2019-04-10", 
-        phone: "+91 98765 11003", 
-        email: "kumar.vikram@school.edu.in", 
-        status: "active" 
-    },
-    { 
-        id: "t4", 
-        employeeId: "EMP202409", 
-        name: "Mrs. Ananya Sen", 
-        department: "Chemistry", 
-        wing: "Sr. Secondary", 
-        subject: "Organic Chemistry", 
-        qualification: "M.Sc. Chemistry, B.Ed", 
-        joiningDate: "2024-07-20", 
-        phone: "+91 98765 11004", 
-        email: "sen.ananya@school.edu.in", 
-        status: "active" 
-    },
-    { 
-        id: "t5", 
-        employeeId: "EMP202012", 
-        name: "Mrs. Meenakshi Iyer", 
-        department: "Social Science", 
-        wing: "Middle Wing", 
-        subject: "History & Civics", 
-        qualification: "M.A. History, B.Ed", 
-        joiningDate: "2020-11-15", 
-        phone: "+91 98765 11005", 
-        email: "iyer.meenakshi@school.edu.in", 
-        status: "active" 
-    },
-    { 
-        id: "t6", 
-        employeeId: "EMP202307", 
-        name: "Mr. Deepak Jain", 
-        department: "Computer Science", 
-        wing: "Middle Wing", 
-        subject: "Python & Robotics", 
-        qualification: "B.Tech CSE, MCA", 
-        joiningDate: "2023-05-10", 
-        phone: "+91 98765 11006", 
-        email: "jain.deepak@school.edu.in", 
-        status: "active" 
-    }
-];
-
 const DEPARTMENTS = ["All", "Mathematics", "Physics", "Chemistry", "English", "Social Science", "Computer Science"];
 const WINGS = ["All Wings", "Sr. Secondary", "Secondary Wing", "Middle Wing", "Primary Wing"];
 
@@ -138,37 +57,56 @@ const getAvatarColor = (dept: string) => {
     }
 };
 
+interface BackendTeacher {
+    _id?: string;
+    id?: string;
+    employeeId?: string;
+    name?: string;
+    department?: string;
+    wing?: string;
+    subjects?: string[];
+    subject?: string;
+    qualification?: string;
+    createdAt?: string;
+    phone?: string;
+    email?: string;
+    status?: string;
+}
+
+const mapBackendTeacher = (item: BackendTeacher): TeacherItem => ({
+    id: item._id || item.id || "",
+    employeeId: item.employeeId || "EMP202101",
+    name: item.name || "Teacher",
+    department: item.department || "General",
+    wing: item.wing || "Secondary Wing",
+    subject:
+        Array.isArray(item.subjects) && item.subjects.length > 0
+            ? item.subjects.join(", ")
+            : item.subject || item.department || "Academics",
+    qualification: item.qualification || "M.Sc., B.Ed Qualified",
+    joiningDate: item.createdAt ? new Date(item.createdAt).toISOString().split("T")[0] : "2022-06-15",
+    phone: item.phone || "+91 98765 11000",
+    email: item.email || `${(item.name || "teacher").toLowerCase().replace(/[^a-z]/g, "")}@school.edu.in`,
+    status: (item.status || "ACTIVE").toLowerCase() as "active" | "inactive"
+});
+
 const AllTeachers = () => {
     const [teachers, setTeachers] = useState<TeacherItem[]>([]);
-    const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [selectedDept, setSelectedDept] = useState("All");
     const [selectedWing, setSelectedWing] = useState("All Wings");
     const [selectedStatus, setSelectedStatus] = useState("all");
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
+    const [loading, setLoading] = useState(true);
 
     // Fetch teachers from backend
     const fetchTeachers = async () => {
         try {
-            setLoading(true);
-            const res = await api.get("/teachers");
+            const res = await api.get<{ data: BackendTeacher[] }>("/teachers");
             if (res.data?.data && Array.isArray(res.data.data)) {
-                const mapped: TeacherItem[] = res.data.data.map((item: any) => ({
-                    id: item._id || item.id,
-                    employeeId: item.employeeId || "EMP202101",
-                    name: item.name || "Teacher",
-                    department: item.department || "General",
-                    wing: item.wing || "Secondary Wing",
-                    subject: Array.isArray(item.subjects) && item.subjects.length > 0 ? item.subjects.join(", ") : (item.subject || item.department || "Academics"),
-                    qualification: item.qualification || "M.Sc., B.Ed Qualified",
-                    joiningDate: item.createdAt ? new Date(item.createdAt).toISOString().split("T")[0] : "2022-06-15",
-                    phone: item.phone || "+91 98765 11000",
-                    email: item.email || `${(item.name || "teacher").toLowerCase().replace(/[^a-z]/g, "")}@school.edu.in`,
-                    status: (item.status || "ACTIVE").toLowerCase() as "active" | "inactive"
-                }));
-                setTeachers(mapped);
+                setTeachers(res.data.data.map(mapBackendTeacher));
             }
-        } catch (err) {
+        } catch (err: unknown) {
             console.error("Error fetching teachers from backend:", err);
         } finally {
             setLoading(false);
@@ -176,7 +114,22 @@ const AllTeachers = () => {
     };
 
     useEffect(() => {
-        fetchTeachers();
+        let active = true;
+        api.get<{ data: BackendTeacher[] }>("/teachers")
+            .then((res) => {
+                if (active && res.data?.data && Array.isArray(res.data.data)) {
+                    setTeachers(res.data.data.map(mapBackendTeacher));
+                }
+            })
+            .catch((err: unknown) => {
+                console.error("Error fetching teachers from backend:", err);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     // Modal state
@@ -263,26 +216,24 @@ const AllTeachers = () => {
         }
 
         if (editingId) {
-            setTeachers(prev =>
-                prev.map(t => {
-                    if (t.id === editingId) {
-                        return { 
-                            ...t, 
-                            name: name.trim(), 
-                            employeeId: empId.trim(), 
-                            department: dept, 
-                            wing,
-                            subject: subject.trim(), 
-                            qualification: qualification.trim(), 
-                            joiningDate: joining, 
-                            phone: phone.trim(), 
-                            email: email.trim() 
-                        };
-                    }
-                    return t;
-                })
-            );
-            toast.success(`Teacher profile for ${name} updated!`);
+            try {
+                await api.patch(`/teachers/${editingId}`, {
+                    name: name.trim(),
+                    employeeId: empId.trim(),
+                    department: dept,
+                    wing,
+                    subjects: subject.split(",").map((s) => s.trim()).filter(Boolean),
+                    qualification: qualification.trim(),
+                    phone: phone.trim(),
+                    email: email.trim()
+                });
+                toast.success(`Teacher profile for ${name} updated!`);
+                await fetchTeachers();
+            } catch (err: unknown) {
+                const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to update teacher profile.";
+                toast.error(msg);
+                return;
+            }
         } else {
             try {
                 await api.post("/teachers", {
@@ -297,33 +248,28 @@ const AllTeachers = () => {
                     joiningDate: joining
                 });
                 toast.success(`Teacher registered. Login credentials were emailed to ${email}.`);
-                fetchTeachers();
-            } catch (err: any) {
+                await fetchTeachers();
+            } catch (err: unknown) {
                 console.error("Teacher registration failed:", err);
-                toast.error(err.response?.data?.message || "Teacher registration failed. Check email settings.");
+                const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Teacher registration failed. Check email settings.";
+                toast.error(msg);
                 return;
             }
         }
         handleFormClose();
     };
 
-    const handleStatusToggle = async (id: string, name: string) => {
-        const teacher = teachers.find(t => t.id === id);
+    const handleStatusToggle = async (id: string, teacherName: string) => {
+        const teacher = teachers.find((t) => t.id === id);
         const nextStatus = teacher?.status === "active" ? "inactive" : "active";
         try {
             await api.patch(`/teachers/${id}/status`, { status: nextStatus.toUpperCase() });
-            fetchTeachers();
-        } catch (err) {
-            setTeachers(prev =>
-                prev.map(t => {
-                    if (t.id === id) {
-                        return { ...t, status: nextStatus };
-                    }
-                    return t;
-                })
-            );
+            await fetchTeachers();
+            toast.success(`${teacherName} is now marked ${nextStatus.toUpperCase()}`);
+        } catch (err: unknown) {
+            const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to update teacher status.";
+            toast.error(msg);
         }
-        toast.success(`${name} is now marked ${nextStatus.toUpperCase()}`);
     };
 
     const handleViewProfile = (t: TeacherItem) => {
