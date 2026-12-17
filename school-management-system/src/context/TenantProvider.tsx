@@ -72,7 +72,9 @@ const applyThemeColor = (hex: string) => {
 
 export const TenantProvider = ({ children }: { children: ReactNode }) => {
     const [tenant, setTenant] = useState<Tenant | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState<boolean>(() =>
+        Boolean(extractHostSubdomain(window.location.hostname) || localStorage.getItem("tenantSubdomain"))
+    );
     const [error, setError] = useState<string | null>(null);
     const [subdomain, setSubdomain] = useState<string | null>(() => {
         const hostSub = extractHostSubdomain(window.location.hostname);
