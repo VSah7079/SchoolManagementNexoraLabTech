@@ -1,16 +1,16 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { 
-    DollarSign, 
-    Search, 
-    Plus, 
-    Trash2, 
-    X, 
-    ShieldCheck, 
-    TrendingDown, 
-    Building2, 
-    Zap, 
-    Briefcase, 
+import {
+    DollarSign,
+    Search,
+    Plus,
+    Trash2,
+    X,
+    ShieldCheck,
+    TrendingDown,
+    Building2,
+    Zap,
+    Briefcase,
     FileSpreadsheet,
     ArrowUpRight,
     LayoutGrid,
@@ -170,8 +170,8 @@ const Expenses = () => {
 
     // Filter Logic
     const filteredExpenses = expenses.filter(ex => {
-        const matchesSearch = 
-            ex.payeeName.toLowerCase().includes(search.toLowerCase()) || 
+        const matchesSearch =
+            ex.payeeName.toLowerCase().includes(search.toLowerCase()) ||
             ex.expenseCode.toLowerCase().includes(search.toLowerCase()) ||
             ex.note.toLowerCase().includes(search.toLowerCase());
         const matchesCategory = selectedCategory === "ALL" || ex.category === selectedCategory;
@@ -294,11 +294,10 @@ const Expenses = () => {
                             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
                                 <button
                                     onClick={() => setViewMode("grid")}
-                                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "grid"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Card Grid View"
                                 >
                                     <LayoutGrid size={13} />
@@ -306,11 +305,10 @@ const Expenses = () => {
                                 </button>
                                 <button
                                     onClick={() => setViewMode("table")}
-                                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                        viewMode === "table"
-                                            ? "bg-white text-blue-600 shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
+                                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                                        ? "bg-white text-blue-600 shadow-xs"
+                                        : "text-slate-500 hover:text-slate-800"
+                                        }`}
                                     title="Table Register View"
                                 >
                                     <List size={13} />
@@ -326,11 +324,10 @@ const Expenses = () => {
                             <button
                                 key={cat}
                                 onClick={() => setSelectedCategory(cat)}
-                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    selectedCategory === cat
-                                        ? "bg-slate-900 text-white shadow-xs"
-                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                }`}
+                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${selectedCategory === cat
+                                    ? "bg-slate-900 text-white shadow-xs"
+                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                    }`}
                             >
                                 {cat === "ALL" ? "All Categories" : cat}
                             </button>
@@ -556,8 +553,8 @@ const Expenses = () => {
                                         className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white cursor-pointer"
                                     >
                                         {CATEGORIES.filter(c => c !== "ALL").map(c => (
-                                             <option key={c} value={c}>{c}</option>
-                                         ))}
+                                            <option key={c} value={c}>{c}</option>
+                                        ))}
                                     </select>
                                 </div>
                             </div>

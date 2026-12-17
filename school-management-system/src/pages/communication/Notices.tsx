@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
-import { 
-    Bell, 
-    Plus, 
-    X, 
-    Search, 
-    Trash2, 
-    ShieldCheck, 
-    Calendar, 
-    Users, 
-    Send, 
+import {
+    Bell,
+    Plus,
+    X,
+    Search,
+    Trash2,
+    ShieldCheck,
+    Calendar,
+    Users,
+    Send,
     FileText,
     Sparkles,
     CheckCircle2,
@@ -193,8 +193,8 @@ const Notices = () => {
 
     // Filter Logic
     const filteredNotices = notices.filter(n => {
-        const matchesSearch = 
-            n.title.toLowerCase().includes(search.toLowerCase()) || 
+        const matchesSearch =
+            n.title.toLowerCase().includes(search.toLowerCase()) ||
             n.content.toLowerCase().includes(search.toLowerCase()) ||
             n.noticeNo.toLowerCase().includes(search.toLowerCase());
         const matchesAudience = selectedAudience === "ALL_AUDIENCES" || n.audience === selectedAudience;
@@ -343,11 +343,10 @@ const Notices = () => {
                     <div className="flex flex-wrap gap-1.5">
                         <button
                             onClick={() => setSelectedAudience("ALL_AUDIENCES")}
-                            className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                selectedAudience === "ALL_AUDIENCES"
-                                    ? "bg-slate-900 text-white shadow-xs"
-                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                            }`}
+                            className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${selectedAudience === "ALL_AUDIENCES"
+                                ? "bg-slate-900 text-white shadow-xs"
+                                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                }`}
                         >
                             All Audiences
                         </button>
@@ -355,11 +354,10 @@ const Notices = () => {
                             <button
                                 key={aud}
                                 onClick={() => setSelectedAudience(aud)}
-                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    selectedAudience === aud
-                                        ? "bg-blue-600 text-white shadow-xs"
-                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                }`}
+                                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${selectedAudience === aud
+                                    ? "bg-blue-600 text-white shadow-xs"
+                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                    }`}
                             >
                                 {aud}
                             </button>
@@ -391,11 +389,10 @@ const Notices = () => {
                     </div>
                 ) : (
                     filteredNotices.map((n) => (
-                        <div 
-                            key={n.id} 
-                            className={`rounded-2xl border transition-all duration-200 p-5 sm:p-6 bg-white shadow-xs hover:shadow-md space-y-3.5 ${
-                                n.pinned ? "border-amber-300 ring-1 ring-amber-200/80 bg-gradient-to-r from-amber-50/20 via-white to-white" : "border-slate-200"
-                            }`}
+                        <div
+                            key={n.id}
+                            className={`rounded-2xl border transition-all duration-200 p-5 sm:p-6 bg-white shadow-xs hover:shadow-md space-y-3.5 ${n.pinned ? "border-amber-300 ring-1 ring-amber-200/80 bg-gradient-to-r from-amber-50/20 via-white to-white" : "border-slate-200"
+                                }`}
                         >
                             {/* Card Header */}
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
@@ -420,11 +417,10 @@ const Notices = () => {
                                         <div className="flex items-center gap-1 pl-2 border-l border-slate-200">
                                             <button
                                                 onClick={() => handleTogglePin(n.id, n.pinned)}
-                                                className={`p-1.5 rounded-lg text-xs transition cursor-pointer ${
-                                                    n.pinned 
-                                                        ? "text-amber-600 hover:bg-amber-100" 
-                                                        : "text-slate-400 hover:text-amber-600 hover:bg-amber-50"
-                                                }`}
+                                                className={`p-1.5 rounded-lg text-xs transition cursor-pointer ${n.pinned
+                                                    ? "text-amber-600 hover:bg-amber-100"
+                                                    : "text-slate-400 hover:text-amber-600 hover:bg-amber-50"
+                                                    }`}
                                                 title={n.pinned ? "Unpin notice" : "Pin notice to top"}
                                             >
                                                 <Sparkles size={15} />
@@ -683,7 +679,7 @@ const Notices = () => {
 
                         <div className="space-y-3">
                             <h2 className="text-xl font-black text-slate-900">{viewNotice.title}</h2>
-                            
+
                             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 py-2 border-y border-slate-100">
                                 <span>Published: <strong>{viewNotice.datePublished}</strong></span>
                                 <span>•</span>
@@ -709,6 +705,10 @@ const Notices = () => {
                 </div>
             )}
         </div>
+    );
+};
+
+export default Notices;
     );
 };
 

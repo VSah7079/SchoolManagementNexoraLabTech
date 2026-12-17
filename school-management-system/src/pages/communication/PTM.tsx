@@ -151,20 +151,19 @@ const PTM = () => {
                 {/* List of PTM Requests */}
                 <div className="space-y-6 max-w-4xl">
                     <h3 className="text-xs font-extrabold text-slate-450 uppercase tracking-wider">Scheduled & Requested Appointments</h3>
-                    
+
                     {ptmList.map((ptm) => (
-                        <div 
+                        <div
                             key={ptm.id}
                             className="rounded-2xl border border-slate-205 bg-white p-6 shadow-sm hover:shadow-md hover:border-slate-300 transition duration-200"
                         >
                             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                                 <div className="space-y-3 flex-1">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${
-                                            ptm.type === "ONLINE"
-                                                ? "bg-purple-50 text-purple-700 border-purple-100"
-                                                : "bg-orange-50 text-orange-700 border-orange-100"
-                                        }`}>
+                                        <span className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${ptm.type === "ONLINE"
+                                            ? "bg-purple-50 text-purple-700 border-purple-100"
+                                            : "bg-orange-50 text-orange-700 border-orange-100"
+                                            }`}>
                                             {ptm.type === "ONLINE" ? "Online Call" : "In-Person Meet"}
                                         </span>
                                         {getStatusBadge(ptm.status)}
@@ -278,8 +277,8 @@ const PTM = () => {
                                     <button type="button" onClick={() => setShowConcludeModal(false)} className="px-4 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 font-bold text-xs text-slate-655 cursor-pointer">
                                         Cancel
                                     </button>
-                                    <button 
-                                        type="submit" 
+                                    <button
+                                        type="submit"
                                         disabled={remarks.trim().length < 5}
                                         className="bg-emerald-600 hover:bg-emerald-705 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-lg px-5 py-2 text-xs transition cursor-pointer shadow-md shadow-emerald-500/20"
                                     >
@@ -320,18 +319,17 @@ const PTM = () => {
                 {/* Ptm Meetings Timeline List */}
                 <div className="space-y-6 max-w-4xl">
                     {ptmList.map((ptm) => (
-                        <div 
+                        <div
                             key={ptm.id}
                             className="rounded-2xl border border-slate-205 bg-white p-6 shadow-sm hover:shadow-md hover:border-slate-300 transition duration-200"
                         >
                             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                                 <div className="space-y-3 flex-1">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className={`text-xxs font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${
-                                            ptm.type === "ONLINE"
-                                                ? "bg-purple-50 text-purple-700 border-purple-100"
-                                                : "bg-orange-50 text-orange-700 border-orange-100"
-                                        }`}>
+                                        <span className={`text-xxs font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${ptm.type === "ONLINE"
+                                            ? "bg-purple-50 text-purple-700 border-purple-100"
+                                            : "bg-orange-50 text-orange-700 border-orange-100"
+                                            }`}>
                                             {ptm.type === "ONLINE" ? "Online Call" : "In-Person Meet"}
                                         </span>
                                         {getStatusBadge(ptm.status)}
@@ -421,22 +419,20 @@ const PTM = () => {
                                         <button
                                             type="button"
                                             onClick={() => setType("ONLINE")}
-                                            className={`py-3 rounded-xl border text-xs font-semibold cursor-pointer transition ${
-                                                type === "ONLINE"
-                                                    ? "border-blue-600 bg-blue-50/30 text-blue-600 font-bold"
-                                                    : "border-slate-202 bg-white text-slate-500 hover:bg-slate-50"
-                                            }`}
+                                            className={`py-3 rounded-xl border text-xs font-semibold cursor-pointer transition ${type === "ONLINE"
+                                                ? "border-blue-600 bg-blue-50/30 text-blue-600 font-bold"
+                                                : "border-slate-202 bg-white text-slate-500 hover:bg-slate-50"
+                                                }`}
                                         >
                                             Online Video Call
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setType("IN_PERSON")}
-                                            className={`py-3 rounded-xl border text-xs font-semibold cursor-pointer transition ${
-                                                type === "IN_PERSON"
-                                                    ? "border-blue-600 bg-blue-50/30 text-blue-600 font-bold"
-                                                    : "border-slate-202 bg-white text-slate-500 hover:bg-slate-50"
-                                            }`}
+                                            className={`py-3 rounded-xl border text-xs font-semibold cursor-pointer transition ${type === "IN_PERSON"
+                                                ? "border-blue-600 bg-blue-50/30 text-blue-600 font-bold"
+                                                : "border-slate-202 bg-white text-slate-500 hover:bg-slate-50"
+                                                }`}
                                         >
                                             In-Person Campus Visit
                                         </button>
@@ -492,8 +488,8 @@ const PTM = () => {
                                     <button type="button" onClick={() => setShowBookModal(false)} className="px-4 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 font-bold text-xs text-slate-655 cursor-pointer">
                                         Cancel
                                     </button>
-                                    <button 
-                                        type="submit" 
+                                    <button
+                                        type="submit"
                                         disabled={purpose.trim().length < 5 || !date || isDateInvalid}
                                         className="bg-blue-600 hover:bg-blue-750 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-lg px-5 py-2 text-xs transition cursor-pointer shadow-md shadow-blue-500/20"
                                     >
