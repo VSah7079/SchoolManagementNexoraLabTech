@@ -155,12 +155,15 @@ interface SubscriptionInvoice {
     amount: number;
     currency: string;
     billingCycle: string;
-    status: "PAID" | "PENDING" | "FAILED" | "CANCELLED";
+    periodMonths?: number;
+    status: "PAID" | "PENDING" | "PENDING_APPROVAL" | "REJECTED" | "FAILED" | "CANCELLED";
     paymentMethod: string;
     transactionId: string;
     periodStart: string;
     periodEnd: string;
     notes?: string;
+    rejectionReason?: string;
+    requestedBy?: { name: string; email: string } | null;
     createdAt: string;
 }
 
@@ -193,6 +196,8 @@ interface PlatformSettings {
         provider: string;
         testMode: boolean;
         keyId: string;
+        upiId?: string;
+        bankDetails?: string;
     };
 }
 
@@ -836,6 +841,49 @@ export default function SuperAdminDashboard() {
         }
     };
 
+    const handleApproveInvoice = async (inv: SubscriptionInvoice) => {
+        setUpdatingInvoiceId(inv._id);
+        try {
+            await api.put(`/super-admin/invoices/${inv._id}/approve`, {});
+            toast.success(`Approved ${inv.plan} plan for ${inv.schoolName}!`);
+            fetchAllData();
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "Failed to approve request"));
+        } finally {
+            setUpdatingInvoiceId(null);
+        }
+    };
+
+    const promptRejectInvoice = (inv: SubscriptionInvoice) => {
+        setConfirmModal({
+            open: true,
+            title: `Reject Request ${inv.invoiceNumber}?`,
+            message: `Reject plan upgrade request for '${inv.schoolName}' (${inv.plan} • ₹${inv.amount.toLocaleString("en-IN")} • UTR: ${inv.transactionId})?`,
+            confirmText: "Reject Request",
+            danger: true,
+            onConfirm: async () => {
+                setConfirmModal((prev) => ({ ...prev, open: false }));
+                setUpdatingInvoiceId(inv._id);
+                try {
+                    await api.put(`/super-admin/invoices/${inv._id}/reject`, {
+                        reason: "Transaction reference could not be verified by Super Admin"
+                    });
+                    toast.success(`Rejected request ${inv.invoiceNumber}`);
+                    fetchAllData();
+                } catch (err: unknown) {
+                    toast.error(getErrorMessage(err, "Failed to reject request"));
+                } finally {
+                    setUpdatingInvoiceId(null);
+                }
+            }
+        });
+    };
+
+    const pendingApprovalInvoices = useMemo(
+        () => invoices.filter((inv) => inv.status === "PENDING_APPROVAL"),
+        [invoices]
+    );
+
     // ============================================================================
     // USER MANAGEMENT & ADD ADMIN
     // ============================================================================
@@ -1114,12 +1162,13 @@ export default function SuperAdminDashboard() {
                         { id: "overview", label: "Overview & Analytics", count: null, icon: BarChart3 },
                         { id: "schools", label: "School Tenants", count: schools.length, icon: Building2 },
                         { id: "plans", label: "SaaS Plans", count: plans.length, icon: Layers },
-                        { id: "billing", label: "Billing & Ledger", count: invoices.length, icon: CreditCard },
+                        { id: "billing", label: "Billing & Ledger", count: invoices.length, alertCount: pendingApprovalInvoices.length, icon: CreditCard },
                         { id: "users", label: "Platform Users", count: users.length, icon: Users },
                         { id: "settings", label: "System & Broadcasts", count: null, icon: Settings }
                     ].map((tab) => {
                         const Icon = tab.icon;
                         const isActive = currentTab === tab.id;
+                        const pendingAlert = "alertCount" in tab && tab.alertCount ? tab.alertCount : 0;
                         return (
                             <button
                                 key={tab.id}
@@ -1132,7 +1181,11 @@ export default function SuperAdminDashboard() {
                             >
                                 <Icon className={`h-4 w-4 ${isActive ? "text-white" : "text-slate-400"}`} />
                                 <span>{tab.label}</span>
-                                {tab.count !== null && (
+                                {pendingAlert > 0 ? (
+                                    <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-white animate-pulse">
+                                        {pendingAlert} Pending
+                                    </span>
+                                ) : tab.count !== null ? (
                                     <span
                                         className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-black ${
                                             isActive
@@ -1142,7 +1195,7 @@ export default function SuperAdminDashboard() {
                                     >
                                         {tab.count}
                                     </span>
-                                )}
+                                ) : null}
                             </button>
                         );
                     })}
@@ -2056,6 +2109,88 @@ export default function SuperAdminDashboard() {
                ============================================================================ */}
             {currentTab === "billing" && (
                 <div className="space-y-4 animate-fadeIn">
+                    {/* Pending Plan Purchase / Upgrade Approval Queue */}
+                    {pendingApprovalInvoices.length > 0 && (
+                        <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                    <span className="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0">
+                                        <Clock className="h-4 w-4" />
+                                    </span>
+                                    <div>
+                                        <h3 className="text-sm font-black text-amber-950">
+                                            Pending Plan Purchase &amp; Upgrade Requests ({pendingApprovalInvoices.length})
+                                        </h3>
+                                        <p className="text-[11px] text-amber-800">
+                                            Verify UTR / transaction reference and approve to immediately activate the school plan.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {pendingApprovalInvoices.map((reqInv) => (
+                                    <div
+                                        key={reqInv._id}
+                                        className="bg-white rounded-xl border border-amber-200/80 p-4 flex flex-col justify-between gap-3 shadow-2xs"
+                                    >
+                                        <div className="flex items-start justify-between gap-2 min-w-0">
+                                            <div className="min-w-0 flex-1">
+                                                <div className="text-xs font-black text-slate-900 truncate">{reqInv.schoolName}</div>
+                                                <div className="text-[11px] font-mono text-slate-500 mt-0.5 truncate">
+                                                    {reqInv.invoiceNumber} • UTR: <strong className="text-blue-700">{reqInv.transactionId}</strong>
+                                                </div>
+                                                {reqInv.requestedBy && (
+                                                    <div className="text-[10px] text-slate-400 mt-0.5 truncate">
+                                                        Submitted by {reqInv.requestedBy.name} ({reqInv.requestedBy.email})
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="text-right shrink-0">
+                                                <div className="text-sm font-black text-slate-900 tabular-nums">
+                                                    ₹{reqInv.amount.toLocaleString("en-IN")}
+                                                </div>
+                                                <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-50 text-purple-700 border border-purple-200">
+                                                    {reqInv.plan} • {reqInv.billingCycle}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        {reqInv.notes && (
+                                            <p className="text-[11px] text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100 break-words">
+                                                {reqInv.notes}
+                                            </p>
+                                        )}
+
+                                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                                            <button
+                                                type="button"
+                                                disabled={updatingInvoiceId === reqInv._id}
+                                                onClick={() => promptRejectInvoice(reqInv)}
+                                                className="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                                            >
+                                                Reject
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={updatingInvoiceId === reqInv._id}
+                                                onClick={() => handleApproveInvoice(reqInv)}
+                                                className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                                            >
+                                                {updatingInvoiceId === reqInv._id ? (
+                                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                ) : (
+                                                    <CheckCircle className="h-3.5 w-3.5" />
+                                                )}
+                                                <span>Approve &amp; Activate</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     {/* Invoice Filter Bar */}
                     <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
                         <div className="relative flex-1 xl:max-w-md">
@@ -2076,8 +2211,10 @@ export default function SuperAdminDashboard() {
                                 className="w-full sm:w-auto rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
                             >
                                 <option value="ALL">All Invoices</option>
+                                <option value="PENDING_APPROVAL">PENDING APPROVAL</option>
                                 <option value="PAID">PAID</option>
                                 <option value="PENDING">PENDING</option>
+                                <option value="REJECTED">REJECTED</option>
                                 <option value="FAILED">FAILED</option>
                                 <option value="CANCELLED">CANCELLED</option>
                             </select>
@@ -2150,32 +2287,45 @@ export default function SuperAdminDashboard() {
                                                         className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
                                                             inv.status === "PAID"
                                                                 ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                                : inv.status === "FAILED"
+                                                                : inv.status === "FAILED" || inv.status === "REJECTED"
                                                                 ? "bg-rose-50 text-rose-700 border border-rose-200"
                                                                 : inv.status === "CANCELLED"
                                                                 ? "bg-slate-100 text-slate-600 border border-slate-200"
                                                                 : "bg-amber-50 text-amber-700 border border-amber-200"
                                                         }`}
                                                     >
-                                                        {inv.status}
+                                                        {inv.status.replace("_", " ")}
                                                     </span>
-                                                    <select
-                                                        value={inv.status}
-                                                        disabled={updatingInvoiceId === inv._id}
-                                                        onChange={(e) =>
-                                                            handleUpdateInvoiceStatus(
-                                                                inv._id,
-                                                                e.target.value as SubscriptionInvoice["status"]
-                                                            )
-                                                        }
-                                                        aria-label={`Change status for ${inv.invoiceNumber}`}
-                                                        className="rounded-lg bg-slate-50 border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-600 focus:outline-none cursor-pointer disabled:opacity-50"
-                                                    >
-                                                        <option value="PAID">PAID</option>
-                                                        <option value="PENDING">PENDING</option>
-                                                        <option value="FAILED">FAILED</option>
-                                                        <option value="CANCELLED">CANCELLED</option>
-                                                    </select>
+                                                    {inv.status === "PENDING_APPROVAL" ? (
+                                                        <button
+                                                            type="button"
+                                                            disabled={updatingInvoiceId === inv._id}
+                                                            onClick={() => handleApproveInvoice(inv)}
+                                                            className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-[10px] font-black transition cursor-pointer disabled:opacity-50"
+                                                        >
+                                                            Approve
+                                                        </button>
+                                                    ) : (
+                                                        <select
+                                                            value={inv.status}
+                                                            disabled={updatingInvoiceId === inv._id}
+                                                            onChange={(e) =>
+                                                                handleUpdateInvoiceStatus(
+                                                                    inv._id,
+                                                                    e.target.value as SubscriptionInvoice["status"]
+                                                                )
+                                                            }
+                                                            aria-label={`Change status for ${inv.invoiceNumber}`}
+                                                            className="rounded-lg bg-slate-50 border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-600 focus:outline-none cursor-pointer disabled:opacity-50"
+                                                        >
+                                                            <option value="PAID">PAID</option>
+                                                            <option value="PENDING">PENDING</option>
+                                                            <option value="PENDING_APPROVAL">PENDING APPROVAL</option>
+                                                            <option value="REJECTED">REJECTED</option>
+                                                            <option value="FAILED">FAILED</option>
+                                                            <option value="CANCELLED">CANCELLED</option>
+                                                        </select>
+                                                    )}
                                                 </div>
                                             </td>
                                             <td className="px-5 py-4 text-right text-slate-500 text-[11px]">
@@ -2206,14 +2356,14 @@ export default function SuperAdminDashboard() {
                                             className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${
                                                 inv.status === "PAID"
                                                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                    : inv.status === "FAILED"
+                                                    : inv.status === "FAILED" || inv.status === "REJECTED"
                                                     ? "bg-rose-50 text-rose-700 border border-rose-200"
                                                     : inv.status === "CANCELLED"
                                                     ? "bg-slate-100 text-slate-600 border border-slate-200"
                                                     : "bg-amber-50 text-amber-700 border border-amber-200"
                                             }`}
                                         >
-                                            {inv.status}
+                                            {inv.status.replace("_", " ")}
                                         </span>
                                     </div>
 
@@ -2242,6 +2392,8 @@ export default function SuperAdminDashboard() {
                                             >
                                                 <option value="PAID">PAID</option>
                                                 <option value="PENDING">PENDING</option>
+                                                <option value="PENDING_APPROVAL">PENDING APPROVAL</option>
+                                                <option value="REJECTED">REJECTED</option>
                                                 <option value="FAILED">FAILED</option>
                                                 <option value="CANCELLED">CANCELLED</option>
                                             </select>
@@ -2519,6 +2671,53 @@ export default function SuperAdminDashboard() {
                                         value={settingsForm.supportPhone}
                                         onChange={(e) => setSettingsForm({ ...settingsForm, supportPhone: e.target.value })}
                                         className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-blue-600 transition"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Payment Collection Details for Schools */}
+                            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+                                <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                                    <CreditCard className="h-4 w-4 text-blue-600" /> Payment Collection (UPI / Bank Transfer)
+                                </span>
+                                <div>
+                                    <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
+                                        Collection UPI ID
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="e.g. nexoralab@okicici"
+                                        value={settingsForm.paymentGateway?.upiId || ""}
+                                        onChange={(e) =>
+                                            setSettingsForm({
+                                                ...settingsForm,
+                                                paymentGateway: {
+                                                    ...settingsForm.paymentGateway,
+                                                    upiId: e.target.value
+                                                }
+                                            })
+                                        }
+                                        className="w-full rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-600"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
+                                        Bank Transfer Details (Shown on Upgrade Checkout)
+                                    </label>
+                                    <textarea
+                                        rows={2}
+                                        placeholder="Account Name, Bank Name, Account Number, IFSC..."
+                                        value={settingsForm.paymentGateway?.bankDetails || ""}
+                                        onChange={(e) =>
+                                            setSettingsForm({
+                                                ...settingsForm,
+                                                paymentGateway: {
+                                                    ...settingsForm.paymentGateway,
+                                                    bankDetails: e.target.value
+                                                }
+                                            })
+                                        }
+                                        className="w-full rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-blue-600"
                                     />
                                 </div>
                             </div>

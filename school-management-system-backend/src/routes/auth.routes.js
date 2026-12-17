@@ -3,34 +3,80 @@ import jwt from "jsonwebtoken";
 import { User } from "../models/User.js";
 import { School } from "../models/School.js";
 import { AcademicYear } from "../models/AcademicYear.js";
+import { SubscriptionInvoice } from "../models/SubscriptionInvoice.js";
+import {
+    getActivePlansWithFallback,
+    getPlatformPaymentConfig,
+    resolvePlanPricing
+} from "../utils/subscriptionHelpers.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
 
 const router = Router();
 
+// Public SaaS Plans & Payment Coordinates for Onboarding / Purchase
+router.get("/plans", asyncHandler(async (req, res) => {
+    const [plans, paymentConfig] = await Promise.all([
+        getActivePlansWithFallback(),
+        getPlatformPaymentConfig()
+    ]);
+
+    res.status(200).json(new ApiResponse(200, {
+        plans,
+        paymentInfo: {
+            platformName: paymentConfig.platformName,
+            supportEmail: paymentConfig.supportEmail,
+            supportPhone: paymentConfig.supportPhone,
+            upiId: paymentConfig.upiId,
+            bankDetails: paymentConfig.bankDetails,
+            razorpayEnabled: paymentConfig.razorpayEnabled
+        }
+    }, "Public plans retrieved successfully"));
+}));
+
 // Self-Register a new School (Tenant) and Admin user (Director)
 router.post("/register-school", asyncHandler(async (req, res) => {
-    const { name, subdomain, email, phone, address, adminName, adminEmail, adminPassword } = req.body;
+    const {
+        name,
+        subdomain,
+        email,
+        phone,
+        address,
+        adminName,
+        adminEmail,
+        adminPassword,
+        selectedPlan,
+        billingCycle,
+        paymentMethod,
+        transactionId,
+        paymentNotes
+    } = req.body;
 
     if (!name || !subdomain || !email || !phone || !address || !adminName || !adminEmail || !adminPassword) {
         throw new ApiError(400, "All fields are required to register your school");
     }
 
+    if (String(adminPassword).length < 6) {
+        throw new ApiError(400, "Admin password must be at least 6 characters long");
+    }
+
     // 1. Verify subdomain syntax (lowercase letters, numbers and hyphens only)
+    const cleanSubdomain = String(subdomain).trim().toLowerCase();
     const subdomainRegex = /^[a-z0-9-]+$/;
-    if (!subdomainRegex.test(subdomain)) {
+    if (!subdomainRegex.test(cleanSubdomain)) {
         throw new ApiError(400, "Subdomain must contain only lowercase letters, numbers, and hyphens");
     }
 
     // 2. Check if subdomain is already registered
-    const subdomainExists = await School.findOne({ subdomain: subdomain.toLowerCase() });
+    const subdomainExists = await School.findOne({ subdomain: cleanSubdomain });
     if (subdomainExists) {
         throw new ApiError(409, "This subdomain is already taken by another school");
     }
 
     // 3. Check if admin email is already registered
-    const emailExists = await User.findOne({ email: adminEmail.toLowerCase() });
+    const cleanAdminEmail = String(adminEmail).trim().toLowerCase();
+    const emailExists = await User.findOne({ email: cleanAdminEmail });
     if (emailExists) {
         throw new ApiError(409, "Admin email is already registered");
     }
@@ -38,32 +84,32 @@ router.post("/register-school", asyncHandler(async (req, res) => {
     // 4. Generate unique school code
     const code = `SCH-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
-    // 5. Create School record
+    // 5. Create School record (Always starts on 14-day Free Trial until paid plan is verified/approved)
     const school = await School.create({
-        name,
+        name: name.trim(),
         code,
-        subdomain: subdomain.toLowerCase(),
-        email,
-        phone,
-        address,
+        subdomain: cleanSubdomain,
+        email: email.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
         subscriptionPlan: "FREE",
         subscriptionStatus: "TRIAL",
-        subscriptionExpiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 14-day trial
+        subscriptionExpiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
         settings: {
             themeColor: "#3b82f6",
             logoUrl: "",
-            customName: name
+            customName: name.trim()
         }
     });
 
-    // 6. Create Admin User
+    // 6. Create Admin User (Director)
     const user = await User.create({
         schoolId: school._id,
-        name: adminName,
-        email: adminEmail.toLowerCase(),
+        name: adminName.trim(),
+        email: cleanAdminEmail,
         password: adminPassword,
         role: "DIRECTOR",
-        phone,
+        phone: phone.trim(),
         status: "ACTIVE"
     });
 
@@ -76,7 +122,47 @@ router.post("/register-school", asyncHandler(async (req, res) => {
         status: "ACTIVE"
     });
 
-    res.status(201).json(new ApiResponse(201, { school, user }, "School registered successfully. You can now login."));
+    // 8. If a Paid Plan was selected and payment reference (UTR) submitted, log PENDING_APPROVAL invoice for Super Admin
+    const requestedPlanSlug = (selectedPlan || "FREE").trim().toUpperCase();
+    let purchaseRequest = null;
+    if (requestedPlanSlug !== "FREE" && transactionId && String(transactionId).trim()) {
+        const pricing = await resolvePlanPricing(requestedPlanSlug, billingCycle || "YEARLY");
+        const startDate = new Date();
+        const endDate = new Date(Date.now() + (pricing.periodMonths >= 12 ? 365 : 30) * 24 * 60 * 60 * 1000);
+        purchaseRequest = await SubscriptionInvoice.create({
+            invoiceNumber: `REQ-${Date.now().toString().slice(-6)}`,
+            schoolId: school._id,
+            schoolName: school.name,
+            plan: pricing.slug,
+            amount: pricing.amount,
+            currency: "INR",
+            billingCycle: pricing.billingCycle,
+            periodMonths: pricing.periodMonths,
+            status: "PENDING_APPROVAL",
+            paymentMethod: ["UPI", "BANK_TRANSFER", "CHEQUE", "CASH"].includes(paymentMethod) ? paymentMethod : "UPI",
+            transactionId: String(transactionId).trim(),
+            periodStart: startDate,
+            periodEnd: endDate,
+            notes: paymentNotes?.trim() || `Onboarding purchase request (${pricing.slug} ${pricing.billingCycle})`,
+            requestedBy: user._id
+        });
+    }
+
+    res.status(201).json(new ApiResponse(201, {
+        school,
+        user: {
+            id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role
+        },
+        requestedPlan: requestedPlanSlug,
+        billingCycle: billingCycle || "YEARLY",
+        purchaseRequest
+    }, purchaseRequest
+        ? "School trial activated and paid plan request submitted for Super Admin approval."
+        : "School registered with 14-day free trial. You can now login."
+    ));
 }));
 
 // Login API

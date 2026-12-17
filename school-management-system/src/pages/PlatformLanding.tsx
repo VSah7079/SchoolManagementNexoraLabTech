@@ -1870,7 +1870,7 @@ export default function PlatformLanding() {
                         </div>
 
                         <Link
-                            to="/register-school"
+                            to="/register-school?plan=FREE"
                             className="mt-8 block w-full rounded-xl bg-slate-100 hover:bg-slate-200 text-center py-3 text-xs sm:text-sm font-bold text-slate-800 transition"
                         >
                             Start Free School Trial
@@ -1909,7 +1909,7 @@ export default function PlatformLanding() {
                         </div>
 
                         <Link
-                            to="/register-school"
+                            to={`/register-school?plan=STANDARD&cycle=${billingCycle.toUpperCase()}`}
                             className="mt-8 block w-full rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-center py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-indigo-600/20 transition"
                         >
                             Register Standard School
@@ -1945,7 +1945,7 @@ export default function PlatformLanding() {
                         </div>
 
                         <Link
-                            to="/register-school"
+                            to={`/register-school?plan=PREMIUM&cycle=${billingCycle.toUpperCase()}`}
                             className="mt-8 block w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-center py-3 text-xs sm:text-sm font-bold text-white transition"
                         >
                             Get Premium School Plan

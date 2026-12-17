@@ -9,6 +9,7 @@ import { Plan } from "../models/Plan.js";
 import { SubscriptionInvoice } from "../models/SubscriptionInvoice.js";
 import { PlatformSetting } from "../models/PlatformSetting.js";
 import { verifyJWT, checkRole } from "../middlewares/auth.middleware.js";
+import { activateSchoolSubscription } from "../utils/subscriptionHelpers.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
@@ -50,10 +51,13 @@ router.get("/stats", asyncHandler(async (req, res) => {
     const totalStudents = await Student.countDocuments();
     const totalTeachers = await Teacher.countDocuments();
 
-    // Financial calculations: Total Platform Revenue from Paid Invoices
-    const revenueAggregation = await SubscriptionInvoice.aggregate([
-        { $match: { status: "PAID" } },
-        { $group: { _id: null, totalRevenue: { $sum: "$amount" } } }
+    // Total revenue & pending purchase approval requests
+    const [revenueAggregation, pendingApprovals] = await Promise.all([
+        SubscriptionInvoice.aggregate([
+            { $match: { status: "PAID" } },
+            { $group: { _id: null, totalRevenue: { $sum: "$amount" } } }
+        ]),
+        SubscriptionInvoice.countDocuments({ status: "PENDING_APPROVAL" })
     ]);
     const totalRevenue = revenueAggregation.length > 0 ? revenueAggregation[0].totalRevenue : 0;
 
@@ -96,6 +100,7 @@ router.get("/stats", asyncHandler(async (req, res) => {
         totalTeachers,
         totalRevenue,
         estimatedMRR,
+        pendingApprovals,
         recentSchools
     }, "Platform statistics retrieved successfully"));
 }));
@@ -558,7 +563,8 @@ router.get("/invoices", asyncHandler(async (req, res) => {
 
     const invoices = await SubscriptionInvoice.find(filter)
         .sort({ createdAt: -1 })
-        .populate("schoolId", "name subdomain code");
+        .populate("schoolId", "name subdomain code subscriptionPlan subscriptionStatus")
+        .populate("requestedBy", "name email");
 
     res.status(200).json(new ApiResponse(200, invoices, "Subscription invoices retrieved successfully"));
 }));
@@ -605,10 +611,61 @@ router.post("/invoices", asyncHandler(async (req, res) => {
     res.status(201).json(new ApiResponse(201, invoice, "Invoice recorded and school subscription renewed successfully"));
 }));
 
+// Approve a school's pending subscription / upgrade request and activate plan
+router.put("/invoices/:id/approve", asyncHandler(async (req, res) => {
+    const invoice = await SubscriptionInvoice.findById(req.params.id);
+    if (!invoice) {
+        throw new ApiError(404, "Purchase request / invoice not found");
+    }
+
+    if (invoice.status === "PAID") {
+        throw new ApiError(400, "This invoice has already been approved and marked PAID");
+    }
+
+    const months = invoice.periodMonths || (invoice.billingCycle === "YEARLY" ? 12 : 1);
+    const school = await activateSchoolSubscription(invoice.schoolId, invoice.plan, months);
+    if (!school) {
+        throw new ApiError(404, "Associated school tenant not found");
+    }
+
+    invoice.status = "PAID";
+    invoice.reviewedBy = req.user._id;
+    invoice.reviewedAt = new Date();
+    invoice.periodStart = new Date();
+    invoice.periodEnd = school.subscriptionExpiresAt;
+    if (req.body?.notes) {
+        invoice.notes = `${invoice.notes ? `${invoice.notes} | ` : ""}${req.body.notes}`;
+    }
+    await invoice.save();
+
+    res.status(200).json(new ApiResponse(200, { invoice, school }, `Approved ${invoice.plan} plan for ${school.name}!`));
+}));
+
+// Reject a school's pending purchase / upgrade request
+router.put("/invoices/:id/reject", asyncHandler(async (req, res) => {
+    const { reason } = req.body;
+    const invoice = await SubscriptionInvoice.findById(req.params.id);
+    if (!invoice) {
+        throw new ApiError(404, "Purchase request / invoice not found");
+    }
+
+    if (invoice.status === "PAID") {
+        throw new ApiError(400, "Cannot reject an already PAID invoice");
+    }
+
+    invoice.status = "REJECTED";
+    invoice.rejectionReason = reason ? String(reason).trim() : "Payment reference could not be verified";
+    invoice.reviewedBy = req.user._id;
+    invoice.reviewedAt = new Date();
+    await invoice.save();
+
+    res.status(200).json(new ApiResponse(200, invoice, `Request ${invoice.invoiceNumber} rejected`));
+}));
+
 // Update invoice payment status
 router.put("/invoices/:id/status", asyncHandler(async (req, res) => {
     const { status } = req.body;
-    if (!status || !["PAID", "PENDING", "FAILED", "CANCELLED"].includes(status)) {
+    if (!status || !["PAID", "PENDING", "PENDING_APPROVAL", "REJECTED", "FAILED", "CANCELLED"].includes(status)) {
         throw new ApiError(400, "Invalid invoice status");
     }
 

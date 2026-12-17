@@ -4,6 +4,14 @@ import { Payment } from "../models/Payment.js";
 import { Expense } from "../models/Expense.js";
 import { School } from "../models/School.js";
 import { Student } from "../models/Student.js";
+import { Teacher } from "../models/Teacher.js";
+import { SubscriptionInvoice } from "../models/SubscriptionInvoice.js";
+import {
+    activateSchoolSubscription,
+    getActivePlansWithFallback,
+    getPlatformPaymentConfig,
+    resolvePlanPricing
+} from "../utils/subscriptionHelpers.js";
 import { Parent } from "../models/Parent.js";
 import { Notification } from "../models/Notification.js";
 import { verifyJWT, checkRole } from "../middlewares/auth.middleware.js";
@@ -429,44 +437,232 @@ router.post("/reconcile-upi-payment", asyncHandler(async (req, res) => {
     }, "Transaction settled and reconciled with ledger"));
 }));
 
-// Self-Service mock subscription checkout
-router.put("/subscription-mock-checkout", asyncHandler(async (req, res) => {
+// School Subscription Overview: Real plans, quotas, payment options & invoice history
+router.get("/subscription-overview", asyncHandler(async (req, res) => {
     if (!req.user.schoolId) {
         throw new ApiError(400, "User is not associated with any school tenant");
     }
 
-    if (req.user.role !== "DIRECTOR" && req.user.role !== "PRINCIPAL" && req.user.role !== "SUPER_ADMIN") {
-        throw new ApiError(403, "Only the school director or principal can manage subscriptions");
+    const [school, plans, invoices, studentCount, teacherCount, paymentConfig] = await Promise.all([
+        School.findById(req.user.schoolId).lean(),
+        getActivePlansWithFallback(),
+        SubscriptionInvoice.find({ schoolId: req.user.schoolId }).sort({ createdAt: -1 }).lean(),
+        Student.countDocuments({ schoolId: req.user.schoolId }),
+        Teacher.countDocuments({ schoolId: req.user.schoolId }),
+        getPlatformPaymentConfig()
+    ]);
+
+    if (!school) {
+        throw new ApiError(404, "School tenant not found");
     }
 
-    const { subscriptionPlan, durationDays } = req.body;
-    if (!subscriptionPlan || !["STANDARD", "PREMIUM"].includes(subscriptionPlan)) {
-        throw new ApiError(400, "Invalid subscription plan selected");
+    const activePlanDoc = plans.find((p) => p.slug === (school.subscriptionPlan || "FREE").toUpperCase());
+
+    res.status(200).json(new ApiResponse(200, {
+        school: {
+            _id: school._id,
+            name: school.name,
+            code: school.code,
+            subdomain: school.subdomain,
+            subscriptionPlan: school.subscriptionPlan || "FREE",
+            subscriptionStatus: school.subscriptionStatus || "TRIAL",
+            subscriptionExpiresAt: school.subscriptionExpiresAt,
+            settings: school.settings
+        },
+        usage: {
+            studentCount,
+            teacherCount,
+            maxStudents: activePlanDoc?.maxStudents ?? 100,
+            maxTeachers: activePlanDoc?.maxTeachers ?? 15
+        },
+        plans,
+        invoices,
+        paymentInfo: {
+            platformName: paymentConfig.platformName,
+            supportEmail: paymentConfig.supportEmail,
+            supportPhone: paymentConfig.supportPhone,
+            upiId: paymentConfig.upiId,
+            bankDetails: paymentConfig.bankDetails,
+            razorpayEnabled: paymentConfig.razorpayEnabled
+        }
+    }, "Subscription overview retrieved"));
+}));
+
+// Create Razorpay Order for Real Online Plan Upgrade / Renewal
+router.post("/subscription/create-order", asyncHandler(async (req, res) => {
+    if (!req.user.schoolId) {
+        throw new ApiError(400, "User is not associated with any school tenant");
+    }
+    if (!["DIRECTOR", "PRINCIPAL", "SUPER_ADMIN"].includes(req.user.role)) {
+        throw new ApiError(403, "Only the school director or principal can purchase subscriptions");
     }
 
-    const days = parseInt(durationDays) || 30;
+    const { planSlug, billingCycle = "YEARLY" } = req.body;
+    const pricing = await resolvePlanPricing(planSlug, billingCycle);
+    if (pricing.amount <= 0) {
+        throw new ApiError(400, "Selected plan has zero amount and does not require checkout");
+    }
+
+    const paymentConfig = await getPlatformPaymentConfig();
+    if (!paymentConfig.razorpayEnabled) {
+        throw new ApiError(400, "Online Razorpay checkout is not configured yet. Please submit a UPI / Bank Transfer request instead.");
+    }
+
+    const razorpay = new Razorpay({
+        key_id: paymentConfig.razorpayKeyId,
+        key_secret: paymentConfig.razorpayKeySecret
+    });
+
+    const order = await razorpay.orders.create({
+        amount: Math.round(pricing.amount * 100),
+        currency: "INR",
+        receipt: `sub-${String(req.user.schoolId).slice(-8)}-${Date.now().toString().slice(-6)}`,
+        notes: {
+            schoolId: String(req.user.schoolId),
+            planSlug: pricing.slug,
+            billingCycle: pricing.billingCycle,
+            periodMonths: String(pricing.periodMonths)
+        }
+    });
+
+    res.status(201).json(new ApiResponse(201, {
+        orderId: order.id,
+        amount: order.amount,
+        currency: order.currency,
+        keyId: paymentConfig.razorpayKeyId,
+        planSlug: pricing.slug,
+        planName: pricing.name,
+        billingCycle: pricing.billingCycle,
+        periodMonths: pricing.periodMonths
+    }, "Razorpay subscription order created"));
+}));
+
+// Verify Razorpay Signature & Auto-Activate School Plan
+router.post("/subscription/verify-payment", asyncHandler(async (req, res) => {
+    if (!req.user.schoolId) {
+        throw new ApiError(400, "User is not associated with any school tenant");
+    }
+    if (!["DIRECTOR", "PRINCIPAL", "SUPER_ADMIN"].includes(req.user.role)) {
+        throw new ApiError(403, "Only the school director or principal can verify subscriptions");
+    }
+
+    const {
+        planSlug,
+        billingCycle = "YEARLY",
+        razorpayOrderId,
+        razorpayPaymentId,
+        razorpaySignature
+    } = req.body;
+
+    if (!planSlug || !razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+        throw new ApiError(400, "Missing Razorpay payment verification details");
+    }
+
+    const paymentConfig = await getPlatformPaymentConfig();
+    if (!paymentConfig.razorpayEnabled) {
+        throw new ApiError(503, "Razorpay gateway is not configured");
+    }
+
+    const expectedSignature = crypto
+        .createHmac("sha256", paymentConfig.razorpayKeySecret)
+        .update(`${razorpayOrderId}|${razorpayPaymentId}`)
+        .digest("hex");
+
+    if (
+        expectedSignature.length !== String(razorpaySignature).length ||
+        !crypto.timingSafeEqual(Buffer.from(expectedSignature), Buffer.from(String(razorpaySignature)))
+    ) {
+        throw new ApiError(400, "Invalid payment signature");
+    }
+
+    const existingInvoice = await SubscriptionInvoice.findOne({ transactionId: razorpayPaymentId });
+    if (existingInvoice) {
+        throw new ApiError(409, "This payment has already been processed");
+    }
+
+    const pricing = await resolvePlanPricing(planSlug, billingCycle);
+    const school = await activateSchoolSubscription(req.user.schoolId, pricing.slug, pricing.periodMonths);
+    if (!school) {
+        throw new ApiError(404, "School not found");
+    }
+
+    const invoice = await SubscriptionInvoice.create({
+        invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
+        schoolId: school._id,
+        schoolName: school.name,
+        plan: pricing.slug,
+        amount: pricing.amount,
+        currency: "INR",
+        billingCycle: pricing.billingCycle,
+        periodMonths: pricing.periodMonths,
+        status: "PAID",
+        paymentMethod: "RAZORPAY",
+        transactionId: razorpayPaymentId,
+        periodStart: new Date(),
+        periodEnd: school.subscriptionExpiresAt,
+        notes: `Online Razorpay checkout (${pricing.slug} - ${pricing.billingCycle})`,
+        requestedBy: req.user._id
+    });
+
+    res.status(200).json(new ApiResponse(200, { school, invoice }, "Payment verified and subscription activated!"));
+}));
+
+// Submit Manual UPI / Bank Transfer Upgrade Request (Goes to Super Admin Approval Queue)
+router.post("/subscription/request-upgrade", asyncHandler(async (req, res) => {
+    if (!req.user.schoolId) {
+        throw new ApiError(400, "User is not associated with any school tenant");
+    }
+    if (!["DIRECTOR", "PRINCIPAL", "SUPER_ADMIN"].includes(req.user.role)) {
+        throw new ApiError(403, "Only the school director or principal can submit upgrade requests");
+    }
+
+    const { planSlug, billingCycle = "YEARLY", paymentMethod = "UPI", transactionId, notes } = req.body;
+    if (!planSlug || !transactionId || !String(transactionId).trim()) {
+        throw new ApiError(400, "Plan selection and Transaction Reference / UTR number are required");
+    }
+
+    const cleanTx = String(transactionId).trim();
+    const pricing = await resolvePlanPricing(planSlug, billingCycle);
+    if (pricing.amount <= 0) {
+        throw new ApiError(400, "Free plan does not require payment verification");
+    }
 
     const school = await School.findById(req.user.schoolId);
     if (!school) {
         throw new ApiError(404, "School not found");
     }
 
-    school.subscriptionPlan = subscriptionPlan;
-    school.subscriptionStatus = "ACTIVE";
-    
-    const currentExpiry = new Date(school.subscriptionExpiresAt);
-    const baseDate = currentExpiry > new Date() ? currentExpiry : new Date();
-    school.subscriptionExpiresAt = new Date(baseDate.getTime() + days * 24 * 60 * 60 * 1000);
-
-    if (subscriptionPlan === "PREMIUM") {
-        school.settings.themeColor = school.settings.themeColor || "#8b5cf6"; 
-    } else {
-        school.settings.themeColor = school.settings.themeColor || "#3b82f6";
+    const duplicatePending = await SubscriptionInvoice.findOne({
+        schoolId: school._id,
+        transactionId: cleanTx,
+        status: "PENDING_APPROVAL"
+    });
+    if (duplicatePending) {
+        throw new ApiError(409, "A request with this transaction reference is already pending Super Admin review");
     }
 
-    await school.save();
+    const startDate = new Date();
+    const endDate = new Date(Date.now() + (pricing.periodMonths >= 12 ? 365 : 30) * 24 * 60 * 60 * 1000);
 
-    res.status(200).json(new ApiResponse(200, school, "Subscription updated successfully"));
+    const invoice = await SubscriptionInvoice.create({
+        invoiceNumber: `REQ-${Date.now().toString().slice(-6)}`,
+        schoolId: school._id,
+        schoolName: school.name,
+        plan: pricing.slug,
+        amount: pricing.amount,
+        currency: "INR",
+        billingCycle: pricing.billingCycle,
+        periodMonths: pricing.periodMonths,
+        status: "PENDING_APPROVAL",
+        paymentMethod: ["UPI", "BANK_TRANSFER", "CHEQUE", "CASH"].includes(paymentMethod) ? paymentMethod : "UPI",
+        transactionId: cleanTx,
+        periodStart: startDate,
+        periodEnd: endDate,
+        notes: notes?.trim() || `${pricing.slug} (${pricing.billingCycle}) upgrade request submitted by ${req.user.name}`,
+        requestedBy: req.user._id
+    });
+
+    res.status(201).json(new ApiResponse(201, invoice, "Upgrade request submitted! Super Admin will verify your transaction reference and activate the plan."));
 }));
 
 export default router;
