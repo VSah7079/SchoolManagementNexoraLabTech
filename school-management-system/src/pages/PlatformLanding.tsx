@@ -36,7 +36,6 @@ import {
     Bell,
     Printer,
     PhoneCall,
-    FileCheck,
     Menu
 } from "lucide-react";
 import logoImg from "../assets/nexora-logo.png";
@@ -401,34 +400,20 @@ export default function PlatformLanding() {
                     </div>
 
                     {/* Desktop Navigation Links - Responsively adapted for lg & xl */}
-                    <nav className="hidden lg:flex items-center gap-3 xl:gap-5 2xl:gap-6 text-xs xl:text-sm font-semibold text-slate-300">
+                    <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-xs xl:text-sm font-semibold text-slate-300">
                         <a href="#features" className="hover:text-indigo-400 transition-colors whitespace-nowrap">
                             School Modules
                         </a>
-                        <a href="#interactive-demo" className="hover:text-indigo-400 transition-colors flex items-center gap-1.5 whitespace-nowrap">
-                            <span>Live Sandbox</span>
-                            <span className="bg-indigo-950 text-indigo-300 border border-indigo-500/40 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">Interactive</span>
-                        </a>
-                        <button 
-                            onClick={() => setIsReportCardModalOpen(true)}
-                            className="hidden xl:flex hover:text-indigo-400 transition-colors items-center gap-1 whitespace-nowrap cursor-pointer text-slate-300"
-                        >
-                            <FileCheck className="h-3.5 w-3.5 text-purple-400" />
-                            <span>CBSE Marksheet</span>
-                        </button>
                         <a href="#solutions" className="hover:text-indigo-400 transition-colors whitespace-nowrap">
                             Role Portals
-                        </a>
-                        <a href="#roi-calculator" className="hover:text-indigo-400 transition-colors whitespace-nowrap">
-                            Savings Calculator
                         </a>
                         <a href="#pricing" className="hover:text-indigo-400 transition-colors whitespace-nowrap">
                             Pricing
                         </a>
-                        <a href="#testimonials" className="hidden 2xl:inline-block hover:text-indigo-400 transition-colors whitespace-nowrap">
+                        <a href="#testimonials" className="hover:text-indigo-400 transition-colors whitespace-nowrap">
                             Reviews
                         </a>
-                        <a href="#faq" className="hidden xl:inline-block hover:text-indigo-400 transition-colors whitespace-nowrap">
+                        <a href="#faq" className="hover:text-indigo-400 transition-colors whitespace-nowrap">
                             FAQ
                         </a>
                     </nav>
@@ -481,41 +466,12 @@ export default function PlatformLanding() {
                                 <span>School Modules</span>
                             </a>
                             <a 
-                                href="#interactive-demo" 
-                                onClick={() => setMobileMenuOpen(false)} 
-                                className="px-3 py-2 rounded-xl hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between"
-                            >
-                                <span className="flex items-center gap-2.5">
-                                    <Zap className="h-4 w-4 text-amber-400" />
-                                    <span>Live School Sandbox</span>
-                                </span>
-                                <span className="text-[10px] bg-indigo-950 text-indigo-400 font-bold px-2 py-0.5 rounded border border-indigo-500/40">Interactive</span>
-                            </a>
-                            <button 
-                                onClick={() => { setMobileMenuOpen(false); setIsReportCardModalOpen(true); }} 
-                                className="px-3 py-2 rounded-xl hover:bg-slate-800/80 text-left flex items-center justify-between text-indigo-300 cursor-pointer"
-                            >
-                                <span className="flex items-center gap-2.5">
-                                    <FileCheck className="h-4 w-4 text-purple-400" />
-                                    <span>CBSE Report Card Preview</span>
-                                </span>
-                                <span className="text-[10px] bg-purple-950/80 text-purple-300 font-bold px-1.5 py-0.5 rounded border border-purple-500/30">CBSE</span>
-                            </button>
-                            <a 
                                 href="#solutions" 
                                 onClick={() => setMobileMenuOpen(false)} 
                                 className="px-3 py-2 rounded-xl hover:bg-slate-800/80 hover:text-white transition flex items-center gap-2.5"
                             >
                                 <Users className="h-4 w-4 text-blue-400" />
                                 <span>For Principals, Teachers & Parents</span>
-                            </a>
-                            <a 
-                                href="#roi-calculator" 
-                                onClick={() => setMobileMenuOpen(false)} 
-                                className="px-3 py-2 rounded-xl hover:bg-slate-800/80 hover:text-white transition flex items-center gap-2.5"
-                            >
-                                <CreditCard className="h-4 w-4 text-emerald-400" />
-                                <span>School Savings Calculator</span>
                             </a>
                             <a 
                                 href="#pricing" 
