@@ -10,6 +10,7 @@ import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { sendTeacherCredentials } from "../services/email.service.js";
+import { provisionOrResetPortalUser, dispatchPortalCredentials } from "../utils/credentialHelpers.js";
 import crypto from "crypto";
 
 const router = Router();
@@ -24,7 +25,9 @@ router.get("/", asyncHandler(async (req, res) => {
         query.name = { $regex: search, $options: "i" };
     }
 
-    const teachers = await Teacher.find(query);
+    const teachers = await Teacher.find(query)
+        .populate("userId", "email status")
+        .sort({ createdAt: -1 });
     res.status(200).json(new ApiResponse(200, teachers, "Teachers retrieved successfully"));
 }));
 
@@ -138,10 +141,10 @@ router.post("/", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN"]), asyncHandler(asy
         : "Teacher registered. Share the login credentials manually."));
 }));
 
-// Update teacher profile details
+// Update teacher profile details & assigned classes/sections
 router.patch("/:teacherId", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN", "SUPER_ADMIN"]), asyncHandler(async (req, res) => {
     const { teacherId } = req.params;
-    const { name, employeeId, department, subjects, phone, email, wing, qualification } = req.body;
+    const { name, employeeId, department, subjects, phone, email, wing, qualification, designation, assignedClasses } = req.body;
 
     const update = {};
     if (name !== undefined) update.name = String(name).trim();
@@ -149,19 +152,72 @@ router.patch("/:teacherId", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN", "SUPER_
     if (department !== undefined) update.department = String(department).trim();
     if (Array.isArray(subjects)) update.subjects = subjects;
     if (phone !== undefined) update.phone = String(phone).trim();
-    if (email !== undefined) update.email = String(email).trim();
+    if (email !== undefined) update.email = String(email).trim().toLowerCase();
     if (wing !== undefined) update.wing = String(wing).trim();
     if (qualification !== undefined) update.qualification = String(qualification).trim();
+    if (designation !== undefined) update.designation = String(designation).trim();
+    if (assignedClasses !== undefined) update.assignedClasses = normalizeAssignedClasses(assignedClasses);
 
     const teacher = await Teacher.findOneAndUpdate(
         { _id: teacherId, schoolId: req.user.schoolId },
         update,
         { new: true }
-    );
+    ).populate("userId", "email status");
 
     if (!teacher) throw new ApiError(404, "Teacher record not found");
 
     res.status(200).json(new ApiResponse(200, teacher, "Teacher profile updated successfully"));
+}));
+
+// Generate or Reset Teacher Login ID & Password and send to their email
+router.post("/:teacherId/generate-credentials", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN", "SUPER_ADMIN"]), asyncHandler(async (req, res) => {
+    const { teacherId } = req.params;
+    const { loginEmail, customPassword, sendEmail = true } = req.body || {};
+
+    const teacher = await Teacher.findOne({ _id: teacherId, schoolId: req.user.schoolId });
+    if (!teacher) throw new ApiError(404, "Teacher record not found");
+
+    const targetEmail = (loginEmail || teacher.email || "").trim().toLowerCase();
+    const { user, loginEmail: resolvedEmail, plainPassword } = await provisionOrResetPortalUser({
+        schoolId: req.user.schoolId,
+        existingUserId: teacher.userId,
+        name: teacher.name,
+        email: targetEmail,
+        phone: teacher.phone,
+        role: "TEACHER",
+        customPassword,
+        prefix: "Tch"
+    });
+
+    teacher.userId = user._id;
+    teacher.email = resolvedEmail;
+    await teacher.save();
+
+    const assignedSummary = (teacher.assignedClasses || [])
+        .map((c) => `${c.className}${c.section ? `-${c.section}` : ""}${c.subject ? ` (${c.subject})` : ""}`)
+        .join(", ");
+
+    const delivery = await dispatchPortalCredentials({
+        schoolId: req.user.schoolId,
+        email: resolvedEmail,
+        recipientName: teacher.name,
+        roleLabel: "Teacher",
+        plainPassword,
+        sendEmail,
+        extraDetails: [
+            `Employee ID: ${teacher.employeeId}`,
+            teacher.department ? `Department: ${teacher.department}` : "",
+            assignedSummary ? `Assigned Classes: ${assignedSummary}` : ""
+        ]
+    });
+
+    const populated = await Teacher.findById(teacher._id).populate("userId", "email status");
+    res.status(200).json(new ApiResponse(200, {
+        teacher: populated,
+        ...delivery
+    }, delivery.emailSent
+        ? `Teacher credentials generated and emailed to ${resolvedEmail}`
+        : "Teacher credentials generated successfully"));
 }));
 
 // Update teacher status

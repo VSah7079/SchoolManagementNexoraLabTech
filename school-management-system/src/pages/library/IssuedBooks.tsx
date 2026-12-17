@@ -72,7 +72,7 @@ const IssuedBooks = () => {
             {/* Issued Books grid */}
             <div className="grid gap-6 md:grid-cols-2">
                 {issuedList.map((book) => (
-                    <div 
+                    <div
                         key={book.id}
                         className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md hover:border-slate-350 transition duration-200 flex flex-col justify-between"
                     >

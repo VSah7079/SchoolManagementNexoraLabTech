@@ -4,6 +4,7 @@ import { verifyJWT, checkRole } from "../middlewares/auth.middleware.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
+import { provisionOrResetPortalUser, dispatchPortalCredentials } from "../utils/credentialHelpers.js";
 
 const router = Router();
 router.use(verifyJWT);
@@ -41,6 +42,7 @@ router.get("/", asyncHandler(async (req, res) => {
 
     const parents = await Parent.find(query)
         .sort({ createdAt: -1 })
+        .populate("userId", "email status")
         .populate("children", "name admissionNumber className section");
     res.status(200).json(new ApiResponse(200, parents, "Parents list retrieved successfully"));
 }));
@@ -127,6 +129,58 @@ router.post("/:parentId/children", checkRole(["DIRECTOR", "PRINCIPAL", "TEACHER"
 
     const populated = await parent.populate("children", "name admissionNumber className section");
     res.status(200).json(new ApiResponse(200, populated, "Child linked to parent profile successfully"));
+}));
+
+// Generate or Reset Parent Login ID & Password and send to their email
+router.post("/:parentId/generate-credentials", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN", "SUPER_ADMIN"]), asyncHandler(async (req, res) => {
+    const { parentId } = req.params;
+    const { loginEmail, customPassword, sendEmail = true } = req.body || {};
+
+    const parent = await Parent.findOne({ _id: parentId, schoolId: req.user.schoolId });
+    if (!parent) throw new ApiError(404, "Parent profile not found");
+
+    const targetEmail = (loginEmail || parent.email || "").trim().toLowerCase();
+    const { user, loginEmail: resolvedEmail, plainPassword } = await provisionOrResetPortalUser({
+        schoolId: req.user.schoolId,
+        existingUserId: parent.userId,
+        name: parent.name,
+        email: targetEmail,
+        phone: parent.phone,
+        role: "PARENT",
+        customPassword,
+        prefix: "Prt"
+    });
+
+    parent.userId = user._id;
+    parent.email = resolvedEmail;
+    await parent.save();
+
+    const populated = await Parent.findById(parent._id)
+        .populate("userId", "email status")
+        .populate("children", "name admissionNumber className section");
+
+    const wardsList = (populated?.children || [])
+        .map((c) => `${c.name} (${c.className}-${c.section})`)
+        .join(", ");
+
+    const delivery = await dispatchPortalCredentials({
+        schoolId: req.user.schoolId,
+        email: resolvedEmail,
+        recipientName: parent.name,
+        roleLabel: "Parent",
+        plainPassword,
+        sendEmail,
+        extraDetails: [
+            wardsList ? `Linked Student(s): ${wardsList}` : ""
+        ]
+    });
+
+    res.status(200).json(new ApiResponse(200, {
+        parent: populated,
+        ...delivery
+    }, delivery.emailSent
+        ? `Parent credentials generated and emailed to ${resolvedEmail}`
+        : "Parent credentials generated successfully"));
 }));
 
 export default router;

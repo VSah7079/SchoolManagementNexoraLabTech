@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from "recharts";
-import { 
-    DollarSign, 
-    Search, 
-    TrendingUp, 
-    AlertCircle, 
-    CheckCircle2, 
-    Wallet, 
-    Clock, 
-    ShieldCheck, 
-    CreditCard, 
+import {
+    DollarSign,
+    Search,
+    TrendingUp,
+    AlertCircle,
+    CheckCircle2,
+    Wallet,
+    Clock,
+    ShieldCheck,
+    CreditCard,
     ArrowUpRight,
     FileSpreadsheet,
     LayoutGrid,
@@ -133,22 +133,22 @@ const FeeOverview = () => {
         ? Math.round((totalCollectedAmount / totalExpectedAmount) * 100)
         : 0);
 
-    const filteredRecords = records.filter(r => 
+    const filteredRecords = records.filter(r =>
         r.className.toLowerCase().includes(search.toLowerCase()) ||
         r.wing.toLowerCase().includes(search.toLowerCase())
     );
 
     const isStudentOrParent = role === "STUDENT" || role === "PARENT";
     const studentName = role === "STUDENT" ? (user?.name || "Student") : "Your Ward (Rahul Kumar)";
-    
+
     // Dynamic breadcrumb role title
-    const roleTitle = role === "DIRECTOR" 
-        ? "Director" 
-        : role === "PRINCIPAL" 
-        ? "Principal" 
-        : role === "PARENT" 
-        ? "Parent" 
-        : "Student";
+    const roleTitle = role === "DIRECTOR"
+        ? "Director"
+        : role === "PRINCIPAL"
+            ? "Principal"
+            : role === "PARENT"
+                ? "Parent"
+                : "Student";
 
     // 1. STUDENT OR PARENT PORTAL FEES PAGE
     if (isStudentOrParent) {
@@ -383,19 +383,19 @@ const FeeOverview = () => {
                             No class fee structures or collection entries recorded for this school yet.
                         </div>
                     ) : (
-                    <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={records.map((r) => ({ name: r.className, expected: r.totalExpected, collected: r.collected }))} margin={{ top: 10, right: 30, left: 10, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                            <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
-                            <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
-                            <RechartsTooltip 
-                                contentStyle={{ background: "#0F172A", color: "#FFF", borderRadius: 12, border: "none", fontSize: 12 }}
-                                formatter={(value: any) => [`₹${(value / 100000).toFixed(1)}L`, "Amount"]}
-                            />
-                            <Bar dataKey="expected" fill="#93C5FD" radius={[6, 6, 0, 0]} name="Expected Target" maxBarSize={45} />
-                            <Bar dataKey="collected" fill="#2563EB" radius={[6, 6, 0, 0]} name="Realized Collection" maxBarSize={45} />
-                        </BarChart>
-                    </ResponsiveContainer>
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={records.map((r) => ({ name: r.className, expected: r.totalExpected, collected: r.collected }))} margin={{ top: 10, right: 30, left: 10, bottom: 5 }}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+                                <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
+                                <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
+                                <RechartsTooltip
+                                    contentStyle={{ background: "#0F172A", color: "#FFF", borderRadius: 12, border: "none", fontSize: 12 }}
+                                    formatter={(value: any) => [`₹${(value / 100000).toFixed(1)}L`, "Amount"]}
+                                />
+                                <Bar dataKey="expected" fill="#93C5FD" radius={[6, 6, 0, 0]} name="Expected Target" maxBarSize={45} />
+                                <Bar dataKey="collected" fill="#2563EB" radius={[6, 6, 0, 0]} name="Realized Collection" maxBarSize={45} />
+                            </BarChart>
+                        </ResponsiveContainer>
                     )}
                 </div>
             </div>
@@ -427,11 +427,10 @@ const FeeOverview = () => {
                             <button
                                 type="button"
                                 onClick={() => setViewMode("grid")}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    viewMode === "grid"
-                                        ? "bg-white text-blue-600 shadow-xs font-bold"
-                                        : "text-slate-500 hover:text-slate-800"
-                                }`}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                                    ? "bg-white text-blue-600 shadow-xs font-bold"
+                                    : "text-slate-500 hover:text-slate-800"
+                                    }`}
                             >
                                 <LayoutGrid size={13} />
                                 <span>Cards</span>
@@ -439,11 +438,10 @@ const FeeOverview = () => {
                             <button
                                 type="button"
                                 onClick={() => setViewMode("table")}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    viewMode === "table"
-                                        ? "bg-white text-blue-600 shadow-xs font-bold"
-                                        : "text-slate-500 hover:text-slate-800"
-                                }`}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                                    ? "bg-white text-blue-600 shadow-xs font-bold"
+                                    : "text-slate-500 hover:text-slate-800"
+                                    }`}
                             >
                                 <List size={13} />
                                 <span>Table</span>
@@ -473,11 +471,10 @@ const FeeOverview = () => {
                                                     {r.wing}
                                                 </span>
                                             </div>
-                                            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xxs font-black border ${
-                                                r.rate >= 90
-                                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                                    : "bg-blue-50 text-blue-700 border-blue-200"
-                                            }`}>
+                                            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xxs font-black border ${r.rate >= 90
+                                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                : "bg-blue-50 text-blue-700 border-blue-200"
+                                                }`}>
                                                 {r.rate}% Collected
                                             </span>
                                         </div>
@@ -488,9 +485,9 @@ const FeeOverview = () => {
                                                 <span className="font-black text-slate-800">{r.rate}%</span>
                                             </div>
                                             <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                                                <div 
-                                                    className={`h-full rounded-full transition-all duration-500 ${r.rate >= 90 ? "bg-emerald-500" : "bg-blue-600"}`} 
-                                                    style={{ width: `${r.rate}%` }} 
+                                                <div
+                                                    className={`h-full rounded-full transition-all duration-500 ${r.rate >= 90 ? "bg-emerald-500" : "bg-blue-600"}`}
+                                                    style={{ width: `${r.rate}%` }}
                                                 />
                                             </div>
                                         </div>
@@ -568,9 +565,9 @@ const FeeOverview = () => {
                                             <td className="px-6 py-4 text-right whitespace-nowrap">
                                                 <div className="flex items-center justify-end gap-2.5">
                                                     <div className="h-1.5 w-24 bg-slate-100 rounded-full overflow-hidden">
-                                                        <div 
-                                                            className={`h-1.5 rounded-full ${r.rate >= 90 ? "bg-emerald-500" : "bg-blue-600"}`} 
-                                                            style={{ width: `${r.rate}%` }} 
+                                                        <div
+                                                            className={`h-1.5 rounded-full ${r.rate >= 90 ? "bg-emerald-500" : "bg-blue-600"}`}
+                                                            style={{ width: `${r.rate}%` }}
                                                         />
                                                     </div>
                                                     <span className="font-black text-slate-800 text-xs">{r.rate}%</span>

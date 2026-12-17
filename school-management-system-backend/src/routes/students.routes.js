@@ -6,6 +6,7 @@ import { verifyJWT, checkRole } from "../middlewares/auth.middleware.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
+import { provisionOrResetPortalUser, dispatchPortalCredentials } from "../utils/credentialHelpers.js";
 
 const router = Router();
 router.use(verifyJWT);
@@ -51,13 +52,15 @@ router.get("/", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN", "TEACHER"]), asyncH
         }
     }
 
-    const students = await Student.find(query);
+    const students = await Student.find(query)
+        .populate("userId", "email status")
+        .sort({ createdAt: -1 });
     res.status(200).json(new ApiResponse(200, students, "Students retrieved successfully"));
 }));
 
 // Create a student
 router.post("/", checkRole(["DIRECTOR", "PRINCIPAL"]), asyncHandler(async (req, res) => {
-    const { name, admissionNumber, gender, dateOfBirth, className, section, fatherName, motherName, phone } = req.body;
+    const { name, admissionNumber, gender, dateOfBirth, className, section, fatherName, motherName, phone, email, rollNumber } = req.body;
 
     if (!name || !admissionNumber || !gender || !dateOfBirth || !className || !section || !fatherName || !motherName || !phone) {
         throw new ApiError(400, "All student fields are required");
@@ -78,16 +81,18 @@ router.post("/", checkRole(["DIRECTOR", "PRINCIPAL"]), asyncHandler(async (req, 
         section,
         fatherName,
         motherName,
-        phone
+        phone,
+        email: email ? String(email).trim().toLowerCase() : "",
+        rollNumber: rollNumber ? String(rollNumber).trim() : ""
     });
 
     res.status(201).json(new ApiResponse(201, student, "Student registered successfully"));
 }));
 
-// Update student profile details
+// Update student profile details / class & section assignment
 router.patch("/:studentId", checkRole(["DIRECTOR", "PRINCIPAL", "TEACHER", "SUPER_ADMIN"]), asyncHandler(async (req, res) => {
     const { studentId } = req.params;
-    const { name, admissionNumber, gender, dateOfBirth, className, section, fatherName, motherName, phone } = req.body;
+    const { name, admissionNumber, gender, dateOfBirth, className, section, fatherName, motherName, phone, email, rollNumber } = req.body;
 
     const update = {};
     if (name !== undefined) update.name = String(name).trim();
@@ -99,16 +104,65 @@ router.patch("/:studentId", checkRole(["DIRECTOR", "PRINCIPAL", "TEACHER", "SUPE
     if (fatherName !== undefined) update.fatherName = String(fatherName).trim();
     if (motherName !== undefined) update.motherName = String(motherName).trim();
     if (phone !== undefined) update.phone = String(phone).trim();
+    if (email !== undefined) update.email = String(email).trim().toLowerCase();
+    if (rollNumber !== undefined) update.rollNumber = String(rollNumber).trim();
 
     const student = await Student.findOneAndUpdate(
         { _id: studentId, schoolId: req.user.schoolId },
         update,
         { new: true }
-    );
+    ).populate("userId", "email status");
 
     if (!student) throw new ApiError(404, "Student record not found");
 
     res.status(200).json(new ApiResponse(200, student, "Student profile updated successfully"));
+}));
+
+// Generate or Reset Student Login ID & Password and send to email
+router.post("/:studentId/generate-credentials", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN", "SUPER_ADMIN"]), asyncHandler(async (req, res) => {
+    const { studentId } = req.params;
+    const { loginEmail, customPassword, sendEmail = true } = req.body || {};
+
+    const student = await Student.findOne({ _id: studentId, schoolId: req.user.schoolId });
+    if (!student) throw new ApiError(404, "Student record not found");
+
+    const targetEmail = (loginEmail || student.email || "").trim().toLowerCase();
+    const { user, loginEmail: resolvedEmail, plainPassword } = await provisionOrResetPortalUser({
+        schoolId: req.user.schoolId,
+        existingUserId: student.userId,
+        name: student.name,
+        email: targetEmail,
+        phone: student.phone,
+        role: "STUDENT",
+        customPassword,
+        prefix: "Std"
+    });
+
+    student.userId = user._id;
+    student.email = resolvedEmail;
+    await student.save();
+
+    const delivery = await dispatchPortalCredentials({
+        schoolId: req.user.schoolId,
+        email: resolvedEmail,
+        recipientName: student.name,
+        roleLabel: "Student",
+        plainPassword,
+        sendEmail,
+        extraDetails: [
+            `Admission No: ${student.admissionNumber}`,
+            `Assigned Class: ${student.className} - Section ${student.section}`,
+            student.rollNumber ? `Roll Number: ${student.rollNumber}` : ""
+        ]
+    });
+
+    const populated = await Student.findById(student._id).populate("userId", "email status");
+    res.status(200).json(new ApiResponse(200, {
+        student: populated,
+        ...delivery
+    }, delivery.emailSent
+        ? `Student credentials generated and emailed to ${resolvedEmail}`
+        : "Student credentials generated successfully"));
 }));
 
 // Update student status

@@ -9,6 +9,7 @@ import { verifyJWT, checkRole } from "../middlewares/auth.middleware.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
+import { isSmtpConfigured } from "../services/email.service.js";
 
 const router = Router();
 router.use(verifyJWT);
@@ -555,6 +556,19 @@ router.put("/academic-years/:id/active", checkRole(["DIRECTOR", "PRINCIPAL"]), a
     }
 
     res.status(200).json(new ApiResponse(200, activeYear, `Session ${activeYear.name} is now the active academic year`));
+}));
+
+// Check SMTP & Credential Dispatch Status for Director Hub
+router.get("/access-status", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN"]), asyncHandler(async (req, res) => {
+    const schoolId = getSchoolId(req);
+    const school = schoolId ? await School.findById(schoolId).select("name code subdomain").lean() : null;
+    res.status(200).json(new ApiResponse(200, {
+        smtpConfigured: isSmtpConfigured(),
+        smtpFrom: process.env.SMTP_FROM || process.env.SMTP_USER || "",
+        schoolName: school?.name || "",
+        schoolCode: school?.code || "",
+        subdomain: school?.subdomain || ""
+    }, "Access hub status retrieved"));
 }));
 
 export default router;

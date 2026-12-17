@@ -12,6 +12,8 @@ const studentSchema = new mongoose.Schema({
     fatherName: { type: String, required: true },
     motherName: { type: String, required: true },
     phone: { type: String, required: true },
+    email: { type: String, trim: true, lowercase: true, default: "" },
+    rollNumber: { type: String, trim: true, default: "" },
     status: { type: String, enum: ["ACTIVE", "INACTIVE", "SUSPENDED"], default: "ACTIVE" },
     attendancePercentage: { type: Number, default: 100 }
 }, { timestamps: true });

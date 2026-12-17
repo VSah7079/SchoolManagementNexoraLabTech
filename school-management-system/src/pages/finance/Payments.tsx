@@ -70,7 +70,7 @@ const Payments = () => {
 
     // Filter Logic
     const filteredPayments = payments.filter(p => {
-        const matchesSearch = p.studentName.toLowerCase().includes(search.toLowerCase()) || 
+        const matchesSearch = p.studentName.toLowerCase().includes(search.toLowerCase()) ||
             p.receiptNo.toLowerCase().includes(search.toLowerCase()) ||
             p.admissionNo.toLowerCase().includes(search.toLowerCase());
         const matchesMode = selectedMode === "all" || p.paymentMode === selectedMode;
@@ -194,11 +194,10 @@ const Payments = () => {
                 <div className="flex items-center gap-1 bg-slate-200/80 p-1 rounded-xl border border-slate-200 self-end sm:self-auto shrink-0">
                     <button
                         onClick={() => setViewMode("grid")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            viewMode === "grid"
-                                ? "bg-white text-blue-600 shadow-xs"
-                                : "text-slate-600 hover:text-slate-900"
-                        }`}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "grid"
+                            ? "bg-white text-blue-600 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                            }`}
                         title="Card Grid View"
                     >
                         <LayoutGrid size={14} />
@@ -206,11 +205,10 @@ const Payments = () => {
                     </button>
                     <button
                         onClick={() => setViewMode("table")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            viewMode === "table"
-                                ? "bg-white text-blue-600 shadow-xs"
-                                : "text-slate-600 hover:text-slate-900"
-                        }`}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === "table"
+                            ? "bg-white text-blue-600 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                            }`}
                         title="Table Register View"
                     >
                         <List size={14} />
@@ -369,7 +367,7 @@ const Payments = () => {
                                 <X size={18} />
                             </button>
                         </div>
-                        
+
                         <div className="p-6 space-y-6">
                             {/* Receipt Header info */}
                             <div className="text-center space-y-1">
