@@ -1,4 +1,5 @@
 import { Router } from "express";
+import crypto from "crypto";
 import mongoose from "mongoose";
 import { School } from "../models/School.js";
 import { User } from "../models/User.js";
@@ -16,6 +17,15 @@ import asyncHandler from "../utils/asyncHandler.js";
 
 const router = Router();
 
+const generateSchoolCredentialsPassword = () => {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    let token = "";
+    for (let i = 0; i < 6; i++) {
+        token += chars[crypto.randomInt(chars.length)];
+    }
+    return `Nxr@${token}`;
+};
+
 // Apply auth protection globally to all super admin routes
 router.use(verifyJWT);
 router.use(checkRole(["SUPER_ADMIN"]));
@@ -27,6 +37,7 @@ router.get("/stats", asyncHandler(async (req, res) => {
     const totalSchools = await School.countDocuments();
     const activeSchools = await School.countDocuments({ status: "ACTIVE" });
     const inactiveSchools = await School.countDocuments({ status: "INACTIVE" });
+    const pendingSchoolApprovals = await School.countDocuments({ status: "PENDING_APPROVAL" });
 
     // Expiry check
     const now = new Date();
@@ -92,6 +103,7 @@ router.get("/stats", asyncHandler(async (req, res) => {
         totalSchools,
         activeSchools,
         inactiveSchools,
+        pendingSchoolApprovals,
         expiredSchools,
         trialSchools,
         plans: plansMap,
@@ -133,22 +145,26 @@ router.get("/schools", asyncHandler(async (req, res) => {
 
     const schools = await School.find(filter).sort({ createdAt: -1 }).lean();
 
-    // Enrich schools with studentCount, teacherCount, and Director user details
+    // Enrich schools with studentCount, teacherCount, pendingInvoice, and Director user details
     const enrichedSchools = await Promise.all(
         schools.map(async (school) => {
-            const [studentCount, teacherCount, directorUser] = await Promise.all([
+            const [studentCount, teacherCount, directorUser, pendingInvoice] = await Promise.all([
                 Student.countDocuments({ schoolId: school._id }),
                 Teacher.countDocuments({ schoolId: school._id }),
-                User.findOne({ schoolId: school._id, role: "DIRECTOR" }).select("name email phone")
+                User.findOne({ schoolId: school._id, role: "DIRECTOR" }).select("name email phone status"),
+                SubscriptionInvoice.findOne({ schoolId: school._id, status: "PENDING_APPROVAL" }).sort({ createdAt: -1 }).lean()
             ]);
             return {
                 ...school,
                 subdomain: school.subdomain || "",
                 subscriptionPlan: school.subscriptionPlan || "FREE",
+                requestedPlan: school.requestedPlan || school.subscriptionPlan || "FREE",
+                requestedBillingCycle: school.requestedBillingCycle || "YEARLY",
                 subscriptionStatus: school.subscriptionStatus || "TRIAL",
                 studentCount,
                 teacherCount,
-                director: directorUser || null
+                director: directorUser || null,
+                pendingInvoice: pendingInvoice || null
             };
         })
     );
@@ -384,11 +400,148 @@ router.put("/schools/:id/subscription", asyncHandler(async (req, res) => {
     res.status(200).json(new ApiResponse(200, school, "School subscription updated successfully"));
 }));
 
+// Approve Pending School Registration & Generate Official School ID / Credentials
+router.put("/schools/:id/approve", asyncHandler(async (req, res) => {
+    const {
+        planSlug,
+        billingCycle,
+        customPassword,
+        customLoginEmail,
+        durationDays,
+        approvePendingInvoice = true
+    } = req.body || {};
+
+    const school = await School.findById(req.params.id);
+    if (!school) {
+        throw new ApiError(404, "School registration request not found");
+    }
+
+    const pendingInvoice = await SubscriptionInvoice.findOne({
+        schoolId: school._id,
+        status: "PENDING_APPROVAL"
+    }).sort({ createdAt: -1 });
+
+    // Generate official School ID if currently a request placeholder
+    let officialCode = school.code;
+    if (!officialCode || officialCode.startsWith("REQ-")) {
+        for (let attempt = 0; attempt < 5; attempt++) {
+            const candidate = `SCH-${crypto.randomInt(100000, 999999)}`;
+            const duplicate = await School.findOne({ code: candidate, _id: { $ne: school._id } });
+            if (!duplicate) {
+                officialCode = candidate;
+                break;
+            }
+        }
+    }
+
+    const targetPlan = (planSlug || pendingInvoice?.plan || school.requestedPlan || "FREE").trim().toUpperCase();
+    const targetCycle = (billingCycle || pendingInvoice?.billingCycle || school.requestedBillingCycle || "YEARLY").toUpperCase();
+    const resolvedDays = Number(durationDays) > 0
+        ? Number(durationDays)
+        : targetPlan === "FREE"
+            ? 14
+            : targetCycle === "MONTHLY"
+                ? 30
+                : 365;
+
+    school.code = officialCode;
+    school.status = "ACTIVE";
+    school.approvedAt = new Date();
+    school.rejectionReason = "";
+    school.subscriptionPlan = targetPlan;
+    school.subscriptionStatus = targetPlan === "FREE" ? "TRIAL" : "ACTIVE";
+    school.subscriptionExpiresAt = new Date(Date.now() + resolvedDays * 24 * 60 * 60 * 1000);
+    await school.save();
+
+    if (pendingInvoice && approvePendingInvoice !== false) {
+        pendingInvoice.status = "PAID";
+        pendingInvoice.paidAt = new Date();
+        pendingInvoice.approvedBy = req.user?._id;
+        await pendingInvoice.save();
+    }
+
+    const directorUser = await User.findOne({ schoolId: school._id, role: "DIRECTOR" });
+    if (!directorUser) {
+        throw new ApiError(404, "Director user record for this school not found");
+    }
+
+    if (customLoginEmail && String(customLoginEmail).trim()) {
+        const cleanLoginEmail = String(customLoginEmail).trim().toLowerCase();
+        if (cleanLoginEmail !== directorUser.email) {
+            const taken = await User.findOne({ email: cleanLoginEmail, _id: { $ne: directorUser._id } });
+            if (taken) {
+                throw new ApiError(409, "That Director login email is already in use by another account");
+            }
+            directorUser.email = cleanLoginEmail;
+        }
+    }
+
+    if (customPassword && String(customPassword).trim().length < 6) {
+        throw new ApiError(400, "Custom password must be at least 6 characters long");
+    }
+    const generatedPassword = customPassword && String(customPassword).trim()
+        ? String(customPassword).trim()
+        : generateSchoolCredentialsPassword();
+
+    directorUser.password = generatedPassword;
+    directorUser.status = "ACTIVE";
+    await directorUser.save();
+
+    const existingYear = await AcademicYear.findOne({ schoolId: school._id });
+    if (!existingYear) {
+        const currentYear = new Date().getFullYear();
+        await AcademicYear.create({
+            schoolId: school._id,
+            name: `${currentYear}-${String(currentYear + 1).slice(-2)}`,
+            startDate: new Date(),
+            endDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+            status: "ACTIVE"
+        });
+    }
+
+    res.status(200).json(new ApiResponse(200, {
+        school,
+        credentials: {
+            schoolName: school.name,
+            schoolCode: school.code,
+            subdomain: school.subdomain,
+            loginEmail: directorUser.email,
+            generatedPassword,
+            plan: school.subscriptionPlan,
+            subscriptionStatus: school.subscriptionStatus,
+            expiresAt: school.subscriptionExpiresAt
+        }
+    }, "School approved and official ID & password generated"));
+}));
+
+// Reject Pending School Registration
+router.put("/schools/:id/reject", asyncHandler(async (req, res) => {
+    const { reason } = req.body || {};
+    const school = await School.findById(req.params.id);
+    if (!school) {
+        throw new ApiError(404, "School not found");
+    }
+
+    school.status = "REJECTED";
+    school.rejectionReason = String(reason || "Declined during verification").trim();
+    await school.save();
+
+    await Promise.all([
+        User.updateMany({ schoolId: school._id, role: "DIRECTOR" }, { status: "REJECTED" }),
+        SubscriptionInvoice.updateMany(
+            { schoolId: school._id, status: "PENDING_APPROVAL" },
+            { status: "REJECTED", notes: school.rejectionReason }
+        )
+    ]);
+
+    res.status(200).json(new ApiResponse(200, school, "School registration request rejected"));
+}));
+
 // Update School Active/Inactive Status
 router.put("/schools/:id/status", asyncHandler(async (req, res) => {
     const { status } = req.body;
 
-    if (!status || !["ACTIVE", "INACTIVE"].includes(status)) {
+    if (!status || !["ACTIVE", "INACTIVE", "REJECTED", "PENDING_APPROVAL"].includes(status)) {
         throw new ApiError(400, "Invalid status value");
     }
 

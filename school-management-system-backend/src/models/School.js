@@ -23,10 +23,14 @@ const schoolSchema = new mongoose.Schema({
     pinCode: { type: String, default: "" },
     country: { type: String, default: "India" },
     description: { type: String, default: "" },
-    status: { type: String, enum: ["ACTIVE", "INACTIVE"], default: "ACTIVE" },
+    status: { type: String, enum: ["PENDING_APPROVAL", "ACTIVE", "INACTIVE", "REJECTED"], default: "ACTIVE" },
     subscriptionPlan: { type: String, default: "FREE", uppercase: true, trim: true },
-    subscriptionStatus: { type: String, enum: ["ACTIVE", "PAST_DUE", "CANCELED", "TRIAL"], default: "TRIAL" },
+    requestedPlan: { type: String, default: "FREE", uppercase: true, trim: true },
+    requestedBillingCycle: { type: String, enum: ["MONTHLY", "YEARLY"], default: "YEARLY" },
+    subscriptionStatus: { type: String, enum: ["PENDING", "TRIAL", "ACTIVE", "PAST_DUE", "CANCELED"], default: "TRIAL" },
     subscriptionExpiresAt: { type: Date, required: true },
+    approvedAt: { type: Date },
+    rejectionReason: { type: String, default: "" },
     settings: {
         themeColor: { type: String, default: "#3b82f6" }, // Tailwind blue-500
         logoUrl: { type: String, default: "" },

@@ -12,7 +12,7 @@ const userSchema = new mongoose.Schema({
         enum: ["SUPER_ADMIN", "DIRECTOR", "PRINCIPAL", "TEACHER", "STUDENT", "PARENT"], 
         default: "TEACHER" 
     },
-    status: { type: String, enum: ["ACTIVE", "INACTIVE"], default: "ACTIVE" }
+    status: { type: String, enum: ["PENDING_APPROVAL", "ACTIVE", "INACTIVE", "REJECTED"], default: "ACTIVE" }
 }, { timestamps: true });
 
 // Pre-save hashing hooks
