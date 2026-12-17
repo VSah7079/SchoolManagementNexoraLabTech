@@ -105,9 +105,10 @@ const Login = () => {
             } else {
                 navigate("/dashboard");
             }
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error("Login failure:", err);
-            const errMsg = err.response?.data?.message || err.message || "Invalid email or password";
+            const axiosErr = err as { response?: { data?: { message?: string } }; message?: string };
+            const errMsg = axiosErr.response?.data?.message || axiosErr.message || "Invalid email or password";
             setApiError(errMsg);
         } finally {
             setLoading(false);
