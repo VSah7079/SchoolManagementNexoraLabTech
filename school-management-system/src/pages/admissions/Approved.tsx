@@ -43,6 +43,14 @@ interface ApprovedRecord {
 
 const GRADES = ["All Grades", "Class 1", "Class 9", "Class 10", "Class 11", "Class 12"];
 
+const generateRollNumber = (gradeLevel: string, sectionLetter: string) => {
+    const gradeNum = gradeLevel.replace(/\D/g, "") || "01";
+    const randomNum = Math.floor(10 + Math.random() * 80);
+    return `2026-${gradeNum.padStart(2, "0")}${sectionLetter}-${randomNum}`;
+};
+
+const generateFallbackRollNumber = () => `2026-ROLL-${Math.floor(100 + Math.random() * 900)}`;
+
 const getStudentInitials = (fullName: string) => {
     const cleanName = fullName.replace(/^(Mr\.|Mrs\.|Ms\.|Dr\.)\s+/i, "").trim();
     const parts = cleanName.split(" ").filter(Boolean);
@@ -156,9 +164,7 @@ const Approved = () => {
         setEnrolModalRecord(app);
         const sectionLetter = "A";
         setSelectedSection(`Section ${sectionLetter}`);
-        const gradeNum = app.gradeLevel.replace(/\D/g, "") || "01";
-        const randomNum = Math.floor(10 + Math.random() * 80);
-        setAssignedRollNo(`2026-${gradeNum.padStart(2, "0")}${sectionLetter}-${randomNum}`);
+        setAssignedRollNo(generateRollNumber(app.gradeLevel, sectionLetter));
     };
 
     const handleConfirmEnrolment = (e: React.FormEvent) => {
@@ -173,7 +179,7 @@ const Approved = () => {
                         feeStatus: "PAID", 
                         enrolledStatus: "ENROLLED",
                         section: selectedSection,
-                        rollNo: assignedRollNo || `2026-ROLL-${Math.floor(100 + Math.random() * 900)}`
+                        rollNo: assignedRollNo || generateFallbackRollNumber()
                     };
                 }
                 return app;

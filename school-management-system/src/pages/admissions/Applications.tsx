@@ -52,6 +52,32 @@ const getAvatarColor = (name: string) => {
     return colors[hash % colors.length];
 };
 
+interface ApiApplicationItem {
+    _id: string;
+    applicationNumber?: string;
+    applicantName?: string;
+    parentName?: string;
+    gradeLevel?: string;
+    entranceScore?: number;
+    status?: string;
+    createdAt?: string;
+    phone?: string;
+}
+
+const mapApplications = (items: ApiApplicationItem[]): ApplicationRecord[] =>
+    items.map((item) => ({
+        id: item._id,
+        applicationNo: item.applicationNumber || `APP-2026-${item._id.toString().slice(-3)}`,
+        studentName: item.applicantName || "Student Applicant",
+        parentName: item.parentName || "Parent",
+        gradeLevel: item.gradeLevel || "Class 1",
+        testScore: item.entranceScore || 80,
+        interviewStatus: item.status === "VERIFIED" || item.status === "APPROVED" || item.status === "CONFIRMED" ? "CLEARED" : "PENDING",
+        status: item.status === "APPROVED" || item.status === "CONFIRMED" ? "APPROVED" : item.status === "REJECTED" ? "REJECTED" : "UNDER_REVIEW",
+        dateSubmitted: new Date(item.createdAt || Date.now()).toISOString().split("T")[0],
+        phone: item.phone || "+91 98765 43210"
+    }));
+
 const Applications = () => {
     const [applications, setApplications] = useState<ApplicationRecord[]>([]);
     const [search, setSearch] = useState("");
@@ -70,21 +96,9 @@ const Applications = () => {
 
     const fetchApplications = async () => {
         try {
-            const res = await api.get("/admissions");
+            const res = await api.get<{ data: ApiApplicationItem[] }>("/admissions");
             if (Array.isArray(res.data?.data)) {
-                const list: ApplicationRecord[] = res.data.data.map((item: any) => ({
-                    id: item._id,
-                    applicationNo: item.applicationNumber || `APP-2026-${item._id.toString().slice(-3)}`,
-                    studentName: item.applicantName || "Student Applicant",
-                    parentName: item.parentName || "Parent",
-                    gradeLevel: item.gradeLevel || "Class 1",
-                    testScore: item.entranceScore || 80,
-                    interviewStatus: item.status === "VERIFIED" || item.status === "APPROVED" || item.status === "CONFIRMED" ? "CLEARED" : "PENDING",
-                    status: item.status === "APPROVED" || item.status === "CONFIRMED" ? "APPROVED" : item.status === "REJECTED" ? "REJECTED" : "UNDER_REVIEW",
-                    dateSubmitted: new Date(item.createdAt || Date.now()).toISOString().split("T")[0],
-                    phone: item.phone || "+91 98765 43210"
-                }));
-                setApplications(list);
+                setApplications(mapApplications(res.data.data));
             }
         } catch (err) {
             console.error("Error fetching live applications:", err);
@@ -92,7 +106,19 @@ const Applications = () => {
     };
 
     useEffect(() => {
-        fetchApplications();
+        let active = true;
+        api.get<{ data: ApiApplicationItem[] }>("/admissions")
+            .then((res) => {
+                if (active && Array.isArray(res.data?.data)) {
+                    setApplications(mapApplications(res.data.data));
+                }
+            })
+            .catch((err) => {
+                console.error("Error fetching live applications:", err);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const handleFormOpen = () => {
@@ -129,7 +155,7 @@ const Applications = () => {
             toast.success(`Application for ${student} registered and stored in database!`);
             handleFormClose();
             fetchApplications();
-        } catch (err: any) {
+        } catch {
             const newRecord: ApplicationRecord = {
                 id: `ap${Date.now()}`,
                 applicationNo: `APP-2026-${Math.floor(100 + Math.random() * 900)}`,
@@ -153,7 +179,7 @@ const Applications = () => {
             await api.patch(`/admissions/${id}/status`, { status: "APPROVED" });
             toast.success(`Application for ${name} APPROVED! Onboarding fee ticket generated.`);
             fetchApplications();
-        } catch (err) {
+        } catch {
             setApplications(prev =>
                 prev.map(app => {
                     if (app.id === id) {
@@ -171,7 +197,7 @@ const Applications = () => {
             await api.patch(`/admissions/${id}/status`, { status: "REJECTED" });
             toast.error(`Application for ${name} marked as REJECTED.`);
             fetchApplications();
-        } catch (err) {
+        } catch {
             setApplications(prev =>
                 prev.map(app => {
                     if (app.id === id) {

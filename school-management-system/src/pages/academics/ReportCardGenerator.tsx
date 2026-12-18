@@ -20,7 +20,6 @@ import useAuth from "../../hooks/useAuth";
 import toast from "react-hot-toast";
 import {
     type StudentRecord,
-    type SubjectRow,
     type SchoolBranding,
     SCHOOL_CLASSES,
     GET_TIER_SUBJECTS,
@@ -308,9 +307,9 @@ const BLANK_TEMPLATE_STUDENT: StudentRecord = {
         const percentage = maxGrandTotal > 0 ? ((grandTotal / maxGrandTotal) * 100).toFixed(1) : "0.0";
         const pctNum = parseFloat(percentage);
 
-        let grade = "D";
-        let points = "4.0";
-        let rank = "1st / 42";
+        let grade: string;
+        let points: string;
+        let rank: string;
 
         if (pctNum >= 91) { grade = "A+"; points = "10.0"; rank = "1st / 45"; }
         else if (pctNum >= 81) { grade = "A"; points = "9.0"; rank = "4th / 45"; }
@@ -1202,7 +1201,7 @@ function ConventReportCard(props: CardRenderProps) {
                                 const t1 = (sub.term1Assignment || 0) + (sub.term1Exam || 0);
                                 const t2 = (sub.term2Assignment || 0) + (sub.term2Exam || 0);
                                 const finalScore = Math.round((t1 + t2) / 2);
-                                let g = "C";
+                                let g: string;
                                 if (finalScore >= 91) g = "A+";
                                 else if (finalScore >= 81) g = "A";
                                 else if (finalScore >= 71) g = "B+";
@@ -1551,7 +1550,7 @@ function ProgressiveReportCard(props: CardRenderProps) {
                             const t1_40 = Math.round((sub.term1Assignment / 20) * 10 + (sub.term1Exam / 80) * 30);
                             const t2_60 = Math.round((sub.term2Assignment / 20) * 10 + (sub.term2Exam / 80) * 50);
                             const grand = t1_40 + t2_60;
-                            let g = "A";
+                            let g: string;
                             if (grand >= 90) g = "A";
                             else if (grand >= 76) g = "B";
                             else if (grand >= 56) g = "C";

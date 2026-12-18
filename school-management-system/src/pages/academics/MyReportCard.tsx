@@ -1,6 +1,5 @@
 import { useRef, useState, useEffect } from "react";
 import { 
-    Award, 
     Printer, 
     ShieldCheck, 
     Loader2, 
@@ -9,10 +8,8 @@ import {
     GraduationCap, 
     Calendar,
     CheckCircle2,
-    Sparkles,
     Star,
-    FileSpreadsheet,
-    Building2
+    FileSpreadsheet
 } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import api from "../../services/api";
@@ -50,23 +47,32 @@ const getGradeInfo = (score: number) => {
     return { grade: "E", point: "0.0", remarks: "Needs Remediation" };
 };
 
+interface StudentProfilePayload {
+    name?: string;
+    className?: string;
+    section?: string;
+    rollNo?: string | number;
+    admissionNumber?: string;
+    fatherName?: string;
+    parentName?: string;
+    motherName?: string;
+    attendancePercentage?: number;
+}
+
 const MyReportCard = () => {
     const { user } = useAuth();
     const reportRef = useRef<HTMLDivElement>(null);
-    const [studentProfile, setStudentProfile] = useState<any>(null);
-    const [resultsList, setResultsList] = useState<any[]>([]);
+    const [studentProfile, setStudentProfile] = useState<StudentProfilePayload | null>(null);
     const [loading, setLoading] = useState(true);
     const [selectedTerm, setSelectedTerm] = useState<"term2" | "term1" | "midterm">("term2");
 
     // Load branding and student report card from shared store
     const [branding, setBranding] = useState<SchoolBranding>(() => getStoredBranding(user?.schoolName));
-    const [syncTick, setSyncTick] = useState(0);
 
     // Live subscription to Director's modifications
     useEffect(() => {
         const unsubscribe = subscribeToReportCardUpdates(() => {
             setBranding(getStoredBranding(user?.schoolName));
-            setSyncTick(prev => prev + 1);
         });
         return unsubscribe;
     }, [user?.schoolName]);
@@ -84,10 +90,7 @@ const MyReportCard = () => {
                         setStudentProfile(parentData.children[0]);
                     }
                 }
-                const resultsRes = await api.get("/academics/results");
-                if (resultsRes.data?.data) {
-                    setResultsList(resultsRes.data.data);
-                }
+                await api.get("/academics/results");
             } catch (err) {
                 console.error("Error loading report card data:", err);
             } finally {

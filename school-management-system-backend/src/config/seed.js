@@ -86,12 +86,12 @@ export const seedDB = async () => {
 
         // 3. Seed Teachers
         const teachersSeed = [
-            { employeeId: "TCH001", name: "Mr. Raj Kumar", department: "Science", subjects: ["Physics", "Chemistry"], phone: "+91 98765 00010", userId: teacherUser._id, performanceRating: 5 },
-            { employeeId: "TCH002", name: "Mr. Rajesh Sharma", department: "Mathematics", subjects: ["Pure Mathematics", "Statistics"], phone: "+91 98765 00011", performanceRating: 5 },
-            { employeeId: "TCH003", name: "Ms. Sunita Verma", department: "English", subjects: ["English Literature", "Grammar"], phone: "+91 98765 00012", performanceRating: 4.8 },
-            { employeeId: "TCH004", name: "Dr. Vikram Kumar", department: "Physics", subjects: ["Physics (11-12)"], phone: "+91 98765 00013", performanceRating: 4.9 },
-            { employeeId: "TCH005", name: "Mrs. Anita Verma", department: "Biology", subjects: ["Biology", "EVS"], phone: "+91 98765 00014", performanceRating: 5 },
-            { employeeId: "TCH006", name: "Mr. Vikram Joshi", department: "Computer Science", subjects: ["Computer Science & AI", "Robotics"], phone: "+91 98765 00015", performanceRating: 4.9 }
+            { employeeId: "TCH001", name: "Mr. Raj Kumar", email: "teacher@school.com", department: "Science", subjects: ["Physics", "Chemistry"], phone: "+91 98765 00010", userId: teacherUser._id, performanceRating: 5 },
+            { employeeId: "TCH002", name: "Mr. Rajesh Sharma", email: "rajesh.sharma@school.com", department: "Mathematics", subjects: ["Pure Mathematics", "Statistics"], phone: "+91 98765 00011", performanceRating: 5 },
+            { employeeId: "TCH003", name: "Ms. Sunita Verma", email: "sunita.verma@school.com", department: "English", subjects: ["English Literature", "Grammar"], phone: "+91 98765 00012", performanceRating: 4.8 },
+            { employeeId: "TCH004", name: "Dr. Vikram Kumar", email: "vikram.kumar@school.com", department: "Physics", subjects: ["Physics (11-12)"], phone: "+91 98765 00013", performanceRating: 4.9 },
+            { employeeId: "TCH005", name: "Mrs. Anita Verma", email: "anita.verma@school.com", department: "Biology", subjects: ["Biology", "EVS"], phone: "+91 98765 00014", performanceRating: 5 },
+            { employeeId: "TCH006", name: "Mr. Vikram Joshi", email: "vikram.joshi@school.com", department: "Computer Science", subjects: ["Computer Science & AI", "Robotics"], phone: "+91 98765 00015", performanceRating: 4.9 }
         ];
 
         for (const t of teachersSeed) {
@@ -153,6 +153,7 @@ export const seedDB = async () => {
         }
 
         // 6. Seed Fees & Payments
+        await Payment.updateMany({ razorpayPaymentId: "" }, { $unset: { razorpayPaymentId: 1 } });
         if (rahulStudent) {
             let fee1 = await Fee.findOne({ schoolId, studentId: rahulStudent._id, title: "Term 1 Tuition + Lab Fee" });
             if (!fee1) {

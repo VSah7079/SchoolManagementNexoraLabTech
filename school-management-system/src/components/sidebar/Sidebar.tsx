@@ -43,7 +43,10 @@ const Sidebar = ({ collapsed, mobileOpen, setMobileOpen }: SidebarProps) => {
             ];
 
             const matrixRoleName = role.charAt(0) + role.slice(1).toLowerCase();
-            const roleConfig = rolesPermissions.find((r: any) => r.roleName.toLowerCase() === matrixRoleName.toLowerCase());
+            type RolePermissionRow = { roleName: string } & Partial<Record<NonNullable<SidebarItem["permissionKey"]>, boolean>>;
+            const roleConfig = (rolesPermissions as RolePermissionRow[]).find(
+                (r) => r.roleName.toLowerCase() === matrixRoleName.toLowerCase()
+            );
 
             if (roleConfig && !roleConfig[item.permissionKey]) {
                 return false;
@@ -54,7 +57,7 @@ const Sidebar = ({ collapsed, mobileOpen, setMobileOpen }: SidebarProps) => {
     };
 
     const filteredItems = SIDEBAR_ITEMS.filter(hasAccess).map((item) => {
-        let mappedItem = { ...item };
+        const mappedItem = { ...item };
 
         if (role === "PARENT") {
             if (mappedItem.id === "academics" && mappedItem.children) {

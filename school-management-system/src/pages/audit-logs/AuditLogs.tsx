@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ShieldCheck, Search, HelpCircle, Activity, Lock, Users, Sparkles, Loader2, LayoutGrid, List, Clock, Globe } from "lucide-react";
+import { ShieldCheck, Search, HelpCircle, Activity, Lock, Users, Sparkles, LayoutGrid, List, Clock, Globe } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import api from "../../services/api";
 
@@ -26,38 +26,45 @@ const getRoleBadgeColor = (role: string) => {
     }
 };
 
+interface ApiAuditLogItem {
+    _id?: string;
+    id?: string;
+    createdAt?: string;
+    actorName?: string;
+    actorRole?: string;
+    actionEvent?: string;
+    ipAddress?: string;
+}
+
 const AuditLogs = () => {
     const { user } = useAuth();
     const [logs, setLogs] = useState<AuditLogRecord[]>([]);
-    const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [selectedRole, setSelectedRole] = useState("all");
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
 
-    const fetchLogs = async () => {
-        try {
-            setLoading(true);
-            const res = await api.get("/audit-logs");
-            if (res.data?.data && Array.isArray(res.data.data)) {
-                const mapped: AuditLogRecord[] = res.data.data.map((l: any, idx: number) => ({
-                    id: l._id || l.id || `log_${idx}`,
-                    timestamp: l.createdAt || new Date().toISOString(),
-                    actorName: l.actorName || "System Staff",
-                    actorRole: l.actorRole ? l.actorRole.split("_").map((w: string) => w.charAt(0) + w.slice(1).toLowerCase()).join(" ") : "Director",
-                    actionEvent: l.actionEvent || "System parameter modified",
-                    ipAddress: l.ipAddress || "127.0.0.1"
-                }));
-                setLogs(mapped);
-            }
-        } catch (err) {
-            console.error("Failed to fetch audit logs", err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     useEffect(() => {
-        fetchLogs();
+        let active = true;
+        api.get<{ data: ApiAuditLogItem[] }>("/audit-logs")
+            .then((res) => {
+                if (active && res.data?.data && Array.isArray(res.data.data)) {
+                    const mapped: AuditLogRecord[] = res.data.data.map((l, idx) => ({
+                        id: l._id || l.id || `log_${idx}`,
+                        timestamp: l.createdAt || new Date().toISOString(),
+                        actorName: l.actorName || "System Staff",
+                        actorRole: l.actorRole ? l.actorRole.split("_").map((w: string) => w.charAt(0) + w.slice(1).toLowerCase()).join(" ") : "Director",
+                        actionEvent: l.actionEvent || "System parameter modified",
+                        ipAddress: l.ipAddress || "127.0.0.1"
+                    }));
+                    setLogs(mapped);
+                }
+            })
+            .catch((err) => {
+                console.error("Failed to fetch audit logs", err);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     // Filter Logic

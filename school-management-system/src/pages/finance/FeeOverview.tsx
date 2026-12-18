@@ -3,15 +3,12 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import {
     DollarSign,
     Search,
-    TrendingUp,
-    AlertCircle,
     CheckCircle2,
     Wallet,
     Clock,
     ShieldCheck,
     CreditCard,
     ArrowUpRight,
-    FileSpreadsheet,
     LayoutGrid,
     List
 } from "lucide-react";
@@ -49,13 +46,41 @@ interface FeePaidItem {
     status: string;
 }
 
+interface FeeSummaryPayload {
+    finance?: {
+        totalFeeTarget?: number;
+        totalFeeCollected?: number;
+        totalFeePending?: number;
+        collectionRate?: number;
+    };
+}
+
+interface ApiPaymentItem {
+    _id?: string;
+    receiptNumber?: string;
+    feeId?: { title?: string };
+    amount?: number;
+    paymentDate: string;
+    paymentMethod?: string;
+    status?: string;
+}
+
+interface ApiFeeItem {
+    _id: string;
+    studentId?: { className?: string };
+    amount?: number;
+    paidAmount?: number;
+    title?: string;
+    dueDate?: string;
+}
+
 const FeeOverview = () => {
     const { user } = useAuth();
     const role = user?.role || "";
     const [records, setRecords] = useState<ClassFeeRecord[]>([]);
     const [search, setSearch] = useState("");
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
-    const [summary, setSummary] = useState<any>(null);
+    const [summary, setSummary] = useState<FeeSummaryPayload | null>(null);
     const [studentDues, setStudentDues] = useState<FeeDueItem[]>([]);
     const [studentPaid, setStudentPaid] = useState<FeePaidItem[]>([]);
 
@@ -63,9 +88,9 @@ const FeeOverview = () => {
         const fetchFeeData = async () => {
             try {
                 const [summaryRes, feesRes, paymentsRes] = await Promise.allSettled([
-                    api.get("/academics/dashboard-summary"),
-                    api.get("/finance/fees"),
-                    api.get("/finance/payments")
+                    api.get<{ data: FeeSummaryPayload }>("/academics/dashboard-summary"),
+                    api.get<{ data: ApiFeeItem[] }>("/finance/fees"),
+                    api.get<{ data: ApiPaymentItem[] }>("/finance/payments")
                 ]);
 
                 if (summaryRes.status === "fulfilled" && summaryRes.value.data?.data) {
@@ -74,8 +99,8 @@ const FeeOverview = () => {
 
                 if (paymentsRes.status === "fulfilled" && Array.isArray(paymentsRes.value.data?.data)) {
                     const payments = paymentsRes.value.data.data;
-                    const paidList = payments.map((p: any) => ({
-                        id: p._id || p.receiptNumber,
+                    const paidList = payments.map((p) => ({
+                        id: p._id || p.receiptNumber || "",
                         name: p.feeId?.title || "Tuition Fee Installment",
                         amount: p.amount || 8000,
                         date: new Date(p.paymentDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
@@ -88,7 +113,7 @@ const FeeOverview = () => {
                 if (feesRes.status === "fulfilled" && Array.isArray(feesRes.value.data?.data)) {
                     const fees = feesRes.value.data.data;
                     const classTotals = new Map<string, ClassFeeRecord>();
-                    fees.forEach((fee: any) => {
+                    fees.forEach((fee) => {
                         const className = fee.studentId?.className || "Unassigned";
                         const existing = classTotals.get(className) || {
                             id: className,
@@ -108,7 +133,7 @@ const FeeOverview = () => {
                         classTotals.set(className, existing);
                     });
                     setRecords(Array.from(classTotals.values()));
-                    const duesList = fees.map((f: any) => ({
+                    const duesList = fees.map((f) => ({
                         id: f._id,
                         name: f.title || "Academic Term Fee",
                         amount: f.amount || 8000,
@@ -390,7 +415,7 @@ const FeeOverview = () => {
                                 <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
                                 <RechartsTooltip
                                     contentStyle={{ background: "#0F172A", color: "#FFF", borderRadius: 12, border: "none", fontSize: 12 }}
-                                    formatter={(value: any) => [`₹${(value / 100000).toFixed(1)}L`, "Amount"]}
+                                    formatter={(value) => [`₹${(Number(value ?? 0) / 100000).toFixed(1)}L`, "Amount"]}
                                 />
                                 <Bar dataKey="expected" fill="#93C5FD" radius={[6, 6, 0, 0]} name="Expected Target" maxBarSize={45} />
                                 <Bar dataKey="collected" fill="#2563EB" radius={[6, 6, 0, 0]} name="Realized Collection" maxBarSize={45} />

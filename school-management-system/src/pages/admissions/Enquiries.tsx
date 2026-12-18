@@ -28,52 +28,31 @@ interface EnquiryRecord {
     notes: string;
 }
 
-const INITIAL_ENQUIRIES: EnquiryRecord[] = [
-    { 
-        id: "enq1", 
-        parentName: "Rajesh Gupta", 
-        studentName: "Aarav Gupta", 
-        gradeLevel: "Class 9", 
-        phone: "+91 98765 22001", 
-        email: "rajesh.gupta@gmail.com", 
-        status: "ENQUIRY", 
-        dateReceived: "2026-08-15", 
-        notes: "Querying CBSE board affiliation, hostel boarding and transport routes." 
-    },
-    { 
-        id: "enq2", 
-        parentName: "Meenakshi Sen", 
-        studentName: "Sana Sen", 
-        gradeLevel: "Class 10", 
-        phone: "+91 98765 22002", 
-        email: "meena.sen@gmail.com", 
-        status: "APPLICATION", 
-        dateReceived: "2026-08-14", 
-        notes: "Information sent regarding term tuition fees and science lab practical modules." 
-    },
-    { 
-        id: "enq3", 
-        parentName: "Karan Malhotra", 
-        studentName: "Dia Malhotra", 
-        gradeLevel: "Class 11", 
-        phone: "+91 98765 22003", 
-        email: "karan.m@gmail.com", 
-        status: "VERIFIED", 
-        dateReceived: "2026-08-12", 
-        notes: "Principal counseling interview scheduled for upcoming Monday." 
-    },
-    { 
-        id: "enq4", 
-        parentName: "Sunil Nair", 
-        studentName: "Ananya Nair", 
-        gradeLevel: "Class 1", 
-        phone: "+91 98765 22004", 
-        email: "sunil.nair@gmail.com", 
-        status: "CONFIRMED", 
-        dateReceived: "2026-08-10", 
-        notes: "Admission confirmed. First installment payment completed." 
-    }
-];
+interface ApiEnquiryItem {
+    _id?: string;
+    id?: string;
+    parentName?: string;
+    studentName?: string;
+    interestedClass?: string;
+    phone?: string;
+    email?: string;
+    status?: string;
+    createdAt?: string;
+    notes?: string;
+}
+
+const mapEnquiries = (items: ApiEnquiryItem[]): EnquiryRecord[] =>
+    items.map((item, idx) => ({
+        id: item._id || item.id || `enq_${idx}`,
+        parentName: item.parentName || "Parent",
+        studentName: item.studentName || "Student",
+        gradeLevel: item.interestedClass || "Class 1",
+        phone: item.phone || "+91 98765 00000",
+        email: item.email || `${(item.studentName || "student").toLowerCase().replace(/\s+/g, "")}@gmail.com`,
+        status: (item.status || "ENQUIRY") as EnquiryRecord["status"],
+        dateReceived: item.createdAt ? new Date(item.createdAt).toISOString().split("T")[0] : "2026-08-15",
+        notes: item.notes || "Inquiry logged in school database."
+    }));
 
 const GRADES = ["All Grades", "Nursery", "Class 1", "Class 9", "Class 10", "Class 11", "Class 12"];
 
@@ -99,7 +78,6 @@ const getAvatarColor = (name: string) => {
 const Enquiries = () => {
     const { tenant } = useTenant();
     const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
-    const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [selectedGrade, setSelectedGrade] = useState("All Grades");
     const [selectedStatus, setSelectedStatus] = useState("all");
@@ -108,31 +86,29 @@ const Enquiries = () => {
 
     const fetchEnquiries = async () => {
         try {
-            setLoading(true);
-            const res = await api.get("/admissions");
+            const res = await api.get<{ data: ApiEnquiryItem[] }>("/admissions");
             if (res.data?.data && Array.isArray(res.data.data)) {
-                const mapped: EnquiryRecord[] = res.data.data.map((item: any) => ({
-                    id: item._id || item.id,
-                    parentName: item.parentName || "Parent",
-                    studentName: item.studentName || "Student",
-                    gradeLevel: item.interestedClass || "Class 1",
-                    phone: item.phone || "+91 98765 00000",
-                    email: item.email || `${(item.studentName || "student").toLowerCase().replace(/\s+/g, "")}@gmail.com`,
-                    status: (item.status || "ENQUIRY") as EnquiryRecord["status"],
-                    dateReceived: item.createdAt ? new Date(item.createdAt).toISOString().split("T")[0] : "2026-08-15",
-                    notes: item.notes || "Inquiry logged in school database."
-                }));
-                setEnquiries(mapped);
+                setEnquiries(mapEnquiries(res.data.data));
             }
         } catch (err) {
             console.error("Error fetching enquiries:", err);
-        } finally {
-            setLoading(false);
         }
     };
 
     useEffect(() => {
-        fetchEnquiries();
+        let active = true;
+        api.get<{ data: ApiEnquiryItem[] }>("/admissions")
+            .then((res) => {
+                if (active && res.data?.data && Array.isArray(res.data.data)) {
+                    setEnquiries(mapEnquiries(res.data.data));
+                }
+            })
+            .catch((err) => {
+                console.error("Error fetching enquiries:", err);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     // Nurture Bot Modal States
@@ -147,9 +123,9 @@ const Enquiries = () => {
     const [student, setStudent] = useState("");
     const [grade, setGrade] = useState("Class 1");
     const [phone, setPhone] = useState("");
-    const [email, setEmail] = useState("");
+    const [, setEmail] = useState("");
     const [notes, setNotes] = useState("");
-    const [status, setStatus] = useState<EnquiryRecord["status"]>("ENQUIRY");
+    const [, setStatus] = useState<EnquiryRecord["status"]>("ENQUIRY");
 
     const handleFormOpen = () => {
         setParent("");
@@ -194,7 +170,7 @@ const Enquiries = () => {
             });
             toast.success(`Enquiry from ${parent} logged!`);
             fetchEnquiries();
-        } catch (err) {
+        } catch {
             toast.error("Unable to save the enquiry. Please try again.");
         }
         handleFormClose();
@@ -214,7 +190,7 @@ const Enquiries = () => {
             await api.patch(`/admissions/${id}/status`, { status: nextStatus });
             toast.success(`${name} moved to stage: ${nextStatus}`);
             fetchEnquiries();
-        } catch (err) {
+        } catch {
             setEnquiries(prev =>
                 prev.map(enq => {
                     if (enq.id === id) {

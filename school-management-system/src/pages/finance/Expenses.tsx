@@ -47,9 +47,39 @@ const getCategoryBadge = (cat: ExpenseRecord["category"]) => {
     }
 };
 
+interface ApiExpenseItem {
+    _id?: string;
+    id?: string;
+    category?: string;
+    title?: string;
+    amount?: number;
+    date?: string;
+    description?: string;
+}
+
+const mapExpenses = (items: ApiExpenseItem[]): ExpenseRecord[] =>
+    items.map((item, idx) => {
+        let cat: ExpenseRecord["category"] = "OPERATIONS";
+        const itemCat = (item.category || "").toUpperCase();
+        if (itemCat === "SALARY") cat = "SALARY";
+        else if (itemCat === "UTILITY" || itemCat === "UTILITIES") cat = "UTILITIES";
+        else if (itemCat === "MAINTENANCE") cat = "MAINTENANCE";
+        else if (itemCat === "TRANSPORT" || itemCat === "MARKETING") cat = "MARKETING";
+
+        return {
+            id: item._id || item.id || `ex_${idx}`,
+            expenseCode: `EXP-2026-0${item._id ? item._id.slice(-3) : idx + 10}`,
+            payeeName: item.title || "Vendor / Staff",
+            category: cat,
+            amount: item.amount || 0,
+            expenseDate: item.date ? new Date(item.date).toISOString().split("T")[0] : "2026-08-01",
+            note: item.description || "Campus expenditure entry",
+            paymentMode: "Bank Transfer"
+        };
+    });
+
 const Expenses = () => {
     const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
-    const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("ALL");
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
@@ -65,39 +95,29 @@ const Expenses = () => {
 
     const fetchExpenses = async () => {
         try {
-            setLoading(true);
-            const res = await api.get("/finance/expenses");
+            const res = await api.get<{ data: ApiExpenseItem[] }>("/finance/expenses");
             if (res.data?.data && Array.isArray(res.data.data)) {
-                const mapped: ExpenseRecord[] = res.data.data.map((item: any, idx: number) => {
-                    let cat: ExpenseRecord["category"] = "OPERATIONS";
-                    const itemCat = (item.category || "").toUpperCase();
-                    if (itemCat === "SALARY") cat = "SALARY";
-                    else if (itemCat === "UTILITY" || itemCat === "UTILITIES") cat = "UTILITIES";
-                    else if (itemCat === "MAINTENANCE") cat = "MAINTENANCE";
-                    else if (itemCat === "TRANSPORT" || itemCat === "MARKETING") cat = "MARKETING";
-
-                    return {
-                        id: item._id || item.id || `ex_${idx}`,
-                        expenseCode: `EXP-2026-0${item._id ? item._id.slice(-3) : idx + 10}`,
-                        payeeName: item.title || "Vendor / Staff",
-                        category: cat,
-                        amount: item.amount || 0,
-                        expenseDate: item.date ? new Date(item.date).toISOString().split("T")[0] : "2026-08-01",
-                        note: item.description || "Campus expenditure entry",
-                        paymentMode: "Bank Transfer"
-                    };
-                });
-                setExpenses(mapped);
+                setExpenses(mapExpenses(res.data.data));
             }
         } catch (err) {
             console.error("Error fetching expenses:", err);
-        } finally {
-            setLoading(false);
         }
     };
 
     useEffect(() => {
-        fetchExpenses();
+        let active = true;
+        api.get<{ data: ApiExpenseItem[] }>("/finance/expenses")
+            .then((res) => {
+                if (active && res.data?.data && Array.isArray(res.data.data)) {
+                    setExpenses(mapExpenses(res.data.data));
+                }
+            })
+            .catch((err) => {
+                console.error("Error fetching expenses:", err);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const handleFormOpen = () => {
@@ -115,7 +135,6 @@ const Expenses = () => {
     };
 
     const isPayeeInvalid = payee.length > 0 && payee.trim().length < 3;
-    const isAmountInvalid = amount <= 0 || amount > 100000000;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -146,7 +165,7 @@ const Expenses = () => {
             });
             toast.success(`Expense entry of ₹${Number(amount).toLocaleString("en-IN")} logged!`);
             fetchExpenses();
-        } catch (err) {
+        } catch {
             const newRecord: ExpenseRecord = {
                 id: `ex${Date.now()}`,
                 expenseCode: `EXP-2026-${Math.floor(1000 + Math.random() * 9000)}`,

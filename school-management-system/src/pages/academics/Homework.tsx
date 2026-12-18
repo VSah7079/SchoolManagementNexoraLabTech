@@ -30,86 +30,26 @@ interface StudentSubmission {
     feedback?: string;
 }
 
-const INITIAL_HOMEWORK: HomeworkItem[] = [
-    {
-        id: "hw1",
-        subject: "Mathematics",
-        title: "Quadratic Equations Exercise 4.2",
-        description: "Solve questions 1 to 10 from NCERT text book. Ensure all steps are detailed for the roots derivation.",
-        teacher: "Mrs. Shanti Sharma",
-        issuedDate: "2026-08-20",
-        dueDate: "2026-08-23",
-        status: "PENDING"
-    },
-    {
-        id: "hw2",
-        subject: "Physics",
-        title: "Electromagnetism Theory Assignment",
-        description: "Write a short summary on Faraday's Law of Induction and Lenz's law. Draw the magnetic flux diagrams.",
-        teacher: "Mr. Raj Kumar",
-        issuedDate: "2026-08-18",
-        dueDate: "2026-08-21",
-        status: "LATE"
-    },
-    {
-        id: "hw3",
-        subject: "English Literature",
-        title: "Poem Analysis - 'Fire and Ice'",
-        description: "Analyze the metaphorical contrast between desire and hatred in Robert Frost's poem. Write a 500-word essay.",
-        teacher: "Ms. Priya Sen",
-        issuedDate: "2026-08-15",
-        dueDate: "2026-08-17",
-        status: "GRADED",
-        submissionFile: "fire_and_ice_essay.pdf",
-        score: "A+ (9.5/10)",
-        feedback: "Excellent depth of argument and strong vocabulary usage. Keep it up!"
-    },
-    {
-        id: "hw4",
-        subject: "Chemistry",
-        title: "Chemical Reactions Balanced Equations",
-        description: "Balance the 15 equations provided in the class worksheet. Write the states (s, l, g, aq) for each reactant.",
-        teacher: "Mr. R.K. Verma",
-        issuedDate: "2026-08-19",
-        dueDate: "2026-08-22",
-        status: "SUBMITTED",
-        submissionFile: "chemistry_hw_solutions.pdf"
-    }
-];
+interface ApiHomeworkItem {
+    _id: string;
+    subject: string;
+    title: string;
+    description: string;
+    teacherId?: { name?: string };
+    createdAt: string;
+    dueDate: string;
+}
 
-const INITIAL_SUBMISSIONS: StudentSubmission[] = [
-    {
-        id: "sub1",
-        studentName: "Rahul Kumar",
-        subject: "Chemistry",
-        hwTitle: "Chemical Reactions Balanced Equations",
-        submittedFile: "chemistry_hw_solutions.pdf",
-        submittedDate: "2026-08-20",
-        status: "SUBMITTED"
-    },
-    {
-        id: "sub2",
-        studentName: "Pooja Hegde",
-        subject: "Mathematics",
-        hwTitle: "Quadratic Equations Exercise 4.2",
-        submittedFile: "pooja_math_4.2.pdf",
-        submittedDate: "2026-08-20",
-        status: "GRADED",
-        score: "A (9.0/10)",
-        feedback: "Calculations are mostly correct. Good job."
-    },
-    {
-        id: "sub3",
-        studentName: "Amit Sharma",
-        subject: "English Literature",
-        hwTitle: "Poem Analysis - 'Fire and Ice'",
-        submittedFile: "amit_poetry_frost.docx",
-        submittedDate: "2026-08-16",
-        status: "GRADED",
-        score: "B+ (8.0/10)",
-        feedback: "Essay is good, but needs to expand more on modern metaphors."
-    }
-];
+interface ApiHomeworkSubmissionItem {
+    _id: string;
+    studentId?: { name?: string };
+    homeworkId?: { subject?: string; title?: string };
+    fileUrl: string;
+    submittedAt: string;
+    status: StudentSubmission["status"];
+    score?: string;
+    feedback?: string;
+}
 
 const Homework = () => {
     const { user } = useAuth();
@@ -148,12 +88,12 @@ const Homework = () => {
         const loadHomework = async () => {
             try {
                 const [homeworkResponse, submissionResponse] = await Promise.all([
-                    api.get<{ data: any[] }>("/academics/homework"),
+                    api.get<{ data: ApiHomeworkItem[] }>("/academics/homework"),
                     isTeacher
-                        ? api.get<{ data: any[] }>("/academics/homework/submissions")
-                        : Promise.resolve({ data: { data: [] } })
+                        ? api.get<{ data: ApiHomeworkSubmissionItem[] }>("/academics/homework/submissions")
+                        : Promise.resolve({ data: { data: [] as ApiHomeworkSubmissionItem[] } })
                 ]);
-                const mappedHomework: HomeworkItem[] = (homeworkResponse.data.data || []).map((item: any) => ({
+                const mappedHomework: HomeworkItem[] = (homeworkResponse.data.data || []).map((item) => ({
                     id: item._id,
                     subject: item.subject,
                     title: item.title,
@@ -164,7 +104,7 @@ const Homework = () => {
                     status: "PENDING"
                 }));
                 setHomeworkList(mappedHomework);
-                setSubmissions((submissionResponse.data.data || []).map((item: any) => ({
+                setSubmissions((submissionResponse.data.data || []).map((item) => ({
                     id: item._id,
                     studentName: item.studentId?.name || "Student",
                     subject: item.homeworkId?.subject || "",
@@ -258,7 +198,7 @@ const Homework = () => {
         }
 
         try {
-            const response = await api.post<{ data: any }>("/academics/homework", {
+            const response = await api.post<{ data: ApiHomeworkItem }>("/academics/homework", {
                 subject: newSubject,
                 title: newTitle.trim(),
                 description: newDesc.trim(),

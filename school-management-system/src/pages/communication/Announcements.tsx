@@ -34,13 +34,41 @@ interface AnnouncementRecord {
 const PRIORITIES = ["ALL", "CRITICAL", "WARNING", "INFO"] as const;
 const CATEGORIES = ["All", "Weather / Closure", "Academic Urgent", "Administrative", "Transport & Safety"] as const;
 
+interface ApiAnnouncementItem {
+    _id?: string;
+    id?: string;
+    title?: string;
+    content?: string;
+    priority?: string;
+    publishDate?: string;
+    createdAt?: string;
+}
+
+const mapAnnouncements = (items: ApiAnnouncementItem[]): AnnouncementRecord[] =>
+    items.map((item, idx) => ({
+        id: item._id || item.id || `an_${idx}`,
+        alertCode: `ALT-2026-0${item._id ? item._id.slice(-2) : idx + 40}`,
+        title: item.title || "Announcement",
+        content: item.content || "",
+        priority: item.priority === "CRITICAL" ? "CRITICAL" : item.priority === "WARNING" ? "WARNING" : "INFO",
+        category: item.title?.toLowerCase().includes("rain") || item.title?.toLowerCase().includes("weather")
+            ? "Weather / Closure"
+            : item.title?.toLowerCase().includes("bus") || item.title?.toLowerCase().includes("route")
+            ? "Transport & Safety"
+            : item.title?.toLowerCase().includes("syllabus") || item.title?.toLowerCase().includes("exam")
+            ? "Academic Urgent"
+            : "Administrative",
+        broadcastChannel: "All Channels (SMS+WA+App)",
+        datePosted: item.publishDate || item.createdAt || new Date().toISOString(),
+        isActive: true
+    }));
+
 const Announcements = () => {
     const { user } = useAuth();
     const role = user?.role || "DIRECTOR";
     const isManagement = ["DIRECTOR", "PRINCIPAL", "SUPER_ADMIN"].includes(role);
 
     const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
-    const [loading, setLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [search, setSearch] = useState("");
     const [selectedPriority, setSelectedPriority] = useState<string>("ALL");
@@ -55,37 +83,29 @@ const Announcements = () => {
 
     const fetchAnnouncements = async () => {
         try {
-            setLoading(true);
-            const res = await api.get("/communication/notices");
+            const res = await api.get<{ data: ApiAnnouncementItem[] }>("/communication/notices");
             if (Array.isArray(res.data?.data)) {
-                const mapped: AnnouncementRecord[] = res.data.data.map((item: any, idx: number) => ({
-                    id: item._id || item.id || `an_${idx}`,
-                    alertCode: `ALT-2026-0${item._id ? item._id.slice(-2) : idx + 40}`,
-                    title: item.title || "Announcement",
-                    content: item.content || "",
-                    priority: item.priority === "CRITICAL" ? "CRITICAL" : item.priority === "WARNING" ? "WARNING" : "INFO",
-                    category: item.title?.toLowerCase().includes("rain") || item.title?.toLowerCase().includes("weather")
-                        ? "Weather / Closure"
-                        : item.title?.toLowerCase().includes("bus") || item.title?.toLowerCase().includes("route")
-                        ? "Transport & Safety"
-                        : item.title?.toLowerCase().includes("syllabus") || item.title?.toLowerCase().includes("exam")
-                        ? "Academic Urgent"
-                        : "Administrative",
-                    broadcastChannel: "All Channels (SMS+WA+App)",
-                    datePosted: item.publishDate || item.createdAt || new Date().toISOString(),
-                    isActive: true
-                }));
-                setAnnouncements(mapped);
+                setAnnouncements(mapAnnouncements(res.data.data));
             }
         } catch (err) {
             console.error("Error fetching announcements:", err);
-        } finally {
-            setLoading(false);
         }
     };
 
     useEffect(() => {
-        fetchAnnouncements();
+        let active = true;
+        api.get<{ data: ApiAnnouncementItem[] }>("/communication/notices")
+            .then((res) => {
+                if (active && Array.isArray(res.data?.data)) {
+                    setAnnouncements(mapAnnouncements(res.data.data));
+                }
+            })
+            .catch((err) => {
+                console.error("Error fetching announcements:", err);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const handleOpenCreate = () => {
@@ -120,7 +140,7 @@ const Announcements = () => {
             });
             toast.success(`Priority Alert "${title}" broadcasted across all active gateways!`);
             fetchAnnouncements();
-        } catch (err) {
+        } catch {
             const newAlert: AnnouncementRecord = {
                 id: `an_${Date.now()}`,
                 alertCode: `ALT-2026-${Math.floor(100 + Math.random() * 900)}`,

@@ -16,72 +16,17 @@ interface StudyMaterialItem {
     url: string;
 }
 
-const INITIAL_MATERIALS: StudyMaterialItem[] = [
-    {
-        id: "mat1",
-        subject: "Mathematics",
-        title: "Quadratic Equations Formula Sheet & Notes",
-        description: "Comprehensive notes covering quadratic formula, nature of roots, relations between coefficients, and 20 solved examples.",
-        fileType: "PDF",
-        fileSize: "2.4 MB",
-        uploadedBy: "Mrs. Shanti Sharma",
-        uploadedDate: "2026-08-19",
-        url: "#"
-    },
-    {
-        id: "mat2",
-        subject: "Physics",
-        title: "Electromagnetic Induction Lecture Slides",
-        description: "Classroom presentation slides on magnetic flux, Faraday's experiments, eddy currents, and self/mutual inductance.",
-        fileType: "PPT",
-        fileSize: "4.8 MB",
-        uploadedBy: "Mr. Raj Kumar",
-        uploadedDate: "2026-08-17",
-        url: "#"
-    },
-    {
-        id: "mat3",
-        subject: "Physics",
-        title: "Lenz's Law & Direction Determination",
-        description: "Visual animation video demonstrating how Lenz's law enforces conservation of energy in electromagnetic systems.",
-        fileType: "VIDEO",
-        uploadedBy: "Mr. Raj Kumar",
-        uploadedDate: "2026-08-18",
-        url: "https://youtube.com/mock-lenz-law"
-    },
-    {
-        id: "mat4",
-        subject: "Chemistry",
-        title: "Periodic Classification of Elements Worksheet",
-        description: "Worksheet featuring practice problems on periodic trends (atomic radius, ionization energy, electron affinity).",
-        fileType: "PDF",
-        fileSize: "1.1 MB",
-        uploadedBy: "Mr. R.K. Verma",
-        uploadedDate: "2026-08-15",
-        url: "#"
-    },
-    {
-        id: "mat5",
-        subject: "English Literature",
-        title: "Robert Frost: Life, Background & Themes",
-        description: "Extensive biographical article detailing Robert Frost's poetic style, metaphors, and literary contributions.",
-        fileType: "LINK",
-        uploadedBy: "Ms. Priya Sen",
-        uploadedDate: "2026-08-12",
-        url: "https://poetryfoundation.org/mock-frost"
-    },
-    {
-        id: "mat6",
-        subject: "Computer Science",
-        title: "SQLite Database Integration Cheat Sheet",
-        description: "Code snippets and SQL query guides for Python SQLite3 integrations. Covers connection, cursor, table creation, and parameterized queries.",
-        fileType: "PDF",
-        fileSize: "850 KB",
-        uploadedBy: "Mr. Amit Patel",
-        uploadedDate: "2026-08-20",
-        url: "#"
-    }
-];
+interface ApiStudyMaterialItem {
+    _id: string;
+    subject: string;
+    title: string;
+    description: string;
+    fileType: StudyMaterialItem["fileType"];
+    fileSize?: number;
+    teacherId?: { name?: string };
+    createdAt?: string;
+    url: string;
+}
 
 const StudyMaterials = () => {
     const { user } = useAuth();
@@ -104,8 +49,8 @@ const StudyMaterials = () => {
     useEffect(() => {
         const loadMaterials = async () => {
             try {
-                const response = await api.get("/academics/study-materials");
-                setMaterials((response.data.data || []).map((item: any) => ({
+                const response = await api.get<{ data: ApiStudyMaterialItem[] }>("/academics/study-materials");
+                setMaterials((response.data.data || []).map((item) => ({
                     id: item._id,
                     subject: item.subject,
                     title: item.title,
@@ -113,7 +58,7 @@ const StudyMaterials = () => {
                     fileType: item.fileType,
                     fileSize: item.fileSize ? `${Math.round(item.fileSize / 1024)} KB` : undefined,
                     uploadedBy: item.teacherId?.name || "Teacher",
-                    uploadedDate: item.createdAt?.slice(0, 10),
+                    uploadedDate: item.createdAt?.slice(0, 10) || "",
                     url: item.url
                 })));
             } catch (error) {

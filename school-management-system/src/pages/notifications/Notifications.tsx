@@ -8,7 +8,6 @@ import {
     Clock,
     Check,
     Search,
-    Filter,
     FileText,
     DollarSign,
     UserCheck,
@@ -31,39 +30,48 @@ interface SystemNotification {
 
 const CATEGORIES = ["ALL", "LEAVE_REQUEST", "LOW_ATTENDANCE", "FEE_OVERDUE", "SECURITY_AUDIT", "ACADEMICS"] as const;
 
+interface ApiNotificationItem {
+    _id?: string;
+    id?: string;
+    title: string;
+    message: string;
+    type?: SystemNotification["category"];
+    priority?: SystemNotification["priority"];
+    read?: boolean;
+    createdAt?: string;
+    link?: string;
+}
+
 const Notifications = () => {
     const [notifications, setNotifications] = useState<SystemNotification[]>([]);
-    const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [selectedCategory, setSelectedCategory] = useState<typeof CATEGORIES[number]>("ALL");
     const [filterRead, setFilterRead] = useState<"ALL" | "UNREAD" | "READ">("ALL");
 
-    const fetchNotifications = async () => {
-        try {
-            setLoading(true);
-            const res = await api.get<{ data: any[] }>("/notifications");
-            if (Array.isArray(res.data?.data)) {
-                const mapped: SystemNotification[] = res.data.data.map((n: any) => ({
-                    id: n._id || n.id,
-                    title: n.title,
-                    message: n.message,
-                    category: (n.type as any) || "ACADEMICS",
-                    priority: (n.priority as any) || "INFO",
-                    read: Boolean(n.read),
-                    dateReceived: n.createdAt || new Date().toISOString(),
-                    actionUrl: n.link || "/dashboard"
-                }));
-                setNotifications(mapped);
-            }
-        } catch (err) {
-            console.warn("Could not load backend notifications:", err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     useEffect(() => {
-        fetchNotifications();
+        let active = true;
+        api.get<{ data: ApiNotificationItem[] }>("/notifications")
+            .then((res) => {
+                if (active && Array.isArray(res.data?.data)) {
+                    const mapped: SystemNotification[] = res.data.data.map((n) => ({
+                        id: n._id || n.id || "",
+                        title: n.title,
+                        message: n.message,
+                        category: n.type || "ACADEMICS",
+                        priority: n.priority || "INFO",
+                        read: Boolean(n.read),
+                        dateReceived: n.createdAt || new Date().toISOString(),
+                        actionUrl: n.link || "/dashboard"
+                    }));
+                    setNotifications(mapped);
+                }
+            })
+            .catch((err) => {
+                console.warn("Could not load backend notifications:", err);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const handleMarkAsRead = async (id: string) => {
@@ -73,7 +81,7 @@ const Notifications = () => {
                 prev.map(n => n.id === id ? { ...n, read: true } : n)
             );
             toast.success("Notification marked as read.");
-        } catch (err) {
+        } catch {
             setNotifications(prev =>
                 prev.map(n => n.id === id ? { ...n, read: true } : n)
             );
@@ -86,7 +94,7 @@ const Notifications = () => {
             await api.delete(`/notifications/${id}`);
             setNotifications(prev => prev.filter(n => n.id !== id));
             toast.success("Notification removed.");
-        } catch (err) {
+        } catch {
             setNotifications(prev => prev.filter(n => n.id !== id));
             toast.success("Notification removed.");
         }
@@ -97,7 +105,7 @@ const Notifications = () => {
             await api.patch("/notifications/read-all");
             setNotifications(prev => prev.map(n => ({ ...n, read: true })));
             toast.success("All notifications marked as read.");
-        } catch (err) {
+        } catch {
             setNotifications(prev => prev.map(n => ({ ...n, read: true })));
             toast.success("All notifications marked as read.");
         }
@@ -106,7 +114,9 @@ const Notifications = () => {
     const handleClearAll = async () => {
         try {
             await api.patch("/notifications/read-all");
-        } catch (e) { }
+        } catch {
+            // Ignore remote clear error when clearing local inbox
+        }
         setNotifications([]);
         toast.success("Notification inbox cleared.");
     };

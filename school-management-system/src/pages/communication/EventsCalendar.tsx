@@ -14,47 +14,16 @@ interface SchoolEvent {
     joined?: boolean;
 }
 
-const UPCOMING_EVENTS: SchoolEvent[] = [
-    {
-        id: "ev1",
-        title: "Annual Sports Meet 2026",
-        description: "The grand annual track & field events, basketball final matches, and prize distribution. Students can register for track runs or relay sprints.",
-        date: "2026-09-05",
-        time: "08:00 AM - 02:00 PM",
-        venue: "Main Sports Stadium",
-        type: "SPORTS",
-        joined: false
-    },
-    {
-        id: "ev2",
-        title: "Inter-School Science Fair Exhibition",
-        description: "Exhibition of physics, chemistry, and computer science projects. Our school is hosting 15 visiting academies. Showcase your working science models.",
-        date: "2026-09-18",
-        time: "10:00 AM - 04:00 PM",
-        venue: "School Auditorium & Exhibition Hall",
-        type: "CULTURAL",
-        joined: true
-    },
-    {
-        id: "ev3",
-        title: "Janmashtami Holiday",
-        description: "School remains closed on the occasion of Janmashtami festival celebration.",
-        date: "2026-08-28",
-        time: "Full Day",
-        venue: "Campus Holiday",
-        type: "HOLIDAY"
-    },
-    {
-        id: "ev4",
-        title: "Mid-Term Examination Syllabus Guidance",
-        description: "Special counselor seminar on managing stress, preparing datesheets, revision techniques, and syllabus overview.",
-        date: "2026-09-02",
-        time: "11:30 AM - 01:00 PM",
-        venue: "Seminar Auditorium",
-        type: "ACADEMIC",
-        joined: false
-    }
-];
+interface ApiEventItem {
+    _id: string;
+    title: string;
+    description: string;
+    date?: string;
+    time: string;
+    venue: string;
+    type: SchoolEvent["type"];
+    joined?: boolean;
+}
 
 const EventsCalendar = () => {
     const [eventsList, setEventsList] = useState<SchoolEvent[]>([]);
@@ -62,12 +31,12 @@ const EventsCalendar = () => {
     useEffect(() => {
         const loadEvents = async () => {
             try {
-                const response = await api.get("/communication/events");
-                setEventsList((response.data.data || []).map((event: any) => ({
+                const response = await api.get<{ data: ApiEventItem[] }>("/communication/events");
+                setEventsList((response.data.data || []).map((event) => ({
                     id: event._id,
                     title: event.title,
                     description: event.description,
-                    date: event.date?.slice(0, 10),
+                    date: event.date?.slice(0, 10) || "",
                     time: event.time,
                     venue: event.venue,
                     type: event.type,

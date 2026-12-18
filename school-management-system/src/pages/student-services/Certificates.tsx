@@ -1,9 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import {
     FileCheck,
-    Download,
     Plus,
-    Calendar,
     Clock,
     X,
     Search,
@@ -18,15 +16,9 @@ import {
     Building2,
     Eye,
     Copy,
-    ExternalLink,
     Stamp,
     UserCheck,
-    GraduationCap,
-    School,
-    Check,
-    ChevronDown,
-    Layers,
-    FileText
+    GraduationCap
 } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import toast from "react-hot-toast";
@@ -39,7 +31,7 @@ import {
     type SchoolBranding
 } from "../../services/reportCardStore";
 
-export const SCHOOL_CLASSES = [
+const SCHOOL_CLASSES = [
     "ALL",
     "Playgroup",
     "Nursery",
@@ -59,14 +51,14 @@ export const SCHOOL_CLASSES = [
     "Class 12"
 ] as const;
 
-export const getStudentInitials = (fullName: string) => {
+const getStudentInitials = (fullName: string) => {
     const parts = fullName.trim().split(" ").filter(Boolean);
     if (parts.length === 0) return "ST";
     if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
-export const getAvatarColor = (name: string) => {
+const getAvatarColor = (name: string) => {
     const colors = [
         "bg-blue-600 text-white",
         "bg-emerald-600 text-white",
@@ -107,132 +99,6 @@ export interface CertificateRecord {
 const STORAGE_KEY_CERTS = "nexora_issued_certificates";
 
 const TYPES = ["ALL", "BONAFIDE", "CHARACTER", "TRANSFER", "FEE_CLEARANCE", "MERIT", "MIGRATION"] as const;
-
-export const INITIAL_CERTIFICATES: CertificateRecord[] = [
-    {
-        id: "crt1",
-        certNo: "CERT-2026-0814",
-        title: "Bonafide Student Enrollment Certificate",
-        type: "BONAFIDE",
-        description: "Official institutional declaration certifying regular student enrollment for Session 2026-27 for passport, visa, or scholarship applications.",
-        requestedDate: "2026-08-18",
-        issuedDate: "2026-08-19",
-        studentId: "st_1",
-        studentName: "RAHUL KUMAR",
-        admissionNo: "ADM202601",
-        rollNo: "12",
-        className: "Class 10",
-        section: "A",
-        fatherName: "Mr. Rajesh Kumar",
-        motherName: "Mrs. Sunita Devi",
-        dob: "14/05/2010",
-        status: "READY",
-        qrCodeRef: "QR-AUTH-908124",
-        purpose: "Passport renewal and regional talent scholarship grant application"
-    },
-    {
-        id: "crt2",
-        certNo: "CERT-2026-0815",
-        title: "Moral Conduct & Character Certificate",
-        type: "CHARACTER",
-        description: "Certificate of exemplary discipline, leadership qualities, moral integrity, and high ethical conduct in school activities.",
-        requestedDate: "2026-08-10",
-        issuedDate: "2026-08-12",
-        studentId: "st_1",
-        studentName: "RAHUL KUMAR",
-        admissionNo: "ADM202601",
-        rollNo: "12",
-        className: "Class 10",
-        section: "A",
-        fatherName: "Mr. Rajesh Kumar",
-        motherName: "Mrs. Sunita Devi",
-        dob: "14/05/2010",
-        status: "READY",
-        qrCodeRef: "QR-AUTH-908125",
-        purpose: "National Cadet Corps (NCC) and Regional Scout selection"
-    },
-    {
-        id: "crt3",
-        certNo: "CERT-2026-0816",
-        title: "School Leaving / Transfer Certificate (TC)",
-        type: "TRANSFER",
-        description: "Formal CBSE-certified Transfer Certificate for institutional migration, state board clearance, or relocation.",
-        requestedDate: "2026-08-19",
-        studentId: "st_2",
-        studentName: "AMAN VERMA",
-        admissionNo: "ADM202603",
-        rollNo: "05",
-        className: "Class 9",
-        section: "B",
-        fatherName: "Mr. Ramesh Verma",
-        motherName: "Mrs. Anita Verma",
-        dob: "18/08/2011",
-        status: "PENDING",
-        purpose: "Parent central government transfer to Bangalore regional office",
-        urgent: true
-    },
-    {
-        id: "crt4",
-        certNo: "CERT-2026-0817",
-        title: "Institutional Fee No-Dues Clearance Letter",
-        type: "FEE_CLEARANCE",
-        description: "Official financial auditor clearance validating complete settlement of academic, transport, and lab fees.",
-        requestedDate: "2026-08-01",
-        issuedDate: "2026-08-02",
-        studentId: "st_1",
-        studentName: "RAHUL KUMAR",
-        admissionNo: "ADM202601",
-        rollNo: "12",
-        className: "Class 10",
-        section: "A",
-        fatherName: "Mr. Rajesh Kumar",
-        motherName: "Mrs. Sunita Devi",
-        dob: "14/05/2010",
-        status: "READY",
-        qrCodeRef: "QR-AUTH-908127",
-        purpose: "Term fee clearance statement for employee education reimbursement"
-    },
-    {
-        id: "crt5",
-        certNo: "CERT-2026-0818",
-        title: "Extracurricular Sports & Olympiad Merit Award",
-        type: "MERIT",
-        description: "Official certificate of merit for winning 1st position in Inter-School Science & Tech Exhibition 2026.",
-        requestedDate: "2026-07-25",
-        issuedDate: "2026-07-28",
-        studentId: "st_3",
-        studentName: "AARAV SHARMA",
-        admissionNo: "SCH-2026-1042",
-        rollNo: "18",
-        className: "Class 8",
-        section: "A",
-        fatherName: "Mr. Vikram Sharma",
-        motherName: "Mrs. Pooja Sharma",
-        dob: "12/03/2012",
-        status: "READY",
-        qrCodeRef: "QR-AUTH-908128",
-        purpose: "National Science Talent Scholarship portfolio"
-    },
-    {
-        id: "crt6",
-        certNo: "CERT-2026-0819",
-        title: "State Board Migration & NOC Certificate",
-        type: "MIGRATION",
-        description: "CBSE official No-Objection & Migration letter permitting enrollment in other recognized educational boards.",
-        requestedDate: "2026-08-20",
-        studentId: "st_1",
-        studentName: "RAHUL KUMAR",
-        admissionNo: "ADM202601",
-        rollNo: "12",
-        className: "Class 10",
-        section: "A",
-        fatherName: "Mr. Rajesh Kumar",
-        motherName: "Mrs. Sunita Devi",
-        dob: "14/05/2010",
-        status: "NOT_REQUESTED",
-        purpose: "Higher secondary stream transfer"
-    }
-];
 
 const Certificates = () => {
     const { user } = useAuth();
@@ -287,7 +153,23 @@ const Certificates = () => {
                 const res = await api.get("/students");
                 const data = res.data?.data || res.data?.students || res.data;
                 if (Array.isArray(data) && data.length > 0) {
-                    const backendStudents: StudentRecord[] = data.map((b: any, idx: number) => ({
+                    interface ApiCertStudent {
+                        _id?: string;
+                        id?: string;
+                        name?: string;
+                        firstName?: string;
+                        lastName?: string;
+                        admissionNumber?: string;
+                        admissionNo?: string;
+                        rollNo?: string;
+                        className?: string;
+                        section?: string;
+                        dateOfBirth?: string;
+                        fatherName?: string;
+                        motherName?: string;
+                        attendancePercentage?: number;
+                    }
+                    const backendStudents: StudentRecord[] = (data as ApiCertStudent[]).map((b, idx) => ({
                         id: b._id || b.id || `st_backend_${idx}`,
                         name: b.name || `${b.firstName || ""} ${b.lastName || ""}`.trim() || `Student ${idx + 1}`,
                         admissionNo: b.admissionNumber || b.admissionNo || `ADM${202600 + idx}`,

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import {
     Clock,
     Printer,
@@ -7,29 +7,13 @@ import {
     X,
     Coffee,
     BookOpen,
-    GraduationCap,
-    Users,
     ShieldCheck,
-    CheckCircle2,
-    Download,
-    Search,
-    Plus,
     ArrowUpRight,
-    Zap,
     Building2,
-    MapPin,
-    Eye,
-    Edit3,
     Trash2,
-    Check,
-    RefreshCw,
-    Layers,
-    Play,
-    AlertCircle,
     UserCheck,
     FileSpreadsheet,
-    Sun,
-    Bookmark
+    Sun
 } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import toast from "react-hot-toast";
@@ -262,11 +246,10 @@ export default function Timetable() {
     const [displayMode, setDisplayMode] = useState<"matrix" | "timeline" | "workload">("matrix");
     const [viewMode, setViewMode] = useState<"class" | "teacher">("class");
     const [selectedTeacherFilter, setSelectedTeacherFilter] = useState(FACULTY_LIST[0].name);
-    const [searchQuery, setSearchQuery] = useState("");
 
     // Live period clock simulation
-    const [currentTime, setCurrentTime] = useState<Date>(new Date());
-    const [currentPeriodInfo, setCurrentPeriodInfo] = useState<{ activePeriod: any; nextPeriod: any } | null>(null);
+    type PeriodTimeItem = (typeof PERIOD_TIMES)[number];
+    const [currentPeriodInfo, setCurrentPeriodInfo] = useState<{ activePeriod: PeriodTimeItem; nextPeriod: PeriodTimeItem } | null>(null);
 
     const printContainerRef = useRef<HTMLDivElement>(null);
 
@@ -312,7 +295,6 @@ export default function Timetable() {
     useEffect(() => {
         const timer = setInterval(() => {
             const now = new Date();
-            setCurrentTime(now);
 
             // Calculate active and upcoming period based on current hour/min
             const hours = now.getHours();
@@ -433,7 +415,7 @@ export default function Timetable() {
     };
 
     // Teacher View Schedule Resolver
-    const getTeacherSlotForDayPeriod = (day: string, periodIndex: number): TimetableSlot | null => {
+    const getTeacherSlotForDayPeriod = useCallback((day: string, periodIndex: number): TimetableSlot | null => {
         for (const key of Object.keys(timetablesMap)) {
             const classData = timetablesMap[key];
             const slot = classData.schedule[day]?.[periodIndex];
@@ -446,7 +428,7 @@ export default function Timetable() {
             }
         }
         return null;
-    };
+    }, [timetablesMap, selectedTeacherFilter]);
 
     // Teacher Workload Calculator
     const teacherWorkloadStats = useMemo(() => {
@@ -467,7 +449,7 @@ export default function Timetable() {
         });
 
         return { totalAssignedPeriods, dayCounts };
-    }, [timetablesMap, selectedTeacherFilter]);
+    }, [getTeacherSlotForDayPeriod]);
 
     // Print Timetable
     const handlePrint = () => {

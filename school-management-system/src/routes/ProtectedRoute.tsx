@@ -37,7 +37,10 @@ const ProtectedRoute = ({ allowedRoles, permissionKey }: ProtectedRouteProps) =>
             ];
 
             const matrixRoleName = user.role.charAt(0) + user.role.slice(1).toLowerCase();
-            const roleConfig = rolesPermissions.find((r: any) => r.roleName.toLowerCase() === matrixRoleName.toLowerCase());
+            type RolePermissionRow = { roleName: string } & Partial<Record<NonNullable<ProtectedRouteProps["permissionKey"]>, boolean>>;
+            const roleConfig = (rolesPermissions as RolePermissionRow[]).find(
+                (r) => r.roleName.toLowerCase() === matrixRoleName.toLowerCase()
+            );
 
             if (roleConfig && !roleConfig[permissionKey]) {
                 return <Navigate to="/dashboard" replace />;

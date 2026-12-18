@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Wallet, ArrowRight, CheckCircle, Shield, Sparkles, Printer, QrCode } from "lucide-react";
+import { Wallet, ArrowRight, CheckCircle, Shield, Printer } from "lucide-react";
 import { toast } from "react-hot-toast";
 import api from "../../services/api";
 import OfficialFeeReceiptModal, { type OfficialReceiptData } from "../../components/finance/OfficialFeeReceiptModal";
@@ -65,10 +65,59 @@ const loadRazorpay = async (): Promise<RazorpayConstructor> => {
     return window.Razorpay;
 };
 
+interface ApiFeeRecord {
+    _id?: string;
+    id?: string;
+    studentId?: {
+        _id?: string;
+        name?: string;
+        admissionNumber?: string;
+        className?: string;
+        section?: string;
+    } | string;
+    status?: string;
+    title?: string;
+    amount?: number;
+    paidAmount?: number;
+    dueDate?: string;
+}
+
+interface VerifiedPaymentPayload {
+    receiptNumber?: string;
+    paymentDate?: string;
+    studentId?: {
+        name?: string;
+        admissionNumber?: string;
+        className?: string;
+        section?: string;
+        fatherName?: string;
+        phone?: string;
+    };
+}
+
+const mapFeeRecords = (items: ApiFeeRecord[]): FeeDueItem[] =>
+    items.map((f) => {
+        const student = typeof f.studentId === "object" && f.studentId !== null ? f.studentId : {};
+        const isPaid = f.status === "PAID";
+        return {
+            id: f._id || f.id || "",
+            studentId: student._id || (typeof f.studentId === "string" ? f.studentId : undefined),
+            studentName: student.name || "Student",
+            admissionNumber: student.admissionNumber || "",
+            className: student.className || "",
+            section: student.section || "",
+            name: f.title || "Academic Tuition Fee",
+            amount: f.amount || 0,
+            paidAmount: f.paidAmount || 0,
+            dueDate: f.dueDate ? new Date(f.dueDate).toISOString().split("T")[0] : "",
+            status: isPaid ? "PAID" : (f.paidAmount && f.paidAmount > 0 ? "PARTIALLY_PAID" : "PENDING")
+        };
+    });
+
 const PayFees = () => {
     const { tenant } = useTenant();
     const [duesList, setDuesList] = useState<FeeDueItem[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [selectedDues, setSelectedDues] = useState<string[]>([]);
     const [paymentMethod, setPaymentMethod] = useState<"UPI" | "CARD" | "NETBANKING">("UPI");
     const [processing, setProcessing] = useState(false);
@@ -87,28 +136,10 @@ const PayFees = () => {
     const fetchFees = async () => {
         try {
             setLoading(true);
-            const res = await api.get<{ data: any[] }>("/finance/fees");
+            const res = await api.get<{ data: ApiFeeRecord[] }>("/finance/fees");
             if (res.data?.data && Array.isArray(res.data.data)) {
-                const mapped: FeeDueItem[] = res.data.data.map((f: any) => {
-                    const student = f.studentId || {};
-                    const isPaid = f.status === "PAID";
-                    return {
-                        id: f._id || f.id,
-                        studentId: student._id || f.studentId,
-                        studentName: student.name || "Student",
-                        admissionNumber: student.admissionNumber || "",
-                        className: student.className || "",
-                        section: student.section || "",
-                        name: f.title || "Academic Tuition Fee",
-                        amount: f.amount || 0,
-                        paidAmount: f.paidAmount || 0,
-                        dueDate: f.dueDate ? new Date(f.dueDate).toISOString().split("T")[0] : "",
-                        status: isPaid ? "PAID" : (f.paidAmount > 0 ? "PARTIALLY_PAID" : "PENDING")
-                    };
-                });
-
+                const mapped = mapFeeRecords(res.data.data);
                 setDuesList(mapped);
-                // Auto-select unpaid fees
                 const unpaidIds = mapped.filter(item => item.status !== "PAID").map(item => item.id);
                 setSelectedDues(unpaidIds.length > 0 ? [unpaidIds[0]] : []);
             }
@@ -122,7 +153,29 @@ const PayFees = () => {
     };
 
     useEffect(() => {
-        fetchFees();
+        let active = true;
+        api.get<{ data: ApiFeeRecord[] }>("/finance/fees")
+            .then((res) => {
+                if (active && res.data?.data && Array.isArray(res.data.data)) {
+                    const mapped = mapFeeRecords(res.data.data);
+                    setDuesList(mapped);
+                    const unpaidIds = mapped.filter(item => item.status !== "PAID").map(item => item.id);
+                    setSelectedDues(unpaidIds.length > 0 ? [unpaidIds[0]] : []);
+                }
+            })
+            .catch((err) => {
+                console.error("Could not fetch backend fees:", err);
+                if (active) {
+                    setDuesList([]);
+                    setSelectedDues([]);
+                }
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const toggleDueSelection = (id: string) => {
@@ -175,7 +228,7 @@ const PayFees = () => {
                 });
                 lastTransactionId = paymentResponse.razorpay_payment_id;
 
-                const verifyRes = await api.post<{ data: { payment: any } }>("/finance/payments/verify", {
+                const verifyRes = await api.post<{ data: { payment: VerifiedPaymentPayload } }>("/finance/payments/verify", {
                     feeId: item.id,
                     amount: payableAmt,
                     paymentMethod: "ONLINE",
@@ -217,10 +270,11 @@ const PayFees = () => {
             setProcessing(false);
             setPaymentSuccess(true);
             toast.success("Payment authorized and confirmed by bank gateway!");
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error("Payment failed:", err);
             setProcessing(false);
-            toast.error(err.response?.data?.message || "Payment could not be completed. No receipt was created.");
+            const apiErr = err as { response?: { data?: { message?: string } } };
+            toast.error(apiErr.response?.data?.message || "Payment could not be completed. No receipt was created.");
         }
     };
 

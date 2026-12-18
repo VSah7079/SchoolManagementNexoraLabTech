@@ -1,20 +1,13 @@
 import { useState, useEffect } from "react";
 import { 
-    Settings, 
-    CheckCircle, 
-    Building2, 
     Calendar, 
     Award, 
     DollarSign, 
     ShieldCheck, 
     Save, 
-    Sparkles, 
     Sliders, 
-    Globe, 
-    Clock,
     Database,
-    ArrowUpRight,
-    Loader2
+    ArrowUpRight
 } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import toast from "react-hot-toast";
@@ -35,7 +28,7 @@ const SystemSettings = () => {
     const [timezone, setTimezone] = useState("Asia/Kolkata (IST +5:30)");
     const [attendanceThreshold, setAttendanceThreshold] = useState("75%");
     const [autoBackup, setAutoBackup] = useState(true);
-    const [saving, setSaving] = useState(false);
+    const [, setSaving] = useState(false);
 
     useEffect(() => {
         const fetchSchoolSettings = async () => {
@@ -80,8 +73,9 @@ const SystemSettings = () => {
                 }
             });
             toast.success("Institutional global variables and system parameters updated successfully!");
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Failed to update parameters");
+        } catch (err: unknown) {
+            const apiErr = err as { response?: { data?: { message?: string } } };
+            toast.error(apiErr.response?.data?.message || "Failed to update parameters");
         } finally {
             setSaving(false);
         }

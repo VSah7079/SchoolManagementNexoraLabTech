@@ -1,16 +1,11 @@
 import { useState } from "react";
 import { 
     BellRing, 
-    CheckCircle, 
     ShieldCheck, 
     Mail, 
     MessageSquare, 
     Smartphone, 
     Save, 
-    Users, 
-    DollarSign, 
-    AlertCircle, 
-    UserCheck,
     Send,
     ArrowUpRight
 } from "lucide-react";

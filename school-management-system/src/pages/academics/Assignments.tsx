@@ -31,87 +31,27 @@ interface StudentSubmission {
     feedback?: string;
 }
 
-const INITIAL_ASSIGNMENTS: AssignmentItem[] = [
-    {
-        id: "asg1",
-        subject: "Computer Science",
-        title: "Database Management Python Integration Project",
-        description: "Develop a library management system database interface using Python SQLite3. Implement CRUD operations and submit the main.py script and relational schema diagrams.",
-        weight: "20% of Term Grade",
-        maxMarks: 50,
-        dueDate: "2026-08-28",
-        status: "PENDING"
-    },
-    {
-        id: "asg2",
-        subject: "Chemistry",
-        title: "Salt Analysis Laboratory File Report",
-        description: "Submit a laboratory report detailing qualitative analysis for acidic and basic radicals (Group 1 to Group 6). Outline observation tables, confirmatory tests, and chemical reactions.",
-        weight: "15% of Term Grade",
-        maxMarks: 30,
-        dueDate: "2026-08-25",
-        status: "PENDING"
-    },
-    {
-        id: "asg3",
-        subject: "Physics",
-        title: "Ohm's Law Verification Experiment Sheet",
-        description: "Verify Ohm's law using voltmeter-ammeter method. Plot V-I characteristics, determine slope resistance, and describe key experimental precautions.",
-        weight: "10% of Term Grade",
-        maxMarks: 20,
-        dueDate: "2026-08-14",
-        status: "GRADED",
-        submissionFile: "ohms_law_report.pdf",
-        marksObtained: 19,
-        feedback: "Excellent experimental setup description. Graph plotting is neat and points are correctly plotted. A very detailed report."
-    },
-    {
-        id: "asg4",
-        subject: "Mathematics",
-        title: "Trigonometric Identites Assignment",
-        description: "Prove the set of 20 trigonometric identities uploaded in the study files directory. Highlight intermediate formulas and algebraic proofs.",
-        weight: "10% of Term Grade",
-        maxMarks: 20,
-        dueDate: "2026-08-16",
-        status: "SUBMITTED",
-        submissionFile: "trig_identities_solved.pdf"
-    }
-];
+interface ApiAssignmentItem {
+    _id: string;
+    subject: string;
+    title: string;
+    description: string;
+    weight?: string;
+    maxMarks: number;
+    dueDate?: string;
+    status?: AssignmentItem["status"];
+}
 
-const INITIAL_SUBMISSIONS: StudentSubmission[] = [
-    {
-        id: "sub1",
-        studentName: "Rahul Kumar",
-        subject: "Mathematics",
-        asgTitle: "Trigonometric Identites Assignment",
-        submittedFile: "trig_identities_solved.pdf",
-        submittedDate: "2026-08-16",
-        maxMarks: 20,
-        status: "SUBMITTED"
-    },
-    {
-        id: "sub2",
-        studentName: "Priya Patel",
-        subject: "Physics",
-        asgTitle: "Ohm's Law Verification Experiment Sheet",
-        submittedFile: "priya_ohms_law.pdf",
-        submittedDate: "2026-08-13",
-        maxMarks: 20,
-        status: "GRADED",
-        marksObtained: 18,
-        feedback: "Graph is drawn correctly. Calculations show minor rounding mistakes but overall good effort."
-    },
-    {
-        id: "sub3",
-        studentName: "Karan Singh",
-        subject: "Computer Science",
-        asgTitle: "Database Management Python Integration Project",
-        submittedFile: "karan_library_db.zip",
-        submittedDate: "2026-08-19",
-        maxMarks: 50,
-        status: "SUBMITTED"
-    }
-];
+interface ApiAssignmentSubmissionItem {
+    _id: string;
+    studentId?: { name?: string };
+    assignmentId?: { subject?: string; title?: string; maxMarks?: number };
+    fileName: string;
+    submittedAt?: string;
+    status: StudentSubmission["status"];
+    marksObtained?: number;
+    feedback?: string;
+}
 
 const Assignments = () => {
     const { user } = useAuth();
@@ -147,26 +87,26 @@ const Assignments = () => {
     useEffect(() => {
         const loadAssignments = async () => {
             try {
-                const assignmentResponse = await api.get("/academics/assignments");
-                setAssignmentsList((assignmentResponse.data.data || []).map((item: any) => ({
+                const assignmentResponse = await api.get<{ data: ApiAssignmentItem[] }>("/academics/assignments");
+                setAssignmentsList((assignmentResponse.data.data || []).map((item) => ({
                     id: item._id,
                     subject: item.subject,
                     title: item.title,
                     description: item.description,
                     weight: item.weight || "",
                     maxMarks: item.maxMarks,
-                    dueDate: item.dueDate?.slice(0, 10),
+                    dueDate: item.dueDate?.slice(0, 10) || "",
                     status: item.status || "PENDING"
                 })));
                 if (isTeacher) {
-                    const submissionResponse = await api.get("/academics/assignments/submissions");
-                    setSubmissions((submissionResponse.data.data || []).map((item: any) => ({
+                    const submissionResponse = await api.get<{ data: ApiAssignmentSubmissionItem[] }>("/academics/assignments/submissions");
+                    setSubmissions((submissionResponse.data.data || []).map((item) => ({
                         id: item._id,
                         studentName: item.studentId?.name || "Student",
                         subject: item.assignmentId?.subject || "",
                         asgTitle: item.assignmentId?.title || "",
                         submittedFile: item.fileName,
-                        submittedDate: item.submittedAt?.slice(0, 10),
+                        submittedDate: item.submittedAt?.slice(0, 10) || "",
                         maxMarks: item.assignmentId?.maxMarks || 0,
                         status: item.status,
                         marksObtained: item.marksObtained,

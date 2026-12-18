@@ -15,7 +15,6 @@ import {
     AlertCircle,
     Calendar,
     UserCheck,
-    Download,
     LayoutGrid,
     List
 } from "lucide-react";
@@ -29,7 +28,7 @@ import {
     type StudentRecord
 } from "../../services/reportCardStore";
 
-export const SCHOOL_CLASSES = [
+const SCHOOL_CLASSES = [
     "ALL",
     "Playgroup",
     "Nursery",
@@ -88,6 +87,68 @@ const getAvatarColor = (name: string) => {
     return colors[hash % colors.length];
 };
 
+const createLocalLeaveId = () => `lv_${Date.now()}`;
+
+interface ApiLeaveItem {
+    _id?: string;
+    id?: string;
+    studentName?: string;
+    applicantName?: string;
+    teacherName?: string;
+    admissionNo?: string;
+    classSection?: string;
+    department?: string;
+    leaveType?: LeaveRecord["leaveType"];
+    startDate?: string;
+    endDate?: string;
+    durationDays?: number;
+    reason?: string;
+    attachmentName?: string;
+    contactPhone?: string;
+    status?: LeaveRecord["status"];
+    remarks?: string;
+    createdAt?: string;
+    approvedBy?: string;
+    approvedOn?: string;
+}
+
+interface ApiStudentItem {
+    _id?: string;
+    id?: string;
+    name?: string;
+    firstName?: string;
+    lastName?: string;
+    admissionNumber?: string;
+    admissionNo?: string;
+    rollNo?: string;
+    className?: string;
+    section?: string;
+    dateOfBirth?: string;
+    fatherName?: string;
+    motherName?: string;
+    attendancePercentage?: number;
+}
+
+const mapLeaveItems = (items: ApiLeaveItem[]): LeaveRecord[] =>
+    items.map((item, idx) => ({
+        id: item._id || item.id || `lv_api_${idx}`,
+        studentName: item.studentName || item.applicantName || item.teacherName || "Student",
+        admissionNo: item.admissionNo || "ADM00123",
+        classSection: item.classSection || item.department || "Class 10-A",
+        leaveType: item.leaveType || "Casual Leave",
+        startDate: item.startDate ? new Date(item.startDate).toISOString().split("T")[0] : "",
+        endDate: item.endDate ? new Date(item.endDate).toISOString().split("T")[0] : "",
+        durationDays: item.durationDays || 1,
+        reason: item.reason || "",
+        attachmentName: item.attachmentName,
+        contactPhone: item.contactPhone || "+91 98765 43210",
+        status: item.status || "PENDING",
+        remarks: item.remarks,
+        appliedOn: item.createdAt ? new Date(item.createdAt).toISOString().split("T")[0] : new Date().toISOString().split("T")[0],
+        approvedBy: item.approvedBy,
+        approvedOn: item.approvedOn ? new Date(item.approvedOn).toISOString().split("T")[0] : undefined
+    }));
+
 const LeaveApplication = () => {
     const { user } = useAuth();
     const role = (user?.role || "DIRECTOR").toUpperCase();
@@ -96,7 +157,6 @@ const LeaveApplication = () => {
     const leaveSlipRef = useRef<HTMLDivElement>(null);
 
     const [leaves, setLeaves] = useState<LeaveRecord[]>([]);
-    const [loadingLeaves, setLoadingLeaves] = useState(false);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<string>("ALL");
     const [classFilter, setClassFilter] = useState<string>("ALL");
@@ -111,46 +171,34 @@ const LeaveApplication = () => {
     // Fetch leaves from backend
     const fetchLeaves = async () => {
         try {
-            setLoadingLeaves(true);
             const res = await api.get("/teachers/leaves");
             if (res.data?.data && Array.isArray(res.data.data)) {
-                const mapped: LeaveRecord[] = res.data.data.map((item: any) => ({
-                    id: item._id || item.id,
-                    studentName: item.studentName || item.applicantName || item.teacherName || "Student",
-                    admissionNo: item.admissionNo || "ADM00123",
-                    classSection: item.classSection || item.department || "Class 10-A",
-                    leaveType: item.leaveType || "Casual Leave",
-                    startDate: item.startDate ? new Date(item.startDate).toISOString().split("T")[0] : "",
-                    endDate: item.endDate ? new Date(item.endDate).toISOString().split("T")[0] : "",
-                    durationDays: item.durationDays || 1,
-                    reason: item.reason || "",
-                    attachmentName: item.attachmentName,
-                    contactPhone: item.contactPhone || "+91 98765 43210",
-                    status: item.status || "PENDING",
-                    remarks: item.remarks,
-                    appliedOn: item.createdAt ? new Date(item.createdAt).toISOString().split("T")[0] : new Date().toISOString().split("T")[0],
-                    approvedBy: item.approvedBy,
-                    approvedOn: item.approvedOn ? new Date(item.approvedOn).toISOString().split("T")[0] : undefined
-                }));
-                setLeaves(mapped);
+                setLeaves(mapLeaveItems(res.data.data as ApiLeaveItem[]));
             }
         } catch (err) {
             console.error("Error fetching leaves:", err);
-        } finally {
-            setLoadingLeaves(false);
         }
     };
 
     useEffect(() => {
-        fetchLeaves();
+        let active = true;
+        api.get("/teachers/leaves")
+            .then((res) => {
+                if (active && res.data?.data && Array.isArray(res.data.data)) {
+                    setLeaves(mapLeaveItems(res.data.data as ApiLeaveItem[]));
+                }
+            })
+            .catch((err) => {
+                console.error("Error fetching leaves:", err);
+            });
 
         // Fetch live backend students
         const fetchLiveStudents = async () => {
             try {
                 const res = await api.get("/students");
                 const data = res.data?.data || res.data?.students || res.data;
-                if (Array.isArray(data) && data.length > 0) {
-                    const backendStudents: StudentRecord[] = data.map((b: any, idx: number) => ({
+                if (active && Array.isArray(data) && data.length > 0) {
+                    const backendStudents: StudentRecord[] = (data as ApiStudentItem[]).map((b, idx) => ({
                         id: b._id || b.id || `st_backend_${idx}`,
                         name: b.name || `${b.firstName || ""} ${b.lastName || ""}`.trim() || `Student ${idx + 1}`,
                         admissionNo: b.admissionNumber || b.admissionNo || `ADM${202600 + idx}`,
@@ -191,7 +239,10 @@ const LeaveApplication = () => {
             setAllStudents(getStoredReportCards());
         };
         const unsubscribe = subscribeToReportCardUpdates(updateFromStore);
-        return () => unsubscribe();
+        return () => {
+            active = false;
+            unsubscribe();
+        };
     }, []);
 
     // Modal states
@@ -256,7 +307,7 @@ const LeaveApplication = () => {
         const applicantClassSec = isStaff ? (targetStudent ? `${targetStudent.className}-${targetStudent.section}` : "Faculty Wing") : studentClassSec;
 
         try {
-            const res = await api.post("/teachers/leaves", {
+            await api.post("/teachers/leaves", {
                 applicantType: isStaff ? "TEACHER" : "STUDENT",
                 applicantName,
                 studentName: isStaff ? applicantName : undefined,
@@ -283,7 +334,7 @@ const LeaveApplication = () => {
             console.error("Failed to submit leave:", err);
             // Local fallback
             const newLeave: LeaveRecord = {
-                id: `lv_${Date.now()}`,
+                id: createLocalLeaveId(),
                 studentName: applicantName,
                 admissionNo: applicantAdmNo,
                 classSection: applicantClassSec,
@@ -324,7 +375,7 @@ const LeaveApplication = () => {
             setRejectRemarks("");
             setSelectedLeaveForAction(null);
             fetchLeaves();
-        } catch (err) {
+        } catch {
             setLeaves(prev =>
                 prev.map(lv => {
                     if (lv.id === selectedLeaveForAction.id) {
@@ -358,7 +409,7 @@ const LeaveApplication = () => {
             });
             toast.success(`Leave sanction approved for ${name}! Attendance roster updated.`);
             fetchLeaves();
-        } catch (err) {
+        } catch {
             setLeaves(prev =>
                 prev.map(lv => {
                     if (lv.id === id) {

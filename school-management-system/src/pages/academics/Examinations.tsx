@@ -49,16 +49,16 @@ const Examinations = () => {
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
     const [showForm, setShowForm] = useState(false);
 
-    if (role === "STUDENT" || role === "PARENT") {
-        return <StudentExams />;
-    }
-
     // Form inputs
     const [title, setTitle] = useState("");
     const [classId, setClassId] = useState("c2");
     const [start, setStart] = useState("");
     const [end, setEnd] = useState("");
     const [status, setStatus] = useState<"ACTIVE" | "COMPLETED" | "UPCOMING">("UPCOMING");
+
+    if (role === "STUDENT" || role === "PARENT") {
+        return <StudentExams />;
+    }
 
     const handleFormOpen = () => {
         setTitle("");

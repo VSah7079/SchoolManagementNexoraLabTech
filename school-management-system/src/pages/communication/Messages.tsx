@@ -25,68 +25,20 @@ interface ChatContact {
     autoReplyText?: string;
 }
 
-const INITIAL_CONTACTS: ChatContact[] = [
-    {
-        id: "c1",
-        name: "Mrs. Shanti Sharma",
-        role: "Class Teacher & Math Instructor",
-        avatar: "S",
-        online: true,
-        lastMessage: "Make sure to solve Exercise 4.2 before Monday's lecture.",
-        lastMessageTime: "09:42 AM",
-        unreadCount: 2,
-        autoReplyText: "Hello! Thank you for your message. I am currently out of class, but I will check this and get back to you shortly. Feel free to review the quadratic equations formula sheet in the meantime.",
-        messages: [
-            { id: "m1", sender: "TEACHER", text: "Hello Rahul, how is your preparation going for the upcoming unit tests?", timestamp: "09:30 AM", status: "READ" },
-            { id: "m2", sender: "STUDENT", text: "Hello ma'am, it is going well. I am just completing the homework worksheet.", timestamp: "09:35 AM", status: "READ" },
-            { id: "m3", sender: "TEACHER", text: "Good. Make sure to solve Exercise 4.2 before Monday's lecture.", timestamp: "09:42 AM", status: "READ" }
-        ]
-    },
-    {
-        id: "c2",
-        name: "Mr. Raj Kumar",
-        role: "Physics Instructor",
-        avatar: "R",
-        online: false,
-        lastMessage: "Yes, you can submit the lab experiment sheet tomorrow.",
-        lastMessageTime: "Yesterday",
-        unreadCount: 0,
-        autoReplyText: "Hello Rahul, I have received your query. I will review it and reply as soon as I am free.",
-        messages: [
-            { id: "m4", sender: "STUDENT", text: "Sir, can I submit the Ohm's law verification practical file by tomorrow instead of today?", timestamp: "04:15 PM", status: "READ" },
-            { id: "m5", sender: "TEACHER", text: "Yes, you can submit the lab experiment sheet tomorrow.", timestamp: "05:00 PM", status: "READ" }
-        ]
-    },
-    {
-        id: "c3",
-        name: "Administrative Office",
-        role: "School Admin Desk",
-        avatar: "A",
-        online: true,
-        lastMessage: "Your term tuition fee receipt has been updated in the portal.",
-        lastMessageTime: "2 days ago",
-        unreadCount: 0,
-        messages: [
-            { id: "m6", sender: "STUDENT", text: "Hello, I wanted to verify if my payment receipt for Q3 was approved.", timestamp: "11:00 AM", status: "READ" },
-            { id: "m7", sender: "TEACHER", text: "Your term tuition fee receipt has been updated in the portal.", timestamp: "02:30 PM", status: "READ" }
-        ]
-    }
-];
+interface ApiContactItem {
+    _id: string;
+    name: string;
+    role: string;
+}
 
-const ASSIGNED_TEACHERS = [
-    { name: "Mrs. Shanti Sharma", role: "Class Teacher & Math Instructor", avatar: "S" },
-    { name: "Mr. Raj Kumar", role: "Physics Instructor", avatar: "R" },
-    { name: "Mr. R.K. Verma", role: "Chemistry Instructor", avatar: "V" },
-    { name: "Ms. Priya Sen", role: "English Literature Instructor", avatar: "P" },
-    { name: "Mrs. Anjali Mehta", role: "Computer Science Instructor", avatar: "A" }
-];
-
-const ASSIGNED_STUDENTS = [
-    { name: "Rahul Kumar", role: "Class 10-A Student", avatar: "R" },
-    { name: "Priya Patel", role: "Class 10-A Student", avatar: "P" },
-    { name: "Pooja Hegde", role: "Class 10-A Student", avatar: "H" },
-    { name: "Rahul Sharma", role: "Class 10-A Student", avatar: "S" }
-];
+interface ApiMessageItem {
+    _id: string;
+    senderId: string;
+    fileName?: string;
+    text: string;
+    createdAt: string;
+    status: ChatMessage["status"];
+}
 
 const Messages = () => {
     const { user } = useAuth();
@@ -104,8 +56,8 @@ const Messages = () => {
     useEffect(() => {
         const loadContacts = async () => {
             try {
-                const response = await api.get("/communication/messages/contacts");
-                const mapped = (response.data.data || []).map((contact: any): ChatContact => ({
+                const response = await api.get<{ data: ApiContactItem[] }>("/communication/messages/contacts");
+                const mapped = (response.data.data || []).map((contact): ChatContact => ({
                     id: contact._id,
                     name: contact.name,
                     role: contact.role,
@@ -128,8 +80,8 @@ const Messages = () => {
 
     const loadConversation = async (contact: ChatContact) => {
         try {
-            const response = await api.get(`/communication/messages/${contact.id}`);
-            const messages = (response.data.data || []).map((message: any): ChatMessage => ({
+            const response = await api.get<{ data: ApiMessageItem[] }>(`/communication/messages/${contact.id}`);
+            const messages = (response.data.data || []).map((message): ChatMessage => ({
                 id: message._id,
                 sender: String(message.senderId) === String(currentUserId) ? "STUDENT" : "TEACHER",
                 text: message.fileName ? `📎 Sent file: ${message.fileName}` : message.text,

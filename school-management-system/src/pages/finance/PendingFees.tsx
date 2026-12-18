@@ -30,12 +30,26 @@ const PendingFees = () => {
     const [notifiedIds, setNotifiedIds] = useState<Record<string, boolean>>({});
 
     useEffect(() => {
+        interface ApiPendingFee {
+            _id?: string;
+            status?: string;
+            amount?: number;
+            paidAmount?: number;
+            title?: string;
+            dueDate?: string;
+            studentId?: {
+                admissionNumber?: string;
+                name?: string;
+                className?: string;
+                section?: string;
+            };
+        }
         const fetchPending = async () => {
             try {
-                const res = await api.get("/finance/fees");
+                const res = await api.get<{ data: ApiPendingFee[] }>("/finance/fees");
                 if (Array.isArray(res.data?.data)) {
-                    const unpaid = res.data.data.filter((f: any) => f.status !== "PAID" && (f.amount - (f.paidAmount || 0)) > 0);
-                    const mapped: PendingFeeRecord[] = unpaid.map((f: any, idx: number) => ({
+                    const unpaid = res.data.data.filter((f) => f.status !== "PAID" && ((f.amount || 0) - (f.paidAmount || 0)) > 0);
+                    const mapped: PendingFeeRecord[] = unpaid.map((f, idx) => ({
                         id: f._id || `pf_${idx}`,
                         admissionNo: f.studentId?.admissionNumber || "",
                         studentName: f.studentId?.name || f.title || "Student",
@@ -64,7 +78,7 @@ const PendingFees = () => {
     // Payment Portal States
     const [paymentMethod, setPaymentMethod] = useState("gpay"); // gpay, qr, card
     const [paymentStatus, setPaymentStatus] = useState<"idle" | "processing" | "success">("idle");
-    const [receiptDetails, setReceiptDetails] = useState<any>(null);
+    const [receiptDetails, setReceiptDetails] = useState<{ receiptNo?: string } | null>(null);
 
     const handleSendReminderClick = async (record: PendingFeeRecord) => {
         setSelectedRecord(record);

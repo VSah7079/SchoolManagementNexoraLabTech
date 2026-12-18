@@ -9,7 +9,10 @@ const paymentSchema = new mongoose.Schema({
     paymentMethod: { type: String, enum: ["CASH", "CARD", "UPI", "BANK_TRANSFER", "NETBANKING", "ONLINE"], required: true },
     transactionId: { type: String, default: "" },
     razorpayOrderId: { type: String, default: "" },
-    razorpayPaymentId: { type: String, default: "" },
+    razorpayPaymentId: {
+        type: String,
+        set: (v) => (typeof v === "string" && v.trim() === "" ? undefined : v)
+    },
     paymentDate: { type: Date, required: true, default: Date.now }
 }, { timestamps: true });
 

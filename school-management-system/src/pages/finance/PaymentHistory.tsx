@@ -15,43 +15,60 @@ interface PaymentTransaction {
     status: "SUCCESS" | "FAILED" | "PENDING";
 }
 
+interface ApiPaymentRecord {
+    _id?: string;
+    id?: string;
+    feeId?: { title?: string };
+    amount?: number;
+    paymentDate?: string;
+    paymentMethod?: PaymentTransaction["method"];
+    receiptNumber?: string;
+    transactionId?: string;
+    studentId?: {
+        name?: string;
+        admissionNumber?: string;
+    };
+}
+
 const PaymentHistory = () => {
     const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
 
-    const fetchHistory = async () => {
-        try {
-            setLoading(true);
-            const res = await api.get<{ data: any[] }>("/finance/payments");
-            if (res.data?.data && Array.isArray(res.data.data)) {
-                const mapped: PaymentTransaction[] = res.data.data.map((p: any) => ({
-                    id: p._id || p.id,
-                    description: p.feeId?.title || "Academic Tuition Fee",
-                    amount: p.amount || 0,
-                    date: p.paymentDate
-                        ? new Date(p.paymentDate).toISOString().split("T")[0]
-                        : new Date().toISOString().split("T")[0],
-                    method: (p.paymentMethod as any) || "UPI",
-                    reference: p.receiptNumber || p.transactionId || "REF-OFFICIAL",
-                    studentName: p.studentId?.name || "Student",
-                    admissionNumber: p.studentId?.admissionNumber || "",
-                    status: "SUCCESS"
-                }));
-                setTransactions(mapped);
-            } else {
-                setTransactions([]);
-            }
-        } catch (err) {
-            console.warn("Could not load backend payments:", err);
-            setTransactions([]);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     useEffect(() => {
-        fetchHistory();
+        let active = true;
+        api.get<{ data: ApiPaymentRecord[] }>("/finance/payments")
+            .then((res) => {
+                if (!active) return;
+                if (res.data?.data && Array.isArray(res.data.data)) {
+                    const mapped: PaymentTransaction[] = res.data.data.map((p) => ({
+                        id: p._id || p.id || "",
+                        description: p.feeId?.title || "Academic Tuition Fee",
+                        amount: p.amount || 0,
+                        date: p.paymentDate
+                            ? new Date(p.paymentDate).toISOString().split("T")[0]
+                            : new Date().toISOString().split("T")[0],
+                        method: p.paymentMethod || "UPI",
+                        reference: p.receiptNumber || p.transactionId || "REF-OFFICIAL",
+                        studentName: p.studentId?.name || "Student",
+                        admissionNumber: p.studentId?.admissionNumber || "",
+                        status: "SUCCESS"
+                    }));
+                    setTransactions(mapped);
+                } else {
+                    setTransactions([]);
+                }
+            })
+            .catch((err) => {
+                console.warn("Could not load backend payments:", err);
+                if (active) setTransactions([]);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const filteredTx = transactions.filter((tx) =>

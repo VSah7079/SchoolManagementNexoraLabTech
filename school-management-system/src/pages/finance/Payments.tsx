@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { DollarSign, Search, Eye, X, Printer, CheckCircle, CheckCircle2, TrendingUp, Sparkles, ShieldCheck, FileSpreadsheet, Loader2, LayoutGrid, List } from "lucide-react";
+import { DollarSign, Search, Eye, X, Printer, CheckCircle, CheckCircle2, TrendingUp, Sparkles, ShieldCheck, FileSpreadsheet, LayoutGrid, List } from "lucide-react";
 import { toast } from "react-hot-toast";
 import api from "../../services/api";
 import { useTenant } from "../../context/TenantProvider";
@@ -22,50 +22,62 @@ const getStudentInitials = (fullName: string) => {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
+interface ApiPaymentEntry {
+    _id?: string;
+    receiptNumber?: string;
+    studentId?: {
+        name?: string;
+        admissionNumber?: string;
+        className?: string;
+        section?: string;
+    };
+    paymentMethod?: string;
+    amount?: number;
+    paymentDate?: string;
+    status?: string;
+}
+
 const Payments = () => {
     const { tenant } = useTenant();
     const [payments, setPayments] = useState<PaymentTransaction[]>([]);
-    const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
     const [selectedMode, setSelectedMode] = useState("all");
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
     const [activeReceipt, setActiveReceipt] = useState<PaymentTransaction | null>(null);
 
-    const fetchPayments = async () => {
-        try {
-            setLoading(true);
-            const res = await api.get("/finance/payments");
-            if (res.data?.data && Array.isArray(res.data.data)) {
-                const mapped: PaymentTransaction[] = res.data.data.map((p: any) => {
-                    const s = p.studentId || {};
-                    let mode: "ONLINE" | "CASH" | "BANK_TRANSFER" = "ONLINE";
-                    const pm = (p.paymentMethod || "").toUpperCase();
-                    if (pm.includes("CASH")) mode = "CASH";
-                    else if (pm.includes("BANK") || pm.includes("NEFT") || pm.includes("RTGS") || pm.includes("CHEQUE")) mode = "BANK_TRANSFER";
-
-                    return {
-                        id: p._id || p.receiptNumber,
-                        receiptNo: p.receiptNumber || `REC-${p._id.toString().slice(-4)}`,
-                        studentName: s.name || "Student",
-                        admissionNo: s.admissionNumber || "ADM-2026",
-                        className: s.className ? `${s.className}-${s.section || "A"}` : "Class 10",
-                        amountPaid: p.amount || 0,
-                        paymentDate: p.paymentDate ? new Date(p.paymentDate).toISOString().split("T")[0] : "2026-08-14",
-                        paymentMode: mode,
-                        status: (p.status || "success").toLowerCase() as "success" | "pending" | "failed"
-                    };
-                });
-                setPayments(mapped);
-            }
-        } catch (err) {
-            console.error("Failed to fetch payments", err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     useEffect(() => {
-        fetchPayments();
+        let active = true;
+        api.get<{ data: ApiPaymentEntry[] }>("/finance/payments")
+            .then((res) => {
+                if (active && res.data?.data && Array.isArray(res.data.data)) {
+                    const mapped: PaymentTransaction[] = res.data.data.map((p) => {
+                        const s = p.studentId || {};
+                        let mode: "ONLINE" | "CASH" | "BANK_TRANSFER" = "ONLINE";
+                        const pm = (p.paymentMethod || "").toUpperCase();
+                        if (pm.includes("CASH")) mode = "CASH";
+                        else if (pm.includes("BANK") || pm.includes("NEFT") || pm.includes("RTGS") || pm.includes("CHEQUE")) mode = "BANK_TRANSFER";
+
+                        return {
+                            id: p._id || p.receiptNumber || "",
+                            receiptNo: p.receiptNumber || `REC-${(p._id || "").toString().slice(-4)}`,
+                            studentName: s.name || "Student",
+                            admissionNo: s.admissionNumber || "ADM-2026",
+                            className: s.className ? `${s.className}-${s.section || "A"}` : "Class 10",
+                            amountPaid: p.amount || 0,
+                            paymentDate: p.paymentDate ? new Date(p.paymentDate).toISOString().split("T")[0] : "2026-08-14",
+                            paymentMode: mode,
+                            status: (p.status || "success").toLowerCase() as "success" | "pending" | "failed"
+                        };
+                    });
+                    setPayments(mapped);
+                }
+            })
+            .catch((err) => {
+                console.error("Failed to fetch payments", err);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     // Filter Logic

@@ -7,7 +7,6 @@ import {
     YAxis, 
     CartesianGrid, 
     Tooltip as RechartsTooltip, 
-    LineChart, 
     Line, 
     Legend,
     AreaChart,
@@ -26,10 +25,8 @@ import {
     GraduationCap, 
     CheckCircle2, 
     Calendar, 
-    Clock, 
     ArrowUpRight, 
     Download, 
-    Filter,
     Activity
 } from "lucide-react";
 import toast from "react-hot-toast";

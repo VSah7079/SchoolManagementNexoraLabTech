@@ -8,27 +8,19 @@ import {
     Clock,
     AlertCircle,
     Search,
-    Plus,
     X,
     ShieldCheck,
     Eye,
-    Trash2,
-    Sparkles,
     ArrowUpRight,
     FileCheck,
     Lock,
     Printer,
     Building2,
-    QrCode,
     RefreshCw,
     Shield,
     Users,
     UserCheck,
-    Layers,
-    Table,
-    GraduationCap,
-    Filter,
-    Check
+    Table
 } from "lucide-react";
 import api from "../../services/api";
 import useAuth from "../../hooks/useAuth";
@@ -184,7 +176,21 @@ const Documents = () => {
             try {
                 const res = await api.get("/students");
                 if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-                    const backendStudents: StudentRecord[] = res.data.data.map((b: any, idx: number) => ({
+                    interface ApiDocStudent {
+                        _id?: string;
+                        id?: string;
+                        name?: string;
+                        admissionNumber?: string;
+                        admissionNo?: string;
+                        rollNo?: string;
+                        className?: string;
+                        section?: string;
+                        dateOfBirth?: string;
+                        fatherName?: string;
+                        motherName?: string;
+                        attendancePercentage?: number;
+                    }
+                    const backendStudents: StudentRecord[] = (res.data.data as ApiDocStudent[]).map((b, idx) => ({
                         id: b._id || b.id || `st_backend_${idx}`,
                         name: b.name || "Student",
                         admissionNo: b.admissionNumber || b.admissionNo || `ADM${202600 + idx}`,
@@ -332,15 +338,6 @@ const Documents = () => {
 
     const handleDownload = (doc: StudentDocument) => {
         toast.success(`Downloading verified digital certified copy: ${doc.title} (${doc.fileType})`);
-    };
-
-    const handleDelete = (id: string, title: string) => {
-        const updated = activeStudentDocs.filter(d => d.id !== id);
-        saveStudentDocs(currentStudent.id, updated);
-        toast.error(`Document "${title}" removed from ${currentStudent.name}'s vault.`);
-        if (previewDoc?.id === id) {
-            setPreviewDoc(null);
-        }
     };
 
     const handlePrintDoc = () => {
