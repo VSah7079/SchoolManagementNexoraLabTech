@@ -723,4 +723,117 @@ router.get("/dashboard-summary", asyncHandler(async (req, res) => {
     }, "Dashboard summary retrieved successfully"));
 }));
 
+router.get("/at-risk-insights", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN", "TEACHER"]), asyncHandler(async (req, res) => {
+    const schoolId = req.user.schoolId;
+    const now = new Date();
+
+    const [students, fees, results] = await Promise.all([
+        Student.find({ schoolId, status: "ACTIVE" })
+            .select("name admissionNumber className section phone attendancePercentage")
+            .lean(),
+        Fee.find({ schoolId }).select("studentId amount paidAmount dueDate status").lean(),
+        Result.find({ schoolId }).select("studentId subject marksObtained maximumMarks").lean()
+    ]);
+
+    const overdueByStudent = new Map();
+    for (const fee of fees) {
+        const balance = Math.max(0, (fee.amount || 0) - (fee.paidAmount || 0));
+        if (balance <= 0) continue;
+        const due = fee.dueDate ? new Date(fee.dueDate) : null;
+        if (!due || due >= now) continue;
+        const sid = String(fee.studentId);
+        const current = overdueByStudent.get(sid) || { balance: 0, count: 0 };
+        current.balance += balance;
+        current.count += 1;
+        overdueByStudent.set(sid, current);
+    }
+
+    const marksByStudent = new Map();
+    for (const r of results) {
+        const sid = String(r.studentId);
+        const max = (r.maximumMarks && r.maximumMarks > 0) ? r.maximumMarks : 100;
+        const pct = ((r.marksObtained || 0) / max) * 100;
+        const current = marksByStudent.get(sid) || { obtained: 0, max: 0, lowSubjects: [] };
+        current.obtained += (r.marksObtained || 0);
+        current.max += max;
+        if (pct < 35 && r.subject) current.lowSubjects.push(r.subject);
+        marksByStudent.set(sid, current);
+    }
+
+    const flaggedStudents = [];
+    let attendanceRiskCount = 0;
+    let feeRiskCount = 0;
+    let academicRiskCount = 0;
+    let totalOverdueExposure = 0;
+
+    for (const student of students) {
+        const sid = String(student._id);
+        const attendancePct = typeof student.attendancePercentage === "number" ? student.attendancePercentage : 100;
+        const overdue = overdueByStudent.get(sid) || { balance: 0, count: 0 };
+        const marks = marksByStudent.get(sid);
+        const examAvg = marks && marks.max > 0 ? Math.round((marks.obtained / marks.max) * 1000) / 10 : null;
+
+        const reasons = [];
+        const categories = [];
+        let riskScore = 0;
+
+        if (attendancePct < 75) {
+            attendanceRiskCount += 1;
+            categories.push("ATTENDANCE");
+            riskScore += attendancePct < 65 ? 45 : 25;
+            reasons.push(`Attendance ${attendancePct.toFixed(0)}% (below 75% norm)`);
+        }
+        if (overdue.balance > 0) {
+            feeRiskCount += 1;
+            totalOverdueExposure += overdue.balance;
+            categories.push("FEES");
+            riskScore += overdue.balance >= 10000 || overdue.count > 1 ? 40 : 22;
+            reasons.push(`Overdue ₹${overdue.balance.toLocaleString("en-IN")} (${overdue.count} invoice${overdue.count === 1 ? "" : "s"})`);
+        }
+        if ((examAvg !== null && examAvg < 50) || (marks && marks.lowSubjects.length > 0)) {
+            academicRiskCount += 1;
+            categories.push("ACADEMICS");
+            riskScore += examAvg !== null && examAvg < 40 ? 40 : 24;
+            if (examAvg !== null && examAvg < 50) {
+                reasons.push(`Exam average ${examAvg}% (<50%)`);
+            } else if (marks && marks.lowSubjects.length > 0) {
+                reasons.push(`Low score in ${marks.lowSubjects.join(", ")}`);
+            }
+        }
+
+        if (reasons.length > 0) {
+            flaggedStudents.push({
+                studentId: sid,
+                name: student.name,
+                admissionNumber: student.admissionNumber,
+                className: student.className,
+                section: student.section,
+                phone: student.phone || "",
+                attendancePercentage: attendancePct,
+                examAverage: examAvg,
+                overdueBalance: overdue.balance,
+                overdueInvoices: overdue.count,
+                categories,
+                reasons,
+                riskScore,
+                riskLevel: riskScore >= 45 || reasons.length >= 2 ? "HIGH" : "MEDIUM"
+            });
+        }
+    }
+
+    flaggedStudents.sort((a, b) => b.riskScore - a.riskScore);
+
+    res.status(200).json(new ApiResponse(200, {
+        summary: {
+            totalActiveStudents: students.length,
+            totalFlagged: flaggedStudents.length,
+            attendanceRiskCount,
+            feeRiskCount,
+            academicRiskCount,
+            totalOverdueExposure
+        },
+        flaggedStudents
+    }, "At-risk student insights calculated successfully"));
+}));
+
 export default router;

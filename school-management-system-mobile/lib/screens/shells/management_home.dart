@@ -10,6 +10,7 @@ import '../add_teacher_screen.dart';
 import '../admissions_screen.dart';
 import '../analytics_screen.dart';
 import '../approval_center_screen.dart';
+import '../at_risk_insights_screen.dart';
 import '../attendance_screen.dart';
 import '../audit_logs_screen.dart';
 import '../directory_screen.dart';
@@ -36,6 +37,7 @@ class _ManagementHomeState extends State<ManagementHome> {
   String? _error;
   Map<String, dynamic> _summary = {};
   Map<String, dynamic> _schoolProfile = {};
+  Map<String, dynamic> _riskSummary = {};
   List<Map<String, dynamic>> _notices = [];
 
   String get _token => widget.user.token!;
@@ -60,14 +62,18 @@ class _ManagementHomeState extends State<ManagementHome> {
           cacheKey: '${widget.user.id}_notices',
         ),
         ApiService.get('/school/profile', token: _token).catchError((_) => null),
+        ApiService.get('/academics/at-risk-insights', token: _token)
+            .catchError((_) => null),
       ]);
       if (!mounted) return;
       final notices = results[1] as OfflineData;
+      final riskPayload = asMap(results[3]);
       setState(() {
         _summary = asMap(results[0]);
         _notices = asList(notices.data);
         _stale = notices.isStale;
         _schoolProfile = asMap(results[2]);
+        _riskSummary = asMap(riskPayload['summary']);
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -255,6 +261,27 @@ class _ManagementHomeState extends State<ManagementHome> {
           color: const Color(0xFF2563EB),
           caption:
               'Target ${asCurrency(feeTarget)} • Pending ${asCurrency(feePending)} • Expenses ${asCurrency(totalExpenses)}',
+        ),
+        const SizedBox(height: 11),
+        AppCampusRowTile(
+          icon: Icons.radar_rounded,
+          color: asNumber(_riskSummary['totalFlagged']) > 0
+              ? const Color(0xFFDC2626)
+              : const Color(0xFF059669),
+          title: 'Retention & risk radar',
+          subtitle: _riskSummary.isEmpty
+              ? 'Scan attendance (<75%), overdue fees & exam scores'
+              : '${asNumber(_riskSummary['totalFlagged']).round()} student(s) flagged • Overdue ${asCurrency(asNumber(_riskSummary['totalOverdueExposure']))}',
+          trailingText: _riskSummary.isEmpty
+              ? null
+              : '${asNumber(_riskSummary['totalFlagged']).round()}',
+          badgeText: asNumber(_riskSummary['totalFlagged']) > 0
+              ? 'REVIEW'
+              : 'HEALTHY',
+          badgeColor: asNumber(_riskSummary['totalFlagged']) > 0
+              ? const Color(0xFFDC2626)
+              : const Color(0xFF059669),
+          onTap: () => _open(const AtRiskInsightsScreen()),
         ),
         if (wings.isNotEmpty) ...[
           const SizedBox(height: 20),

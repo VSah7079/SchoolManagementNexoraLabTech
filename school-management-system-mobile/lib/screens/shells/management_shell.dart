@@ -8,6 +8,7 @@ import '../academics_screen.dart';
 import '../add_teacher_screen.dart';
 import '../admissions_screen.dart';
 import '../analytics_screen.dart';
+import '../at_risk_insights_screen.dart';
 import '../audit_logs_screen.dart';
 import '../certificates_screen.dart';
 import '../directory_screen.dart';
@@ -57,6 +58,12 @@ class ManagementShell extends StatelessWidget {
         subtitle: 'Fees, academics and admission charts',
         icon: Icons.insights_rounded,
         builder: (_) => const AnalyticsScreen(),
+      ),
+      ShellModule(
+        label: 'Retention & risk radar',
+        subtitle: 'Early-warning scan for attendance, fees & scores',
+        icon: Icons.radar_rounded,
+        builder: (_) => const AtRiskInsightsScreen(),
       ),
       ShellModule(
         label: 'Security audit log',

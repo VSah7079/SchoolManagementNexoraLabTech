@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { School } from "../models/School.js";
 import { Student } from "../models/Student.js";
 import { Teacher } from "../models/Teacher.js";
 import { Attendance } from "../models/Attendance.js";
@@ -238,24 +239,30 @@ router.post("/:studentId/attendance", asyncHandler(async (req, res) => {
 }));
 
 // Simulate RFID/Biometric smart gate checks and issue parent alerts
-router.post("/simulate-rfid-scan", asyncHandler(async (req, res) => {
-    const { admissionNo, gateMode = "ENTRY", timestamp } = req.body;
+router.post("/simulate-rfid-scan", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN", "TEACHER"]), asyncHandler(async (req, res) => {
+    const rawCode = typeof req.body.admissionNo === "string" ? req.body.admissionNo.trim() : "";
+    const admissionNo = rawCode.replace(/^NEXORA-STUDENT:/i, "").trim();
+    const { gateMode = "ENTRY", timestamp } = req.body;
 
     if (!admissionNo) {
-        throw new ApiError(400, "Admission number is required");
+        throw new ApiError(400, "Admission number or student QR code is required");
     }
 
-    const student = await Student.findOne({ schoolId: req.user.schoolId, admissionNumber: admissionNo });
+    const [student, school] = await Promise.all([
+        Student.findOne({ schoolId: req.user.schoolId, admissionNumber: admissionNo }),
+        School.findById(req.user.schoolId).select("name").lean()
+    ]);
     if (!student) {
         throw new ApiError(404, "Student with this admission number not registered");
     }
 
+    const schoolName = school?.name || "Nexora School";
     const todayStr = new Date().toISOString().split("T")[0];
     const today = new Date(todayStr);
 
     // Save attendance in DB as PRESENT
     const attendance = await Attendance.findOneAndUpdate(
-        { studentId: student._id, date: today },
+        { schoolId: req.user.schoolId, studentId: student._id, date: today },
         { schoolId: req.user.schoolId, status: "PRESENT" },
         { new: true, upsert: true }
     );
@@ -264,9 +271,9 @@ router.post("/simulate-rfid-scan", asyncHandler(async (req, res) => {
     let alertMessage = "";
 
     if (gateMode === "ENTRY") {
-        alertMessage = `*WARD ENTRY SAFETY ALERT*\n\nDear Parent/Guardian,\n\nThis is to notify you that your child *${student.name}* (Adm: ${student.admissionNumber}) has safely checked in at the school *ENTRY GATE* at *${formattedTime} AM*.\n\nAttendance: marked as *PRESENT*.\n\n*ABC Public School*`;
+        alertMessage = `*WARD ENTRY SAFETY ALERT*\n\nDear Parent/Guardian,\n\nThis is to notify you that your child *${student.name}* (Adm: ${student.admissionNumber}) has safely checked in at the school *ENTRY GATE* at *${formattedTime}*.\n\nAttendance: marked as *PRESENT*.\n\n*${schoolName}*`;
     } else {
-        alertMessage = `*WARD EXIT SAFETY ALERT*\n\nDear Parent/Guardian,\n\nThis is to notify you that your child *${student.name}* (Adm: ${student.admissionNumber}) has checked out and departed through the school *EXIT GATE* at *${formattedTime} PM*.\n\nHave a safe journey home!\n\n*ABC Public School*`;
+        alertMessage = `*WARD EXIT SAFETY ALERT*\n\nDear Parent/Guardian,\n\nThis is to notify you that your child *${student.name}* (Adm: ${student.admissionNumber}) has checked out and departed through the school *EXIT GATE* at *${formattedTime}*.\n\nHave a safe journey home!\n\n*${schoolName}*`;
     }
 
     res.status(200).json(new ApiResponse(200, {
