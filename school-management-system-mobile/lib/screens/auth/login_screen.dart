@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../config/api_constants.dart';
+import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
 import 'server_config_modal.dart';
 
@@ -30,6 +31,69 @@ class _LoginScreenState extends State<LoginScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openForgotPassword() async {
+    final controller = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    final email = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Reset school password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Enter your institutional email address to receive password reset instructions.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'Institutional email',
+                prefixIcon: Icon(Icons.alternate_email_rounded),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = controller.text.trim();
+              if (value.isNotEmpty) Navigator.pop(dialogContext, value);
+            },
+            child: const Text('Send instructions'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (email == null) return;
+    try {
+      await ApiService.post(
+        ApiConstants.forgotPasswordPath,
+        body: {'email': email.toLowerCase()},
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Reset instructions sent to $email.'),
+          backgroundColor: const Color(0xFF059669),
+        ),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message), backgroundColor: Colors.redAccent),
+      );
+    }
   }
 
   Future<void> _handleLogin() async {
@@ -97,7 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Nexora Academy',
+                              'ABC Public School',
                               style: GoogleFonts.outfit(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,
@@ -105,11 +169,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             Text(
-                              'SCHOOL MANAGEMENT',
+                              'CAMPUS PORTAL • SESSION 2026–27',
                               style: GoogleFonts.outfit(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 1.1,
+                                letterSpacing: 1.0,
                                 color: const Color(0xFF64748B),
                               ),
                             ),
@@ -209,8 +273,14 @@ class _LoginScreenState extends State<LoginScreen> {
                             _buildRoleChip(
                               'Director',
                               'director@school.com',
-                              Icons.admin_panel_settings_rounded,
+                              Icons.account_balance_rounded,
                               const Color(0xFF2563EB),
+                            ),
+                            _buildRoleChip(
+                              'Principal',
+                              'principal@school.com',
+                              Icons.workspace_premium_rounded,
+                              const Color(0xFF4F46E5),
                             ),
                             _buildRoleChip(
                               'Teacher',
@@ -221,7 +291,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             _buildRoleChip(
                               'Student',
                               'student@school.com',
-                              Icons.person_rounded,
+                              Icons.auto_stories_rounded,
                               const Color(0xFF7C3AED),
                             ),
                             _buildRoleChip(
@@ -229,6 +299,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               'parent@school.com',
                               Icons.family_restroom_rounded,
                               const Color(0xFFD97706),
+                            ),
+                            _buildRoleChip(
+                              'Super Admin',
+                              'superadmin@school.com',
+                              Icons.hub_rounded,
+                              const Color(0xFFDC2626),
                             ),
                           ],
                         ),
@@ -275,6 +351,20 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               onPressed: () => setState(
                                 () => _obscurePassword = !_obscurePassword,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _openForgotPassword,
+                            child: Text(
+                              'Forgot password?',
+                              style: GoogleFonts.outfit(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF2563EB),
                               ),
                             ),
                           ),
@@ -465,10 +555,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
               ),
               child: Text(
-                'YOUR CAMPUS, CONNECTED',
+                'SCHOOL CAMPUS • SESSION 2026–27',
                 style: GoogleFonts.outfit(
                   fontSize: 8,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                   letterSpacing: 0.9,
                   color: Colors.white,
                 ),
@@ -476,13 +566,13 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
           Positioned(
-            top: 57,
+            top: 54,
             left: 18,
             right: 112,
             child: Text(
-              'Welcome to\nyour school portal',
+              'Welcome to\nYour Campus',
               style: GoogleFonts.outfit(
-                fontSize: 19,
+                fontSize: 20,
                 height: 1.12,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
@@ -494,11 +584,11 @@ class _LoginScreenState extends State<LoginScreen> {
             bottom: 18,
             right: 112,
             child: Text(
-              'Learning, people and progress in one place.',
+              'Attendance, fees, timetables & report cards in sync with the school portal.',
               style: GoogleFonts.outfit(
                 fontSize: 10,
                 height: 1.35,
-                color: Colors.white.withValues(alpha: 0.82),
+                color: Colors.white.withValues(alpha: 0.85),
               ),
             ),
           ),

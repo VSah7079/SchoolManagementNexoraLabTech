@@ -141,6 +141,13 @@ class ApiService {
     if (token?.isNotEmpty == true) {
       headers['Authorization'] = 'Bearer $token';
     }
+    final currentUser = AuthService().currentUser;
+    if (currentUser?.schoolSubdomain?.isNotEmpty == true) {
+      headers['X-Tenant-Subdomain'] = currentUser!.schoolSubdomain!;
+    }
+    if (currentUser?.schoolId?.isNotEmpty == true) {
+      headers['X-School-Id'] = currentUser!.schoolId!;
+    }
 
     late final http.Response response;
     try {

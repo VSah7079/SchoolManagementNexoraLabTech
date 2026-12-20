@@ -103,6 +103,8 @@ class AuthService extends ChangeNotifier {
       final school = response['school'];
       final user = Map<String, dynamic>.from(response['user'] as Map);
       if (school is Map<String, dynamic>) {
+        user['schoolId'] ??= school['id'];
+        user['schoolSubdomain'] = school['subdomain'];
         user['schoolName'] = school['name'];
       }
       final userModel = UserModel.fromJson({

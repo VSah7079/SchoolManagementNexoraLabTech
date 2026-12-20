@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../config/palette.dart';
 import '../../config/role_style.dart';
 import '../../models/user_model.dart';
 import '../../services/api_service.dart';
 import '../../utils/json_utils.dart';
 import '../../widgets/dashboard_kit.dart';
+import '../academics_screen.dart';
 import '../fees_screen.dart';
 import '../leave_requests_screen.dart';
 import '../notices_screen.dart';
 import '../progress_reports_screen.dart';
+import '../school_calendar_screen.dart';
 import '../school_messages_screen.dart';
 import '../timetable_screen.dart';
 
@@ -27,6 +30,11 @@ class _ParentHomeState extends State<ParentHome> {
   bool _loading = true;
   String? _error;
   List<Map<String, dynamic>> _children = [];
+  int _selectedChildIndex = 0;
+  List<Map<String, dynamic>> _fees = [];
+  List<Map<String, dynamic>> _results = [];
+  List<Map<String, dynamic>> _homework = [];
+  List<Map<String, dynamic>> _notices = [];
 
   String get _token => widget.user.token!;
 
@@ -42,13 +50,43 @@ class _ParentHomeState extends State<ParentHome> {
       _error = null;
     });
     try {
-      final response = await ApiService.get(
+      final parentProfile = await ApiService.get(
         '/parents/profile/me',
         token: _token,
       );
+      final children = asList(asMap(parentProfile)['children']);
+      if (_selectedChildIndex >= children.length) {
+        _selectedChildIndex = 0;
+      }
+      final activeChildId = children.isNotEmpty
+          ? idOf(children[_selectedChildIndex])
+          : null;
+
+      final results = await Future.wait([
+        ApiService.get(
+          '/finance/fees',
+          token: _token,
+          queryParameters: activeChildId != null && activeChildId.isNotEmpty
+              ? {'studentId': activeChildId}
+              : null,
+        ).catchError((_) => []),
+        ApiService.get(
+          '/academics/results',
+          token: _token,
+          queryParameters: activeChildId != null && activeChildId.isNotEmpty
+              ? {'studentId': activeChildId}
+              : null,
+        ).catchError((_) => []),
+        ApiService.get('/academics/homework', token: _token).catchError((_) => []),
+        ApiService.get('/communication/notices', token: _token).catchError((_) => []),
+      ]);
       if (!mounted) return;
       setState(() {
-        _children = asList(asMap(response)['children']);
+        _children = children;
+        _fees = asList(results[0]);
+        _results = asList(results[1]);
+        _homework = asList(results[2]);
+        _notices = asList(results[3]);
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -93,6 +131,31 @@ class _ParentHomeState extends State<ParentHome> {
       );
     }
 
+    final activeChild =
+        _children.isNotEmpty ? _children[_selectedChildIndex] : null;
+    final attendance = activeChild?['attendancePercentage'] == null
+        ? null
+        : asNumber(activeChild!['attendancePercentage']).clamp(0, 100).toDouble();
+
+    final totalDue = _fees.fold<double>(0, (sum, fee) {
+      final amount = asNumber(fee['amount']);
+      final paid = asNumber(fee['paidAmount']);
+      return sum + (amount - paid).clamp(0, amount);
+    });
+
+    double? avgPct;
+    if (_results.isNotEmpty) {
+      final obtained = _results.fold<double>(
+        0,
+        (s, r) => s + asNumber(r['marksObtained']),
+      );
+      final maximum = _results.fold<double>(
+        0,
+        (s, r) => s + (asNumber(r['maximumMarks']) > 0 ? asNumber(r['maximumMarks']) : 100),
+      );
+      if (maximum > 0) avgPct = (obtained / maximum) * 100;
+    }
+
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -101,7 +164,7 @@ class _ParentHomeState extends State<ParentHome> {
           role: widget.role,
           greeting: greetingForNow(),
           name: firstNameOf(widget.user.name),
-          schoolName: widget.user.schoolName ?? 'Your school',
+          schoolName: widget.user.schoolName ?? 'ABC Public School',
           caption: widget.role.tagline,
         ),
         const SizedBox(height: 20),
@@ -118,8 +181,86 @@ class _ParentHomeState extends State<ParentHome> {
                 'No student account is linked yet. Contact the school office to connect your child.',
             icon: Icons.family_restroom_outlined,
           )
-        else
-          ..._children.map(_buildChildCard),
+        else ...[
+          if (_children.length > 1) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < _children.length; i++)
+                  ChoiceChip(
+                    selected: i == _selectedChildIndex,
+                    label: Text(
+                      '${_children[i]['name'] ?? 'Student'} (${_children[i]['className'] ?? ''})',
+                    ),
+                    onSelected: (_) {
+                      setState(() => _selectedChildIndex = i);
+                      _load();
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          _buildChildCard(activeChild!),
+          const SizedBox(height: 14),
+          AppMetricGrid(
+            children: [
+              AppMetricTile(
+                label: 'Ward attendance',
+                value: attendance == null
+                    ? '—'
+                    : '${attendance.toStringAsFixed(0)}%',
+                icon: Icons.fact_check_outlined,
+                color: const Color(0xFF059669),
+              ),
+              AppMetricTile(
+                label: totalDue > 0 ? 'Fee balance due' : 'Fee status',
+                value: totalDue > 0 ? asCurrency(totalDue) : 'Cleared',
+                icon: Icons.account_balance_wallet_outlined,
+                color: totalDue > 0
+                    ? const Color(0xFFDC2626)
+                    : const Color(0xFF059669),
+              ),
+              AppMetricTile(
+                label: 'Academic avg',
+                value: avgPct == null ? '—' : '${avgPct.toStringAsFixed(1)}%',
+                icon: Icons.insights_outlined,
+                color: const Color(0xFF7C3AED),
+              ),
+              AppMetricTile(
+                label: 'Active homework',
+                value: '${_homework.length}',
+                icon: Icons.assignment_outlined,
+                color: const Color(0xFF2563EB),
+              ),
+            ],
+          ),
+        ],
+        if (_homework.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          AppSectionHeading(
+            title: "Child's homework",
+            subtitle: 'Recent tasks assigned by class teachers',
+            trailing: TextButton(
+              onPressed: () => _open(const AcademicsScreen()),
+              child: const Text('View all'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ..._homework.take(3).map(
+                (hw) => AppCampusRowTile(
+                  icon: Icons.menu_book_outlined,
+                  color: const Color(0xFF2563EB),
+                  title: hw['title']?.toString() ?? 'Homework',
+                  subtitle:
+                      '${hw['subject'] ?? 'Subject'} • Due ${asDate(hw['dueDate'])}',
+                  badgeText: 'HOMEWORK',
+                  badgeColor: const Color(0xFF2563EB),
+                  onTap: () => _open(const AcademicsScreen()),
+                ),
+              ),
+        ],
         const SizedBox(height: 20),
         const AppSectionHeading(
           title: 'Family shortcuts',
@@ -170,8 +311,38 @@ class _ParentHomeState extends State<ParentHome> {
               color: const Color(0xFFB45309),
               onTap: () => _open(const LeaveRequestsScreen()),
             ),
+            AppQuickAction(
+              title: 'Calendar',
+              subtitle: 'School events',
+              icon: Icons.event_note_outlined,
+              color: const Color(0xFF475569),
+              onTap: () => _open(const SchoolCalendarScreen()),
+            ),
           ],
         ),
+        if (_notices.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          AppSectionHeading(
+            title: 'Campus notices',
+            subtitle: 'Latest announcements for families',
+            trailing: TextButton(
+              onPressed: () => _open(const NoticesScreen()),
+              child: const Text('View all'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ..._notices.take(3).map(
+                (n) => AppCampusRowTile(
+                  icon: Icons.campaign_outlined,
+                  color: const Color(0xFFD97706),
+                  title: n['title']?.toString() ?? 'Notice',
+                  subtitle: asDate(n['publishDate'] ?? n['createdAt']),
+                  badgeText: (n['priority'] ?? 'INFO').toString().toUpperCase(),
+                  badgeColor: const Color(0xFFD97706),
+                  onTap: () => _open(const NoticesScreen()),
+                ),
+              ),
+        ],
       ],
     );
   }
@@ -185,58 +356,66 @@ class _ParentHomeState extends State<ParentHome> {
         'Admission ${child['admissionNumber']}',
     ].whereType<String>().where((text) => text.isNotEmpty).join(' • ');
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: AppCard(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: widget.role.color.withValues(alpha: 0.1),
-              child: Text(
-                initialOf(name),
-                style: GoogleFonts.outfit(
-                  color: widget.role.color,
-                  fontWeight: FontWeight.w800,
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: widget.role.color.withValues(alpha: 0.1),
+            child: Text(
+              initialOf(name),
+              style: GoogleFonts.outfit(
+                color: widget.role.color,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          color: appTextStrong,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const AppStatusPill(
+                      label: 'ACTIVE',
+                      color: Color(0xFF059669),
+                    ),
+                  ],
                 ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
-                      color: appTextStrong,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
+                const SizedBox(height: 3),
+                Text(
+                  details.isEmpty ? 'Student account' : details,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    color: appTextMuted,
+                    fontSize: 10.5,
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    details.isEmpty ? 'Student account' : details,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
-                      color: appTextMuted,
-                      fontSize: 10,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            IconButton(
-              tooltip: 'View progress reports',
-              onPressed: () => _open(const ProgressReportsScreen()),
-              icon: Icon(Icons.chevron_right_rounded, color: widget.role.color),
-            ),
-          ],
-        ),
+          ),
+          IconButton(
+            tooltip: 'View progress reports',
+            onPressed: () => _open(const ProgressReportsScreen()),
+            icon: Icon(Icons.chevron_right_rounded, color: widget.role.color),
+          ),
+        ],
       ),
     );
   }

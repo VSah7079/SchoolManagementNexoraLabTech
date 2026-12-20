@@ -6,6 +6,8 @@ class UserModel {
   final String? phone;
   final String? avatar;
   final String? token;
+  final String? schoolId;
+  final String? schoolSubdomain;
   final String? schoolName;
 
   UserModel({
@@ -16,6 +18,8 @@ class UserModel {
     this.phone,
     this.avatar,
     this.token,
+    this.schoolId,
+    this.schoolSubdomain,
     this.schoolName,
   });
 
@@ -29,6 +33,8 @@ class UserModel {
       phone: userData['phone'],
       avatar: userData['avatar'],
       token: token ?? json['token'] ?? json['accessToken'],
+      schoolId: userData['schoolId']?.toString(),
+      schoolSubdomain: userData['schoolSubdomain']?.toString(),
       schoolName: userData['schoolName'] ?? 'Nexora International Academy',
     );
   }
@@ -42,6 +48,8 @@ class UserModel {
       'phone': phone,
       'avatar': avatar,
       'token': token,
+      'schoolId': schoolId,
+      'schoolSubdomain': schoolSubdomain,
       'schoolName': schoolName,
     };
   }

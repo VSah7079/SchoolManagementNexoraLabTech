@@ -12,12 +12,12 @@ class AppTheme {
   static const Color accentRose = Color(0xFFF43F5E);
   static const Color accentPurple = Color(0xFF8B5CF6);
 
-  // Surface colors
-  static const Color bgLight = Color(0xFFF8FAFC);
+  // Surface colors (warm academic campus paper)
+  static const Color bgLight = Color(0xFFF3F6FB);
   static const Color surfaceLight = Colors.white;
-  static const Color borderLight = Color(0xFFE2E8F0);
-  static const Color textMain = Color(0xFF0F172A);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color borderLight = Color(0xFFE1E8F3);
+  static const Color textMain = Color(0xFF0F213D);
+  static const Color textMuted = Color(0xFF5E718D);
 
   // Gradients
   static const LinearGradient executiveGradient = LinearGradient(
@@ -65,14 +65,37 @@ class AppTheme {
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: surfaceLight,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         elevation: 0,
         centerTitle: false,
         iconTheme: const IconThemeData(color: textMain),
         titleTextStyle: GoogleFonts.outfit(
           color: textMain,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
+          fontSize: 17,
+          fontWeight: FontWeight.w800,
         ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: surfaceLight,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        indicatorColor: accentBlue.withValues(alpha: 0.12),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return GoogleFonts.outfit(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            color: selected ? accentBlue : textMuted,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected ? accentBlue : textMuted,
+            size: 22,
+          );
+        }),
       ),
       cardTheme: CardThemeData(
         color: surfaceLight,

@@ -234,7 +234,13 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
       }
       values['maxMarks'] = maxMarks.toString();
     }
+    if (_selectedSection == 2 && values['type'] != null) {
+      values['type'] = values['type']!.toUpperCase();
+    }
     if (_selectedSection == 4) {
+      if (values['fileType'] != null) {
+        values['fileType'] = values['fileType']!.toUpperCase();
+      }
       final uri = Uri.tryParse(values['url'] ?? '');
       if (uri == null ||
           !uri.hasScheme ||

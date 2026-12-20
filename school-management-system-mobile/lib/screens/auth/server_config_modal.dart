@@ -33,7 +33,7 @@ class _ServerConfigModalState extends State<ServerConfigModal> {
         '',
       );
       final response = await http
-          .get(Uri.parse('$baseUrl/auth/school-profile'))
+          .get(Uri.parse('$baseUrl${ApiConstants.plansPath}'))
           .timeout(const Duration(seconds: 5));
       if (!mounted) return;
       if (response.statusCode == 200) {

@@ -90,7 +90,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
     final categoryController = TextEditingController(text: 'General');
     final validUntilController = TextEditingController();
     var audience = 'ALL';
-    var priority = 'NORMAL';
+    var priority = 'INFO';
     var pinned = false;
     final formKey = GlobalKey<FormState>();
 
@@ -159,14 +159,14 @@ class _NoticesScreenState extends State<NoticesScreen> {
                       initialValue: priority,
                       decoration: const InputDecoration(labelText: 'Priority'),
                       items: const [
+                        DropdownMenuItem(value: 'INFO', child: Text('Info')),
                         DropdownMenuItem(
-                          value: 'NORMAL',
-                          child: Text('Normal'),
+                          value: 'WARNING',
+                          child: Text('Warning'),
                         ),
-                        DropdownMenuItem(value: 'HIGH', child: Text('High')),
                         DropdownMenuItem(
-                          value: 'URGENT',
-                          child: Text('Urgent'),
+                          value: 'CRITICAL',
+                          child: Text('Critical'),
                         ),
                       ],
                       onChanged: (value) {

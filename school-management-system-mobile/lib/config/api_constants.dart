@@ -37,8 +37,24 @@ class ApiConstants {
     await prefs.setString(keyCustomBaseUrl, _activeBaseUrl);
   }
 
-  // Endpoints
+  // Endpoints (aligned 1:1 with website & backend /api/v1 routes)
   static const String loginPath = '/auth/login';
+  static const String plansPath = '/auth/plans';
+  static const String registerSchoolPath = '/auth/register-school';
+  static const String forgotPasswordPath = '/auth/forgot-password';
+  static const String resetPasswordPath = '/auth/reset-password';
+  static const String schoolProfileAuthPath = '/auth/school-profile';
+  static const String dashboardSummaryPath = '/academics/dashboard-summary';
+  static const String admissionsPath = '/admissions';
+  static const String financePaymentsPath = '/finance/payments';
+  static const String financeExpensesPath = '/finance/expenses';
+  static const String notificationsPath = '/notifications';
+  static const String schoolProfilePath = '/school/profile';
+  static const String schoolClassesPath = '/school/classes';
+  static const String schoolSectionsPath = '/school/sections';
+  static const String schoolSubjectsPath = '/school/subjects';
+  static const String schoolAcademicYearsPath = '/school/academic-years';
+
   static String get login => "$baseUrl/auth/login";
   static String get dashboardSummary => "$baseUrl/academics/dashboard-summary";
   static String get students => "$baseUrl/students";

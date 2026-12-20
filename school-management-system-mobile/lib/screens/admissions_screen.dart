@@ -18,6 +18,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
     'APPLICATION',
     'VERIFIED',
     'APPROVED',
+    'CONFIRMED',
     'REJECTED',
   ];
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../config/palette.dart';
 import '../../config/role_style.dart';
 import '../../models/user_model.dart';
 import '../../services/api_service.dart';
@@ -10,10 +11,12 @@ import '../academics_screen.dart';
 import '../add_teacher_screen.dart';
 import '../admissions_screen.dart';
 import '../analytics_screen.dart';
+import '../approval_center_screen.dart';
 import '../attendance_screen.dart';
 import '../directory_screen.dart';
 import '../fee_defaulters_screen.dart';
 import '../finance_management_screen.dart';
+import '../leave_requests_screen.dart';
 import '../notices_screen.dart';
 import '../school_administration_screen.dart';
 import '../school_calendar_screen.dart';
@@ -34,6 +37,7 @@ class _ManagementHomeState extends State<ManagementHome> {
   bool _stale = false;
   String? _error;
   Map<String, dynamic> _summary = {};
+  Map<String, dynamic> _schoolProfile = {};
   List<Map<String, dynamic>> _notices = [];
 
   String get _token => widget.user.token!;
@@ -57,6 +61,7 @@ class _ManagementHomeState extends State<ManagementHome> {
           token: _token,
           cacheKey: '${widget.user.id}_notices',
         ),
+        ApiService.get('/school/profile', token: _token).catchError((_) => null),
       ]);
       if (!mounted) return;
       final notices = results[1] as OfflineData;
@@ -64,6 +69,7 @@ class _ManagementHomeState extends State<ManagementHome> {
         _summary = asMap(results[0]);
         _notices = asList(notices.data);
         _stale = notices.isStale;
+        _schoolProfile = asMap(results[2]);
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -85,6 +91,27 @@ class _ManagementHomeState extends State<ManagementHome> {
     return Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
+  Color _parseHexColor(String? hex, Color fallback) {
+    if (hex == null || hex.isEmpty) return fallback;
+    final clean = hex.replaceFirst('#', '');
+    if (clean.length != 6) return fallback;
+    final value = int.tryParse('FF$clean', radix: 16);
+    return value == null ? fallback : Color(value);
+  }
+
+  Color _priorityColor(String priority) {
+    switch (priority.toUpperCase()) {
+      case 'CRITICAL':
+      case 'URGENT':
+        return const Color(0xFFDC2626);
+      case 'WARNING':
+      case 'HIGH':
+        return const Color(0xFFD97706);
+      default:
+        return const Color(0xFF2563EB);
+    }
   }
 
   @override
@@ -111,8 +138,38 @@ class _ManagementHomeState extends State<ManagementHome> {
     final counts = asMap(_summary['counts']);
     final attendance = asMap(_summary['attendance']);
     final finance = asMap(_summary['finance']);
+    final wings = asList(_summary['wingDistribution']);
+    final funnel = asList(_summary['admissionFunnel']);
+    final leaveRequests = asList(_summary['leaveRequests']);
+    final recentTransactions = asList(_summary['recentTransactions']);
+
+    final schoolName =
+        _schoolProfile['name']?.toString().isNotEmpty == true
+        ? _schoolProfile['name'].toString()
+        : (widget.user.schoolName ?? 'ABC Public School');
+    final schoolCode = _schoolProfile['code']?.toString() ?? '';
+    final board = _schoolProfile['affiliationBoard']?.toString() ?? '';
+    final captionParts = <String>[
+      widget.role.tagline,
+      if (schoolCode.isNotEmpty) 'Code $schoolCode',
+      if (board.isNotEmpty) board,
+    ];
+
     final attendanceAvg = attendance['avgAttendance'];
-    final feeCollected = finance['totalFeeCollected'];
+    final presentToday = attendance['presentToday'] ?? 0;
+    final totalToday = attendance['totalToday'] ?? counts['activeStudents'] ?? 0;
+    final totalStudents = counts['totalStudents'] ?? 0;
+    final activeStudents = counts['activeStudents'] ?? totalStudents;
+    final totalTeachers = counts['totalTeachers'] ?? 0;
+    final activeTeachers = counts['activeTeachers'] ?? totalTeachers;
+    final pendingAdmissions = counts['pendingAdmissions'] ?? 0;
+    final pendingLeaves = counts['pendingLeaves'] ?? 0;
+
+    final feeTarget = asNumber(finance['totalFeeTarget']);
+    final feeCollected = asNumber(finance['totalFeeCollected']);
+    final feePending = asNumber(finance['totalFeePending']);
+    final totalExpenses = asNumber(finance['totalExpenses']);
+    final collectionRate = asNumber(finance['collectionRate']);
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -122,65 +179,195 @@ class _ManagementHomeState extends State<ManagementHome> {
           role: widget.role,
           greeting: greetingForNow(),
           name: firstNameOf(widget.user.name),
-          schoolName: widget.user.schoolName ?? 'Your school',
-          caption: widget.role.tagline,
+          schoolName: schoolName,
+          caption: captionParts.join(' • '),
         ),
         const SizedBox(height: 20),
         const AppSectionHeading(
-          title: 'School at a glance',
-          subtitle: 'Live figures from your campus',
+          title: 'Campus overview',
+          subtitle: 'Live school figures synced with web portal',
         ),
         const SizedBox(height: 11),
         AppMetricGrid(
           children: [
             AppMetricTile(
-              label: 'Students',
-              value: counts['totalStudents']?.toString() ?? '—',
+              label: 'Students ($activeStudents active)',
+              value: '$totalStudents',
               icon: Icons.school_outlined,
               color: const Color(0xFF2563EB),
             ),
             AppMetricTile(
-              label: 'Teachers',
-              value: counts['totalTeachers']?.toString() ?? '—',
+              label: 'Faculty ($activeTeachers active)',
+              value: '$totalTeachers',
               icon: Icons.groups_outlined,
               color: const Color(0xFF7C3AED),
             ),
             AppMetricTile(
-              label: 'Attendance',
+              label: 'Present ($presentToday/$totalToday)',
               value: attendanceAvg == null ? '—' : '$attendanceAvg%',
               icon: Icons.fact_check_outlined,
               color: const Color(0xFF059669),
             ),
             AppMetricTile(
-              label: 'Fees collected',
-              value: feeCollected == null ? '—' : asCurrency(feeCollected),
+              label: 'Fees (${collectionRate.toStringAsFixed(0)}% collected)',
+              value: asCurrency(feeCollected),
               icon: Icons.payments_outlined,
               color: const Color(0xFFD97706),
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        AppProgressCard(
-          label: 'Average attendance',
-          value: asNumber(attendanceAvg),
-          valueLabel: attendanceAvg == null ? '—' : '$attendanceAvg%',
-          color: const Color(0xFF059669),
-          caption: 'Across all classes for the current term',
+        const SizedBox(height: 11),
+        Row(
+          children: [
+            Expanded(
+              child: AppCampusRowTile(
+                icon: Icons.how_to_reg_outlined,
+                color: const Color(0xFF0891B2),
+                title: 'Admissions',
+                subtitle: 'Active pipeline',
+                trailingText: '$pendingAdmissions',
+                onTap: () => _open(const AdmissionsScreen()),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: AppCampusRowTile(
+                icon: Icons.approval_outlined,
+                color: const Color(0xFFDC2626),
+                title: 'Pending leaves',
+                subtitle: 'Needs review',
+                trailingText: '$pendingLeaves',
+                onTap: () => _open(const LeaveRequestsScreen()),
+              ),
+            ),
+          ],
         ),
+        const SizedBox(height: 14),
+        AppProgressCard(
+          label: 'Fee collection velocity',
+          value: collectionRate,
+          valueLabel: '${collectionRate.toStringAsFixed(0)}%',
+          color: const Color(0xFF2563EB),
+          caption:
+              'Target ${asCurrency(feeTarget)} • Pending ${asCurrency(feePending)} • Expenses ${asCurrency(totalExpenses)}',
+        ),
+        if (wings.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          AppSectionHeading(
+            title: 'School wings distribution',
+            subtitle: 'Student enrollment across academic wings',
+            trailing: TextButton(
+              onPressed: () => _open(const DirectoryScreen()),
+              child: const Text('Directory'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          AppCard(
+            child: Column(
+              children: wings
+                  .map(
+                    (w) => AppWingBar(
+                      label: w['wing']?.toString() ?? 'Wing',
+                      count: asNumber(w['count']).round(),
+                      percentage: asNumber(w['percentage']),
+                      color: _parseHexColor(
+                        w['color']?.toString(),
+                        widget.role.color,
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+        ],
+        if (funnel.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          AppSectionHeading(
+            title: 'Admissions funnel',
+            subtitle: 'Enquiry to confirmed enrollment',
+            trailing: TextButton(
+              onPressed: () => _open(const AdmissionsScreen()),
+              child: const Text('Open CRM'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          AppCard(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: funnel.map((stage) {
+                final color = _parseHexColor(
+                  stage['fill']?.toString(),
+                  const Color(0xFF2563EB),
+                );
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: color.withValues(alpha: 0.25)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        stage['name']?.toString() ?? '',
+                        style: GoogleFonts.outfit(
+                          color: appTextStrong,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '${stage['count'] ?? 0}',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         const AppSectionHeading(
           title: 'Quick actions',
-          subtitle: 'Common leadership tasks',
+          subtitle: 'School operations & administration',
         ),
         const SizedBox(height: 11),
         AppQuickActionGrid(
           actions: [
             AppQuickAction(
               title: 'Attendance',
-              subtitle: 'Review the register',
+              subtitle: 'Daily class register',
               icon: Icons.fact_check_outlined,
               color: const Color(0xFF059669),
               onTap: () => _open(const AttendanceScreen()),
+            ),
+            AppQuickAction(
+              title: 'Approval center',
+              subtitle: 'Admissions & leaves',
+              icon: Icons.approval_outlined,
+              color: const Color(0xFFDC2626),
+              onTap: () => _open(const ApprovalCenterScreen()),
             ),
             AppQuickAction(
               title: 'People',
@@ -204,18 +391,18 @@ class _ManagementHomeState extends State<ManagementHome> {
               onTap: () => _open(const AcademicsScreen()),
             ),
             AppQuickAction(
-              title: 'Calendar',
-              subtitle: 'School events',
-              icon: Icons.event_note_outlined,
-              color: const Color(0xFFD97706),
-              onTap: () => _open(const SchoolCalendarScreen()),
+              title: 'Finance',
+              subtitle: 'Fees & expenses',
+              icon: Icons.account_balance_outlined,
+              color: const Color(0xFFB45309),
+              onTap: () => _open(const FinanceManagementScreen()),
             ),
             AppQuickAction(
-              title: 'Admissions',
-              subtitle: 'New enquiries',
-              icon: Icons.how_to_reg_outlined,
-              color: const Color(0xFF0891B2),
-              onTap: () => _open(const AdmissionsScreen()),
+              title: 'Fee follow-ups',
+              subtitle: 'Pending dues & WA',
+              icon: Icons.notifications_active_outlined,
+              color: const Color(0xFFDC2626),
+              onTap: () => _open(const FeeDefaultersScreen()),
             ),
             AppQuickAction(
               title: 'Analytics',
@@ -225,25 +412,11 @@ class _ManagementHomeState extends State<ManagementHome> {
               onTap: () => _open(const AnalyticsScreen()),
             ),
             AppQuickAction(
-              title: 'Fee follow-ups',
-              subtitle: 'Pending dues',
-              icon: Icons.notifications_active_outlined,
-              color: const Color(0xFFDC2626),
-              onTap: () => _open(const FeeDefaultersScreen()),
-            ),
-            AppQuickAction(
               title: 'School setup',
               subtitle: 'Classes & subjects',
               icon: Icons.settings_suggest_outlined,
               color: const Color(0xFF475569),
               onTap: () => _open(const SchoolAdministrationScreen()),
-            ),
-            AppQuickAction(
-              title: 'Finance',
-              subtitle: 'Fees & expenses',
-              icon: Icons.account_balance_outlined,
-              color: const Color(0xFFB45309),
-              onTap: () => _open(const FinanceManagementScreen()),
             ),
             AppQuickAction(
               title: 'Timetable',
@@ -252,12 +425,79 @@ class _ManagementHomeState extends State<ManagementHome> {
               color: const Color(0xFF4F46E5),
               onTap: () => _open(const TimetableScreen()),
             ),
+            AppQuickAction(
+              title: 'Calendar',
+              subtitle: 'School events',
+              icon: Icons.event_note_outlined,
+              color: const Color(0xFFD97706),
+              onTap: () => _open(const SchoolCalendarScreen()),
+            ),
           ],
         ),
+        if (leaveRequests.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          AppSectionHeading(
+            title: 'Leave queue',
+            subtitle: 'Recent staff & student leave petitions',
+            trailing: TextButton(
+              onPressed: () => _open(const LeaveRequestsScreen()),
+              child: const Text('Review all'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...leaveRequests.take(3).map((req) {
+            final applicant =
+                req['applicantName']?.toString() ??
+                req['teacherName']?.toString() ??
+                req['studentName']?.toString() ??
+                'Applicant';
+            final status = (req['status'] ?? 'PENDING').toString().toUpperCase();
+            final statusColor = status == 'APPROVED'
+                ? const Color(0xFF059669)
+                : status == 'REJECTED'
+                ? const Color(0xFFDC2626)
+                : const Color(0xFFD97706);
+            return AppCampusRowTile(
+              icon: Icons.event_busy_outlined,
+              color: statusColor,
+              title: applicant,
+              subtitle:
+                  '${req['leaveType'] ?? 'Leave'} • ${req['durationDays'] ?? 1} day(s)',
+              badgeText: status,
+              badgeColor: statusColor,
+              onTap: () => _open(const LeaveRequestsScreen()),
+            );
+          }),
+        ],
+        if (recentTransactions.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          AppSectionHeading(
+            title: 'Recent fee receipts',
+            subtitle: 'Latest verified school payments',
+            trailing: TextButton(
+              onPressed: () => _open(const FinanceManagementScreen()),
+              child: const Text('Ledger'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...recentTransactions.take(4).map((txn) {
+            return AppCampusRowTile(
+              icon: Icons.receipt_long_outlined,
+              color: const Color(0xFF059669),
+              title: txn['student']?.toString() ?? 'Student',
+              subtitle:
+                  '${txn['class'] ?? ''} • ${txn['method'] ?? 'UPI'} • ${txn['time'] ?? ''}',
+              trailingText: txn['amount']?.toString(),
+              badgeText: txn['id']?.toString(),
+              badgeColor: const Color(0xFF059669),
+              onTap: () => _open(const FinanceManagementScreen()),
+            );
+          }),
+        ],
         const SizedBox(height: 20),
         AppSectionHeading(
-          title: 'Recent notices',
-          subtitle: 'Latest campus communication',
+          title: 'Campus notices',
+          subtitle: 'Latest circulars & announcements',
           trailing: TextButton(
             onPressed: () => _open(const NoticesScreen()),
             child: const Text('View all'),
@@ -284,65 +524,27 @@ class _ManagementHomeState extends State<ManagementHome> {
             icon: Icons.campaign_outlined,
           )
         else
-          ..._notices.take(3).map(_buildNoticePreview),
+          ..._notices.take(3).map((notice) {
+            final priority = (notice['priority'] ?? 'INFO').toString();
+            final pColor = _priorityColor(priority);
+            final meta = [
+              notice['category']?.toString(),
+              asDate(notice['publishDate'] ?? notice['createdAt']),
+              notice['audience']?.toString(),
+            ].whereType<String>().where((t) => t.isNotEmpty).join(' • ');
+            return AppCampusRowTile(
+              icon: notice['pinned'] == true
+                  ? Icons.push_pin_rounded
+                  : Icons.campaign_outlined,
+              color: pColor,
+              title: notice['title']?.toString() ?? 'School notice',
+              subtitle: meta,
+              badgeText: priority.toUpperCase(),
+              badgeColor: pColor,
+              onTap: () => _open(const NoticesScreen()),
+            );
+          }),
       ],
-    );
-  }
-
-  Widget _buildNoticePreview(Map<String, dynamic> notice) {
-    final meta = [
-      notice['category']?.toString(),
-      asDate(notice['publishDate'] ?? notice['createdAt']),
-    ].whereType<String>().where((text) => text.isNotEmpty).join(' • ');
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: AppCard(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Container(
-              height: 36,
-              width: 36,
-              decoration: BoxDecoration(
-                color: widget.role.color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(
-                Icons.campaign_outlined,
-                color: widget.role.color,
-                size: 19,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    notice['title']?.toString() ?? 'School notice',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
-                      color: appTextStrong,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (meta.isNotEmpty)
-                    Text(
-                      meta,
-                      style: GoogleFonts.outfit(
-                        color: appTextMuted,
-                        fontSize: 10,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

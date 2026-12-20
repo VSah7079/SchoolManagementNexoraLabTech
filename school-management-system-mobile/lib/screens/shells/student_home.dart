@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../config/role_style.dart';
 import '../../models/user_model.dart';
@@ -11,10 +10,12 @@ import '../fees_screen.dart';
 import '../leave_requests_screen.dart';
 import '../notices_screen.dart';
 import '../progress_reports_screen.dart';
-import '../timetable_screen.dart';
 import '../student_attendance_screen.dart';
 import '../student_id_screen.dart';
+import '../student_library_screen.dart';
 import '../student_planner_screen.dart';
+import '../student_transport_screen.dart';
+import '../timetable_screen.dart';
 
 class StudentHome extends StatefulWidget {
   final UserModel user;
@@ -30,6 +31,12 @@ class _StudentHomeState extends State<StudentHome> {
   bool _loading = true;
   String? _error;
   Map<String, dynamic> _profile = {};
+  List<Map<String, dynamic>> _fees = [];
+  List<Map<String, dynamic>> _homework = [];
+  List<Map<String, dynamic>> _assignments = [];
+  List<Map<String, dynamic>> _results = [];
+  List<Map<String, dynamic>> _notices = [];
+  Map<String, dynamic> _transport = {};
 
   String get _token => widget.user.token!;
 
@@ -45,13 +52,24 @@ class _StudentHomeState extends State<StudentHome> {
       _error = null;
     });
     try {
-      final response = await ApiService.get(
-        '/students/profile/me',
-        token: _token,
-      );
+      final results = await Future.wait([
+        ApiService.get('/students/profile/me', token: _token),
+        ApiService.get('/finance/fees', token: _token).catchError((_) => []),
+        ApiService.get('/academics/homework', token: _token).catchError((_) => []),
+        ApiService.get('/academics/assignments', token: _token).catchError((_) => []),
+        ApiService.get('/academics/results', token: _token).catchError((_) => []),
+        ApiService.get('/communication/notices', token: _token).catchError((_) => []),
+        ApiService.get('/transport/me', token: _token).catchError((_) => null),
+      ]);
       if (!mounted) return;
       setState(() {
-        _profile = asMap(response);
+        _profile = asMap(results[0]);
+        _fees = asList(results[1]);
+        _homework = asList(results[2]);
+        _assignments = asList(results[3]);
+        _results = asList(results[4]);
+        _notices = asList(results[5]);
+        _transport = asMap(results[6]);
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -106,8 +124,29 @@ class _StudentHomeState extends State<StudentHome> {
     final details = [
       if (className != null && className.isNotEmpty) className,
       if (section != null && section.isNotEmpty) 'Section $section',
-      if (admission != null && admission.isNotEmpty) 'Admission $admission',
+      if (admission != null && admission.isNotEmpty) 'Adm $admission',
     ].join(' • ');
+
+    final totalDue = _fees.fold<double>(0, (sum, fee) {
+      final amount = asNumber(fee['amount']);
+      final paid = asNumber(fee['paidAmount']);
+      return sum + (amount - paid).clamp(0, amount);
+    });
+
+    double? avgPct;
+    if (_results.isNotEmpty) {
+      final obtained = _results.fold<double>(
+        0,
+        (s, r) => s + asNumber(r['marksObtained']),
+      );
+      final maximum = _results.fold<double>(
+        0,
+        (s, r) => s + (asNumber(r['maximumMarks']) > 0 ? asNumber(r['maximumMarks']) : 100),
+      );
+      if (maximum > 0) avgPct = (obtained / maximum) * 100;
+    }
+
+    final totalTasks = _homework.length + _assignments.length;
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -116,81 +155,163 @@ class _StudentHomeState extends State<StudentHome> {
         AppHeroCard(
           role: widget.role,
           greeting: greetingForNow(),
-          name: firstNameOf(widget.user.name),
-          schoolName: widget.user.schoolName ?? 'Your school',
-          caption: widget.role.tagline,
+          name: firstNameOf(name),
+          schoolName: widget.user.schoolName ?? 'ABC Public School',
+          caption: details.isNotEmpty ? details : widget.role.tagline,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         AppInfoCard(
           title: name,
           subtitle: details.isEmpty ? 'Student profile' : details,
-          icon: Icons.auto_stories_outlined,
+          icon: Icons.badge_outlined,
           color: widget.role.color,
-          trailing: CircleAvatar(
-            radius: 18,
-            backgroundColor: widget.role.color.withValues(alpha: 0.12),
-            child: Text(
-              initialOf(name),
-              style: GoogleFonts.outfit(
-                color: widget.role.color,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+          trailing: IconButton(
+            tooltip: 'Open QR ID card',
+            onPressed: () => _open(const StudentIdScreen()),
+            icon: Icon(Icons.qr_code_2_rounded, color: widget.role.color, size: 28),
           ),
+        ),
+        const SizedBox(height: 16),
+        const AppSectionHeading(
+          title: 'Academic summary',
+          subtitle: 'Live figures from your student ledger',
+        ),
+        const SizedBox(height: 10),
+        AppMetricGrid(
+          children: [
+            AppMetricTile(
+              label: 'Attendance',
+              value: attendance == null ? '—' : '${attendance.toStringAsFixed(0)}%',
+              icon: Icons.fact_check_outlined,
+              color: const Color(0xFF059669),
+            ),
+            AppMetricTile(
+              label: totalDue > 0 ? 'Fee balance due' : 'Fee status',
+              value: totalDue > 0 ? asCurrency(totalDue) : 'Cleared',
+              icon: Icons.account_balance_wallet_outlined,
+              color: totalDue > 0
+                  ? const Color(0xFFDC2626)
+                  : const Color(0xFF059669),
+            ),
+            AppMetricTile(
+              label: 'Tasks & homework',
+              value: '$totalTasks',
+              icon: Icons.assignment_outlined,
+              color: const Color(0xFF2563EB),
+            ),
+            AppMetricTile(
+              label: 'Exam average',
+              value: avgPct == null ? '—' : '${avgPct.toStringAsFixed(1)}%',
+              icon: Icons.insights_outlined,
+              color: const Color(0xFF7C3AED),
+            ),
+          ],
         ),
         const SizedBox(height: 14),
         AppProgressCard(
-          label: 'Attendance',
+          label: 'Attendance eligibility (75% CBSE norm)',
           value: attendance ?? 0,
           valueLabel: attendance == null
               ? '—'
               : '${attendance.toStringAsFixed(0)}%',
-          color: widget.role.color,
+          color: (attendance ?? 0) >= 75
+              ? const Color(0xFF059669)
+              : const Color(0xFFD97706),
           caption: attendance == null
               ? 'Attendance details are not available yet.'
-              : 'Keep showing up and learning every day.',
+              : (attendance >= 75
+                    ? 'Great consistency! You meet the 75% attendance requirement.'
+                    : 'Attend regularly to reach the 75% attendance milestone.'),
         ),
-        const SizedBox(height: 12),
-        _AttendanceAchievement(attendance: attendance),
+        if (_transport.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          AppCampusRowTile(
+            icon: Icons.directions_bus_outlined,
+            color: const Color(0xFFD97706),
+            title: _transport['routeName']?.toString() ?? 'School bus route',
+            subtitle:
+                '${_transport['busNumber'] ?? 'Bus'} • Stop: ${_transport['pickupStop'] ?? 'Assigned'} • ETA: ${_transport['eta'] ?? 'On schedule'}',
+            badgeText:
+                (_transport['status'] ?? 'ON_ROUTE').toString().toUpperCase(),
+            badgeColor: const Color(0xFF059669),
+            onTap: () => _open(const StudentTransportScreen()),
+          ),
+        ],
+        if (_homework.isNotEmpty || _assignments.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          AppSectionHeading(
+            title: 'Homework & assignments',
+            subtitle: 'Active tasks published by your teachers',
+            trailing: TextButton(
+              onPressed: () => _open(const AcademicsScreen()),
+              child: const Text('Open all'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ..._homework.take(2).map(
+                (hw) => AppCampusRowTile(
+                  icon: Icons.menu_book_outlined,
+                  color: const Color(0xFF2563EB),
+                  title: hw['title']?.toString() ?? 'Homework',
+                  subtitle:
+                      '${hw['subject'] ?? 'Subject'} • Due ${asDate(hw['dueDate'])}',
+                  badgeText: 'HOMEWORK',
+                  badgeColor: const Color(0xFF2563EB),
+                  onTap: () => _open(const AcademicsScreen()),
+                ),
+              ),
+          ..._assignments.take(2).map(
+                (asg) => AppCampusRowTile(
+                  icon: Icons.assignment_turned_in_outlined,
+                  color: const Color(0xFF7C3AED),
+                  title: asg['title']?.toString() ?? 'Assignment',
+                  subtitle:
+                      '${asg['subject'] ?? 'Subject'} • Max ${asg['maxMarks'] ?? 100} • Due ${asDate(asg['dueDate'])}',
+                  badgeText: 'ASSIGNMENT',
+                  badgeColor: const Color(0xFF7C3AED),
+                  onTap: () => _open(const AcademicsScreen()),
+                ),
+              ),
+        ],
         const SizedBox(height: 20),
         const AppSectionHeading(
           title: 'Your school day',
-          subtitle: 'Learning updates and essentials',
+          subtitle: 'Learning tools & campus services',
         ),
         const SizedBox(height: 11),
         AppQuickActionGrid(
           actions: [
             AppQuickAction(
               title: 'Attendance',
-              subtitle: 'Monthly attendance calendar',
+              subtitle: 'Monthly calendar',
               icon: Icons.fact_check_outlined,
               color: const Color(0xFF059669),
               onTap: () => _open(const StudentAttendanceScreen()),
             ),
             AppQuickAction(
               title: 'Study planner',
-              subtitle: 'Upcoming tasks and exams',
+              subtitle: 'Tasks & exams',
               icon: Icons.event_note_outlined,
               color: const Color(0xFF0891B2),
               onTap: () => _open(const StudentPlannerScreen()),
             ),
             AppQuickAction(
               title: 'Student ID',
-              subtitle: 'Show your QR ID card',
+              subtitle: 'QR identity card',
               icon: Icons.badge_outlined,
               color: const Color(0xFF7C3AED),
               onTap: () => _open(const StudentIdScreen()),
             ),
             AppQuickAction(
               title: 'Timetable',
-              subtitle: 'Today’s classes',
+              subtitle: 'Today’s periods',
               icon: Icons.calendar_month_outlined,
               color: const Color(0xFF2563EB),
               onTap: () => _open(const TimetableScreen()),
             ),
             AppQuickAction(
               title: 'Academics',
-              subtitle: 'Homework & materials',
+              subtitle: 'Homework & notes',
               icon: Icons.menu_book_outlined,
               color: const Color(0xFF7C3AED),
               onTap: () => _open(const AcademicsScreen()),
@@ -204,14 +325,21 @@ class _StudentHomeState extends State<StudentHome> {
             ),
             AppQuickAction(
               title: 'Progress',
-              subtitle: 'Reports & results',
+              subtitle: 'Marks & results',
               icon: Icons.insights_outlined,
               color: const Color(0xFF0891B2),
               onTap: () => _open(const ProgressReportsScreen()),
             ),
             AppQuickAction(
+              title: 'Library',
+              subtitle: 'Books & loans',
+              icon: Icons.local_library_outlined,
+              color: const Color(0xFF4F46E5),
+              onTap: () => _open(const StudentLibraryScreen()),
+            ),
+            AppQuickAction(
               title: 'Notices',
-              subtitle: 'School updates',
+              subtitle: 'School circulars',
               icon: Icons.campaign_outlined,
               color: const Color(0xFFD97706),
               onTap: () => _open(const NoticesScreen()),
@@ -225,44 +353,30 @@ class _StudentHomeState extends State<StudentHome> {
             ),
           ],
         ),
+        if (_notices.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          AppSectionHeading(
+            title: 'School notices',
+            subtitle: 'Latest announcements for students',
+            trailing: TextButton(
+              onPressed: () => _open(const NoticesScreen()),
+              child: const Text('View all'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ..._notices.take(3).map(
+                (n) => AppCampusRowTile(
+                  icon: Icons.campaign_outlined,
+                  color: const Color(0xFFD97706),
+                  title: n['title']?.toString() ?? 'Notice',
+                  subtitle: asDate(n['publishDate'] ?? n['createdAt']),
+                  badgeText: (n['priority'] ?? 'INFO').toString().toUpperCase(),
+                  badgeColor: const Color(0xFFD97706),
+                  onTap: () => _open(const NoticesScreen()),
+                ),
+              ),
+        ],
       ],
-    );
-  }
-}
-
-class _AttendanceAchievement extends StatelessWidget {
-  final double? attendance;
-
-  const _AttendanceAchievement({required this.attendance});
-
-  @override
-  Widget build(BuildContext context) {
-    final title = attendance == null
-        ? 'Attendance in progress'
-        : attendance! >= 90
-        ? 'Attendance Star'
-        : attendance! >= 75
-        ? 'Consistent Learner'
-        : 'Attendance in progress';
-    final description = attendance == null
-        ? 'Your attendance achievement will appear when the school shares your attendance.'
-        : attendance! >= 75
-        ? 'Great work showing up consistently. Keep it going!'
-        : 'Attend regularly to reach the 75% attendance milestone.';
-    return Card(
-      child: ListTile(
-        leading: Icon(
-          attendance != null && attendance! >= 75
-              ? Icons.emoji_events_outlined
-              : Icons.flag_outlined,
-          color: const Color(0xFFD97706),
-        ),
-        title: Text(title),
-        subtitle: Text(description),
-        trailing: attendance == null
-            ? null
-            : Text('${attendance!.toStringAsFixed(0)}%'),
-      ),
     );
   }
 }

@@ -89,66 +89,6 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
     decimalDigits: 0,
   ).format(_number(value));
 
-  Future<Map<String, String>?> _showForm({
-    required String title,
-    required List<_FinanceField> fields,
-    required String submitLabel,
-  }) async {
-    final controllers = {
-      for (final field in fields)
-        field.key: TextEditingController(text: field.initial),
-    };
-    final values = await showDialog<Map<String, String>>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: fields
-                  .map(
-                    (field) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: TextField(
-                        controller: controllers[field.key],
-                        keyboardType: field.keyboardType,
-                        maxLines: field.maxLines,
-                        decoration: InputDecoration(labelText: field.label),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final result = <String, String>{};
-              for (final field in fields) {
-                final value = controllers[field.key]!.text.trim();
-                if (!field.optional && value.isEmpty) return;
-                if (value.isNotEmpty) result[field.key] = value;
-              }
-              Navigator.pop(context, result);
-            },
-            child: Text(submitLabel),
-          ),
-        ],
-      ),
-    );
-    for (final controller in controllers.values) {
-      controller.dispose();
-    }
-    return values;
-  }
-
   Future<void> _createFee() async {
     List<Map<String, dynamic>> students;
     try {
@@ -370,41 +310,117 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
   }
 
   Future<void> _createExpense() async {
-    final values = await _showForm(
-      title: 'Log school expense',
-      submitLabel: 'Save expense',
-      fields: [
-        const _FinanceField('title', 'Expense title'),
-        const _FinanceField('category', 'Category'),
-        const _FinanceField(
-          'amount',
-          'Amount (₹)',
-          keyboardType: TextInputType.numberWithOptions(decimal: true),
-        ),
-        _FinanceField(
-          'date',
-          'Date (YYYY-MM-DD)',
-          initial: DateFormat('yyyy-MM-dd').format(DateTime.now()),
-          keyboardType: TextInputType.datetime,
-        ),
-        const _FinanceField(
-          'description',
-          'Description (optional)',
-          optional: true,
-          maxLines: 3,
-        ),
-      ],
+    const categories = [
+      'SALARY',
+      'UTILITY',
+      'MAINTENANCE',
+      'TRANSPORT',
+      'STATIONERY',
+      'OTHER',
+    ];
+    var selectedCategory = 'OTHER';
+    final titleController = TextEditingController();
+    final amountController = TextEditingController();
+    final dateController = TextEditingController(
+      text: DateFormat('yyyy-MM-dd').format(DateTime.now()),
     );
+    final descriptionController = TextEditingController();
+
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Log school expense'),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: titleController,
+                    decoration: const InputDecoration(labelText: 'Expense title'),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedCategory,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: categories
+                        .map(
+                          (cat) => DropdownMenuItem(value: cat, child: Text(cat)),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setDialogState(() => selectedCategory = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: amountController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(labelText: 'Amount (₹)'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: dateController,
+                    keyboardType: TextInputType.datetime,
+                    decoration: const InputDecoration(
+                      labelText: 'Date (YYYY-MM-DD)',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: descriptionController,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Description (optional)',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final title = titleController.text.trim();
+                final amount = double.tryParse(amountController.text.trim());
+                final date = DateTime.tryParse(dateController.text.trim());
+                if (title.isEmpty ||
+                    amount == null ||
+                    amount <= 0 ||
+                    date == null) {
+                  return;
+                }
+                final desc = descriptionController.text.trim();
+                Navigator.pop(context, {
+                  'title': title,
+                  'category': selectedCategory,
+                  'amount': amount,
+                  'date': date.toIso8601String(),
+                  if (desc.isNotEmpty) 'description': desc,
+                });
+              },
+              child: const Text('Save expense'),
+            ),
+          ],
+        ),
+      ),
+    );
+    titleController.dispose();
+    amountController.dispose();
+    dateController.dispose();
+    descriptionController.dispose();
     if (values == null) return;
 
-    final amount = double.tryParse(values['amount'] ?? '');
-    final date = DateTime.tryParse(values['date'] ?? '');
-    if (amount == null || amount <= 0 || date == null) {
-      _showMessage('Enter a positive amount and a valid date.');
-      return;
-    }
-    values['amount'] = amount.toString();
-    values['date'] = date.toIso8601String();
     await _runMutation(
       () => ApiService.post('/finance/expenses', token: _token, body: values),
       successMessage: 'Expense saved.',
@@ -739,22 +755,4 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
       ),
     );
   }
-}
-
-class _FinanceField {
-  final String key;
-  final String label;
-  final String initial;
-  final bool optional;
-  final int maxLines;
-  final TextInputType keyboardType;
-
-  const _FinanceField(
-    this.key,
-    this.label, {
-    this.initial = '',
-    this.optional = false,
-    this.maxLines = 1,
-    this.keyboardType = TextInputType.text,
-  });
 }
