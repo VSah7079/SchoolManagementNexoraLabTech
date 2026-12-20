@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
     CheckSquare,
     Search,
@@ -18,9 +18,11 @@ import {
     ShieldCheck,
     TrendingUp,
     LayoutGrid,
-    List
+    List,
+    BookOpen
 } from "lucide-react";
 import api from "../../services/api";
+import useAuth from "../../hooks/useAuth";
 import toast from "react-hot-toast";
 
 interface AttendanceRecord {
@@ -59,26 +61,45 @@ const SECTIONS_LIST = ["A", "B", "C"];
 interface BackendAttendanceStudent {
     _id: string;
     admissionNumber?: string;
+    rollNumber?: string;
     name?: string;
     className?: string;
     section?: string;
+    phone?: string;
     attendancePercentage?: number;
+    attendanceStatus?: "PRESENT" | "ABSENT" | "LATE" | "LEAVE" | null;
+}
+
+interface AssignedClassItem {
+    className: string;
+    section?: string;
+    subject?: string;
 }
 
 interface DailyStudent {
     id: string;
-    rollNo: number;
+    rollNo: string;
     name: string;
     admissionNo: string;
+    className: string;
+    section: string;
+    phone: string;
+    attendanceRate: number;
+    savedStatus: "PRESENT" | "ABSENT" | "LATE" | "LEAVE" | null;
 }
 
 const Attendance = () => {
+    const { user } = useAuth();
     const [activeTab, setActiveTab] = useState<"daily" | "summary" | "rfid">("daily");
 
-    // Daily Attendance State
-    const [selectedClass, setSelectedClass] = useState("c10");
-    const [selectedSection, setSelectedSection] = useState("A");
+    // Daily Attendance State (synced with backend /students/attendance-sheet)
+    const [assignedClasses, setAssignedClasses] = useState<AssignedClassItem[]>([]);
+    const [selectedClass, setSelectedClass] = useState("");
+    const [selectedSection, setSelectedSection] = useState("");
     const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().split("T")[0]);
+    const [dailyStudents, setDailyStudents] = useState<DailyStudent[]>([]);
+    const [sheetLoading, setSheetLoading] = useState(false);
+    const [savingSheet, setSavingSheet] = useState(false);
     const [dailyOverrides, setDailyOverrides] = useState<Record<string, "PRESENT" | "ABSENT" | "LATE" | "LEAVE">>({});
     const [showSuccessToast, setShowSuccessToast] = useState(false);
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
@@ -100,42 +121,112 @@ const Attendance = () => {
     const [rfidAlertText, setRfidAlertText] = useState("");
     const [showRfidMobileAlert, setShowRfidMobileAlert] = useState(false);
 
-    // Fetch live students from backend
+    const loadAllStudents = useCallback(async () => {
+        try {
+            const res = await api.get<{ data: BackendAttendanceStudent[] }>("/students");
+            if (Array.isArray(res.data?.data)) {
+                const students = res.data.data;
+                const records: AttendanceRecord[] = students.map((s) => {
+                    const cls = s.className || "Class 10";
+                    const rate = s.attendancePercentage ?? 0;
+                    return {
+                        id: s._id,
+                        admissionNo: s.admissionNumber || "",
+                        name: s.name || "Student",
+                        classId: cls,
+                        className: cls,
+                        section: s.section || "A",
+                        presentDays: Math.round(30 * (rate / 100)),
+                        totalDays: 30,
+                        attendanceRate: rate,
+                        lastActiveDate: new Date().toISOString().split("T")[0]
+                    };
+                });
+                setAttendanceRecords(records);
+                setSelectedRfidStudentId((prev) => prev || records[0]?.id || "");
+                setSelectedClass((prev) => prev || records[0]?.className || "");
+                setSelectedSection((prev) => prev || records[0]?.section || "");
+            }
+        } catch (err: unknown) {
+            console.error("Error loading live students for attendance:", err);
+        }
+    }, []);
+
+    // Load teacher's assigned classes (for class-teacher workflow) & student roster
     useEffect(() => {
         let active = true;
-        api.get<{ data: BackendAttendanceStudent[] }>("/students")
-            .then((res) => {
-                if (!active) return;
-                if (Array.isArray(res.data?.data)) {
-                    const students = res.data.data;
-                    const records: AttendanceRecord[] = students.map((s) => {
-                        const classClean = (s.className || "Class 10").toLowerCase().replace(/\s+/g, "");
-                        const classId = classClean.includes("9") ? "c9" : classClean.includes("11") ? "c11" : classClean.includes("12") ? "c12" : classClean.includes("nur") ? "c_nur" : "c10";
-                        const rate = s.attendancePercentage ?? 0;
-                        return {
-                            id: s._id,
-                            admissionNo: s.admissionNumber || "",
-                            name: s.name || "Student",
-                            classId,
-                            className: s.className || "Class 10",
-                            section: s.section || "A",
-                            presentDays: Math.round(30 * (rate / 100)),
-                            totalDays: 30,
-                            attendanceRate: rate,
-                            lastActiveDate: new Date().toISOString().split("T")[0]
-                        };
-                    });
-                    setAttendanceRecords(records);
-                    setSelectedRfidStudentId(records[0]?.id || "");
+        const init = async () => {
+            if (user?.role === "TEACHER") {
+                try {
+                    const tRes = await api.get<{ data: { assignedClasses?: AssignedClassItem[] } }>("/teachers/profile/me");
+                    const list = tRes.data?.data?.assignedClasses || [];
+                    if (active && list.length > 0) {
+                        setAssignedClasses(list);
+                        setSelectedClass(list[0].className);
+                        setSelectedSection(list[0].section || "");
+                    }
+                } catch (err: unknown) {
+                    console.error("Teacher profile load failed:", err);
                 }
-            })
-            .catch((err: unknown) => {
-                console.error("Error loading live students for attendance:", err);
-            });
+            }
+            if (active) {
+                await loadAllStudents();
+            }
+        };
+        init();
         return () => {
             active = false;
         };
+    }, [user?.role, loadAllStudents]);
+
+    const loadAttendanceSheet = useCallback(async (className: string, section: string, date: string) => {
+        try {
+            const params: Record<string, string> = { date };
+            if (className) params.className = className;
+            if (section) params.section = section;
+            const res = await api.get<{ data: { students?: BackendAttendanceStudent[]; assignedClasses?: AssignedClassItem[] } }>(
+                "/students/attendance-sheet",
+                { params }
+            );
+            const rows = res.data?.data?.students || [];
+            if (Array.isArray(res.data?.data?.assignedClasses) && res.data.data.assignedClasses.length > 0) {
+                setAssignedClasses(res.data.data.assignedClasses);
+            }
+            const mapped: DailyStudent[] = rows.map((s, idx) => ({
+                id: s._id,
+                rollNo: s.rollNumber && s.rollNumber.trim() ? s.rollNumber : String(idx + 1),
+                name: s.name || "Student",
+                admissionNo: s.admissionNumber || "",
+                className: s.className || "",
+                section: s.section || "",
+                phone: s.phone || "",
+                attendanceRate: s.attendancePercentage ?? 0,
+                savedStatus: s.attendanceStatus ?? null
+            }));
+            setDailyStudents(mapped);
+            const initial: Record<string, "PRESENT" | "ABSENT" | "LATE" | "LEAVE"> = {};
+            mapped.forEach((s) => {
+                if (s.savedStatus) initial[s.id] = s.savedStatus;
+            });
+            setDailyOverrides(initial);
+        } catch (err: unknown) {
+            console.error("Error loading class attendance sheet:", err);
+            setDailyStudents([]);
+        } finally {
+            setSheetLoading(false);
+        }
     }, []);
+
+    // Load daily sheet whenever class, section, or date changes
+    useEffect(() => {
+        if (selectedClass || assignedClasses.length > 0 || attendanceRecords.length > 0) {
+            const timer = window.setTimeout(() => {
+                setSheetLoading(true);
+                loadAttendanceSheet(selectedClass, selectedSection, attendanceDate);
+            }, 0);
+            return () => window.clearTimeout(timer);
+        }
+    }, [selectedClass, selectedSection, attendanceDate, assignedClasses.length, attendanceRecords.length, loadAttendanceSheet]);
 
     const handleTriggerRfidScan = async () => {
         const student = attendanceRecords.find(s => s.id === selectedRfidStudentId) || attendanceRecords[0];
@@ -192,34 +283,35 @@ const Attendance = () => {
         }, 800);
     };
 
-    const matchedDaily = attendanceRecords.filter(
-        s => s.classId === selectedClass && s.section === selectedSection
+    const availableClassNames = Array.from(
+        new Set([
+            ...assignedClasses.map((c) => c.className),
+            ...attendanceRecords.map((r) => r.className),
+            ...CLASSES_LIST.map((c) => c.name),
+        ].filter(Boolean))
     );
 
-    const dailyStudents: DailyStudent[] =
-        matchedDaily.length > 0
-            ? matchedDaily.map((s, idx) => ({
-                id: s.id,
-                rollNo: idx + 1,
-                name: s.name,
-                admissionNo: s.admissionNo
-            }))
-            : attendanceRecords.length > 0
-                ? attendanceRecords.slice(0, 6).map((s, idx) => ({
-                    id: s.id,
-                    rollNo: idx + 1,
-                    name: s.name,
-                    admissionNo: s.admissionNo
-                }))
-                : [];
+    const availableSections = Array.from(
+        new Set([
+            ...assignedClasses
+                .filter((c) => !selectedClass || c.className === selectedClass)
+                .map((c) => c.section || "")
+                .filter(Boolean),
+            ...attendanceRecords
+                .filter((r) => !selectedClass || r.className === selectedClass)
+                .map((r) => r.section)
+                .filter(Boolean),
+            ...SECTIONS_LIST,
+        ])
+    );
 
-    const dailyStatuses: Record<string, "PRESENT" | "ABSENT" | "LATE" | "LEAVE"> = {};
-    dailyStudents.forEach(s => {
-        dailyStatuses[s.id] = dailyOverrides[s.id] || "PRESENT";
+    const dailyStatuses: Record<string, "PRESENT" | "ABSENT" | "LATE" | "LEAVE" | undefined> = {};
+    dailyStudents.forEach((s) => {
+        dailyStatuses[s.id] = dailyOverrides[s.id] || s.savedStatus || undefined;
     });
 
     const handleStatusChange = (studentId: string, status: "PRESENT" | "ABSENT" | "LATE" | "LEAVE") => {
-        setDailyOverrides(prev => ({
+        setDailyOverrides((prev) => ({
             ...prev,
             [studentId]: status
         }));
@@ -227,7 +319,7 @@ const Attendance = () => {
 
     const handleMarkAll = (status: "PRESENT" | "ABSENT") => {
         const updated: Record<string, "PRESENT" | "ABSENT" | "LATE" | "LEAVE"> = { ...dailyOverrides };
-        dailyStudents.forEach(s => {
+        dailyStudents.forEach((s) => {
             updated[s.id] = status;
         });
         setDailyOverrides(updated);
@@ -235,22 +327,32 @@ const Attendance = () => {
     };
 
     const handleSaveAttendance = async () => {
+        const entries = dailyStudents
+            .map((s) => ({ studentId: s.id, status: dailyStatuses[s.id] }))
+            .filter((e): e is { studentId: string; status: "PRESENT" | "ABSENT" | "LATE" | "LEAVE" } => Boolean(e.status));
+
+        if (entries.length === 0) {
+            toast.error("Please select attendance status for at least one student.");
+            return;
+        }
+
+        setSavingSheet(true);
         try {
-            const promises = dailyStudents.map(s => {
-                if (s.id && !s.id.startsWith("gen-")) {
-                    return api.post(`/students/${s.id}/attendance`, {
-                        date: attendanceDate,
-                        status: dailyStatuses[s.id] || "PRESENT"
-                    });
-                }
-                return Promise.resolve();
+            await api.post("/students/attendance-bulk", {
+                date: attendanceDate,
+                entries
             });
-            await Promise.allSettled(promises);
             setShowSuccessToast(true);
-            toast.success(`Daily attendance saved and synchronized for ${selectedClass.toUpperCase()} - Sec ${selectedSection}!`);
+            toast.success(`Attendance saved for ${entries.length} student(s) in ${selectedClass || "Class"} ${selectedSection ? `(${selectedSection})` : ""}!`);
+            await Promise.all([
+                loadAttendanceSheet(selectedClass, selectedSection, attendanceDate),
+                loadAllStudents()
+            ]);
             setTimeout(() => setShowSuccessToast(false), 3000);
         } catch {
             toast.error("Could not save attendance. Please try again.");
+        } finally {
+            setSavingSheet(false);
         }
     };
 
@@ -341,6 +443,50 @@ const Attendance = () => {
             {/* 1. DAILY ATTENDANCE MARKER SHEET */}
             {activeTab === "daily" && (
                 <div className="space-y-6">
+                    {/* Assigned Classes Quick Switcher (especially for Class Teachers with multiple classes) */}
+                    {assignedClasses.length > 0 && (
+                        <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 space-y-2.5">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-extrabold text-blue-900 uppercase tracking-wider flex items-center gap-1.5">
+                                    <BookOpen size={14} className="text-blue-600" />
+                                    My Assigned Classes ({assignedClasses.length})
+                                </span>
+                                <span className="text-[11px] font-semibold text-blue-700">
+                                    Select a class to open student details &amp; mark attendance
+                                </span>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {assignedClasses.map((cls, idx) => {
+                                    const active =
+                                        cls.className === selectedClass &&
+                                        (cls.section || "") === selectedSection;
+                                    return (
+                                        <button
+                                            key={`${cls.className}_${cls.section || ""}_${idx}`}
+                                            onClick={() => {
+                                                setSelectedClass(cls.className);
+                                                setSelectedSection(cls.section || "");
+                                            }}
+                                            className={`px-3.5 py-2 rounded-xl border text-left transition cursor-pointer ${active
+                                                ? "bg-blue-600 border-blue-600 text-white shadow-sm"
+                                                : "bg-white border-blue-200 text-slate-800 hover:border-blue-400"
+                                                }`}
+                                        >
+                                            <div className="text-xs font-extrabold">
+                                                {cls.className}{cls.section ? ` • Sec ${cls.section}` : ""}
+                                            </div>
+                                            {cls.subject && (
+                                                <div className={`text-[10px] font-semibold ${active ? "text-blue-100" : "text-slate-500"}`}>
+                                                    {cls.subject}
+                                                </div>
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
                     {/* Controls panel */}
                     <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
                         {/* Class */}
@@ -351,22 +497,24 @@ const Attendance = () => {
                                 onChange={(e) => setSelectedClass(e.target.value)}
                                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-blue-600 shadow-2xs cursor-pointer"
                             >
-                                {CLASSES_LIST.filter(c => c.id !== "all").map(c => (
-                                    <option key={c.id} value={c.id}>{c.name}</option>
+                                <option value="">All Assigned Classes</option>
+                                {availableClassNames.map((name) => (
+                                    <option key={name} value={name}>{name}</option>
                                 ))}
                             </select>
                         </div>
 
                         {/* Section */}
                         <div className="space-y-1">
-                            <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider">Section</label>
+                            <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider">Section / Stream</label>
                             <select
                                 value={selectedSection}
                                 onChange={(e) => setSelectedSection(e.target.value)}
                                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-blue-600 shadow-2xs cursor-pointer"
                             >
-                                {SECTIONS_LIST.map(s => (
-                                    <option key={s} value={s}>Section {s}</option>
+                                <option value="">All Sections</option>
+                                {availableSections.map((s) => (
+                                    <option key={s} value={s}>{s}</option>
                                 ))}
                             </select>
                         </div>
@@ -457,11 +605,15 @@ const Attendance = () => {
                             </div>
                         </div>
 
-                        {viewMode === "grid" ? (
+                        {sheetLoading ? (
+                            <div className="p-8 text-center text-xs font-semibold text-slate-500">Loading class roster &amp; saved statuses...</div>
+                        ) : dailyStudents.length === 0 ? (
+                            <div className="p-8 text-center text-xs font-semibold text-slate-500">No students enrolled in {selectedClass || "this selection"} {selectedSection ? `(${selectedSection})` : ""}.</div>
+                        ) : viewMode === "grid" ? (
                             <div className="p-4 sm:p-5">
                                 <div className="grid gap-3.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                                     {dailyStudents.map(student => {
-                                        const currentStatus = dailyStatuses[student.id] || "PRESENT";
+                                        const currentStatus = dailyStatuses[student.id];
                                         return (
                                             <div
                                                 key={student.id}
@@ -479,6 +631,9 @@ const Attendance = () => {
                                                             <p className="font-mono text-[11px] text-slate-400 font-semibold truncate">
                                                                 Roll #{student.rollNo} • {student.admissionNo}
                                                             </p>
+                                                            <p className="text-[10px] text-slate-500 font-semibold truncate">
+                                                                {student.className} {student.section} • Att {student.attendanceRate}%
+                                                            </p>
                                                         </div>
                                                     </div>
 
@@ -489,9 +644,11 @@ const Attendance = () => {
                                                             ? "bg-amber-50 text-amber-700 border-amber-200"
                                                             : currentStatus === "LEAVE"
                                                                 ? "bg-blue-50 text-blue-700 border-blue-200"
-                                                                : "bg-red-50 text-red-700 border-red-200"
+                                                                : currentStatus === "ABSENT"
+                                                                    ? "bg-red-50 text-red-700 border-red-200"
+                                                                    : "bg-slate-100 text-slate-500 border-slate-200"
                                                         }`}>
-                                                        {currentStatus}
+                                                        {currentStatus || "UNMARKED"}
                                                     </span>
                                                 </div>
 
@@ -622,10 +779,11 @@ const Attendance = () => {
                             </p>
                             <button
                                 onClick={handleSaveAttendance}
-                                className="flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm"
+                                disabled={savingSheet || dailyStudents.length === 0}
+                                className="flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm"
                             >
                                 <Save size={14} />
-                                <span>Save Daily Attendance</span>
+                                <span>{savingSheet ? "Saving..." : "Save Daily Attendance"}</span>
                             </button>
                         </div>
                     </div>
@@ -818,8 +976,8 @@ const Attendance = () => {
                                 className="w-full rounded-xl border border-slate-200 bg-white py-2 px-3 text-xs font-bold text-slate-700 outline-none focus:border-blue-600 shadow-2xs cursor-pointer"
                             >
                                 <option value="all">All Classes</option>
-                                {CLASSES_LIST.filter(c => c.id !== "all").map(c => (
-                                    <option key={c.id} value={c.id}>{c.name}</option>
+                                {availableClassNames.map((name) => (
+                                    <option key={name} value={name}>{name}</option>
                                 ))}
                             </select>
                         </div>
@@ -831,7 +989,7 @@ const Attendance = () => {
                                 className="w-full rounded-xl border border-slate-200 bg-white py-2 px-3 text-xs font-bold text-slate-700 outline-none focus:border-blue-600 shadow-2xs cursor-pointer"
                             >
                                 <option value="all">All Sections</option>
-                                {SECTIONS_LIST.map(s => (
+                                {Array.from(new Set([...attendanceRecords.map((r) => r.section), ...SECTIONS_LIST])).map((s) => (
                                     <option key={s} value={s}>Section {s}</option>
                                 ))}
                             </select>

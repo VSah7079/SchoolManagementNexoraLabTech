@@ -87,10 +87,17 @@ export const seedDB = async () => {
         const parent9User = await ensureUser("Sanjay Verma", "parent9@school.com", "password123", "PARENT", "+91 98765 00225");
 
         // 3. Seed Teachers
+        const defaultTeacherClasses = [
+            { className: "Class 10", section: "A", subject: "Physics" },
+            { className: "Class 9", section: "B", subject: "Science" },
+            { className: "Class 12", section: "Science", subject: "Physics" },
+            { className: "Class 11", section: "Commerce", subject: "Applied Science" },
+            { className: "Class 7", section: "C", subject: "General Science" }
+        ];
         const teachersSeed = [
-            { employeeId: "TCH001", name: "Mr. Raj Kumar", email: "teacher@school.com", department: "Science", subjects: ["Physics", "Chemistry"], phone: "+91 98765 00010", userId: teacherUser._id, performanceRating: 5 },
-            { employeeId: "TCH002", name: "Mr. Rajesh Sharma", email: "rajesh.sharma@school.com", department: "Mathematics", subjects: ["Pure Mathematics", "Statistics"], phone: "+91 98765 00011", performanceRating: 5 },
-            { employeeId: "TCH003", name: "Ms. Sunita Verma", email: "sunita.verma@school.com", department: "English", subjects: ["English Literature", "Grammar"], phone: "+91 98765 00012", performanceRating: 4.8 },
+            { employeeId: "TCH001", name: "Mr. Raj Kumar", email: "teacher@school.com", department: "Science", subjects: ["Physics", "Chemistry"], phone: "+91 98765 00010", userId: teacherUser._id, assignedClasses: defaultTeacherClasses, performanceRating: 5 },
+            { employeeId: "TCH002", name: "Mr. Rajesh Sharma", email: "rajesh.sharma@school.com", department: "Mathematics", subjects: ["Pure Mathematics", "Statistics"], phone: "+91 98765 00011", assignedClasses: [{ className: "Class 10", section: "A", subject: "Mathematics" }, { className: "Class 5", section: "A", subject: "Mathematics" }], performanceRating: 5 },
+            { employeeId: "TCH003", name: "Ms. Sunita Verma", email: "sunita.verma@school.com", department: "English", subjects: ["English Literature", "Grammar"], phone: "+91 98765 00012", assignedClasses: [{ className: "Class 10", section: "A", subject: "English" }, { className: "Class 2", section: "A", subject: "English" }], performanceRating: 4.8 },
             { employeeId: "TCH004", name: "Dr. Vikram Kumar", email: "vikram.kumar@school.com", department: "Physics", subjects: ["Physics (11-12)"], phone: "+91 98765 00013", performanceRating: 4.9 },
             { employeeId: "TCH005", name: "Mrs. Anita Verma", email: "anita.verma@school.com", department: "Biology", subjects: ["Biology", "EVS"], phone: "+91 98765 00014", performanceRating: 5 },
             { employeeId: "TCH006", name: "Mr. Vikram Joshi", email: "vikram.joshi@school.com", department: "Computer Science", subjects: ["Computer Science & AI", "Robotics"], phone: "+91 98765 00015", performanceRating: 4.9 }
@@ -100,6 +107,9 @@ export const seedDB = async () => {
             let existing = await Teacher.findOne({ schoolId, employeeId: t.employeeId });
             if (!existing) {
                 await Teacher.create({ schoolId, ...t, status: "ACTIVE" });
+            } else if ((!existing.assignedClasses || existing.assignedClasses.length === 0) && t.assignedClasses?.length) {
+                existing.assignedClasses = t.assignedClasses;
+                await existing.save();
             }
         }
 

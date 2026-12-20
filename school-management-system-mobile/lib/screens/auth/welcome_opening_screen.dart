@@ -191,7 +191,11 @@ class _WelcomeOpeningScreenState extends State<WelcomeOpeningScreen> {
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: NexoraBrandLogo(height: 42, onDark: isDark),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: NexoraBrandLogo(height: 42, onDark: isDark),
+              ),
             ),
           ),
           IconButton(
@@ -490,7 +494,7 @@ class _WelcomeOpeningScreenState extends State<WelcomeOpeningScreen> {
           ),
           const SizedBox(height: 10),
           SizedBox(
-            height: 176 * textScale,
+            height: 204 * textScale,
             child: PageView.builder(
               controller: _pageController,
               itemCount: _slides.length,

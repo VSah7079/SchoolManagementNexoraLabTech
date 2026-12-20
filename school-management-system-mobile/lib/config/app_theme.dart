@@ -99,6 +99,7 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
+        height: 76,
         backgroundColor: surfaceLight,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -107,6 +108,7 @@ class AppTheme {
           final selected = states.contains(WidgetState.selected);
           return GoogleFonts.outfit(
             fontSize: 11,
+            height: 1.15,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             color: selected ? accentBlue : textMuted,
           );
@@ -122,46 +124,124 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: surfaceLight,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: borderLight, width: 1),
         ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surfaceLight,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: surfaceLight,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: accentBlue,
+        unselectedLabelColor: textMuted,
+        indicatorColor: accentBlue,
+        dividerColor: borderLight,
+        labelStyle: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.w800),
+        unselectedLabelStyle: GoogleFonts.outfit(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: surfaceLight,
+        selectedColor: accentBlue.withValues(alpha: 0.12),
+        side: const BorderSide(color: borderLight),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        labelStyle: GoogleFonts.outfit(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: textMain,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: accentBlue,
           foregroundColor: Colors.white,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: GoogleFonts.outfit(
-            fontSize: 14,
+            fontSize: 13.5,
             fontWeight: FontWeight.w700,
           ),
         ),
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(13),
+          ),
+          textStyle: GoogleFonts.outfit(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          side: const BorderSide(color: borderLight),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(13),
+          ),
+          textStyle: GoogleFonts.outfit(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: accentBlue,
+        foregroundColor: Colors.white,
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
+        isDense: true,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
+          horizontal: 14,
+          vertical: 12,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: borderLight),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: borderLight),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: accentBlue, width: 1.5),
         ),
-        hintStyle: GoogleFonts.outfit(color: textMuted, fontSize: 14),
+        labelStyle: GoogleFonts.plusJakartaSans(
+          color: textMuted,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+        ),
+        hintStyle: GoogleFonts.plusJakartaSans(color: textMuted, fontSize: 13),
       ),
     );
   }
@@ -203,60 +283,132 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: surfaceDark,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: borderDark, width: 1),
         ),
       ),
-      dialogTheme: const DialogThemeData(
+      dialogTheme: DialogThemeData(
         backgroundColor: surfaceDark,
         surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: surfaceDark,
         surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: scheme.primary,
+        unselectedLabelColor: textDarkMuted,
+        indicatorColor: scheme.primary,
+        dividerColor: borderDark,
+        labelStyle: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.w800),
+        unselectedLabelStyle: GoogleFonts.outfit(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: surfaceDark,
+        selectedColor: scheme.primary.withValues(alpha: 0.18),
+        side: const BorderSide(color: borderDark),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        labelStyle: GoogleFonts.outfit(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: textDarkMain,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: scheme.primary,
           foregroundColor: const Color(0xFF0B1220),
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: GoogleFonts.outfit(
-            fontSize: 14,
+            fontSize: 13.5,
             fontWeight: FontWeight.w700,
           ),
         ),
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(13),
+          ),
+          textStyle: GoogleFonts.outfit(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          side: const BorderSide(color: borderDark),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(13),
+          ),
+          textStyle: GoogleFonts.outfit(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surfaceDarkAlt,
+        isDense: true,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
+          horizontal: 14,
+          vertical: 12,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: borderDark),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: borderDark),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: scheme.primary, width: 1.5),
         ),
-        hintStyle: GoogleFonts.outfit(color: textDarkMuted, fontSize: 14),
+        labelStyle: GoogleFonts.plusJakartaSans(
+          color: textDarkMuted,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+        ),
+        hintStyle: GoogleFonts.plusJakartaSans(
+          color: textDarkMuted,
+          fontSize: 13,
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
+        height: 76,
         backgroundColor: surfaceDarkAlt,
         indicatorColor: scheme.primary.withValues(alpha: 0.18),
         labelTextStyle: WidgetStatePropertyAll(
-          GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.w600),
+          GoogleFonts.outfit(
+            fontSize: 11,
+            height: 1.15,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

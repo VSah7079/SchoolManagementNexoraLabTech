@@ -308,7 +308,7 @@ class AppMetricTile extends StatelessWidget {
       padding: const EdgeInsets.all(13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             height: 32,
@@ -319,6 +319,7 @@ class AppMetricTile extends StatelessWidget {
             ),
             child: Icon(icon, color: color, size: 18),
           ),
+          const SizedBox(height: 10),
           Text(
             value,
             maxLines: 1,
@@ -329,13 +330,14 @@ class AppMetricTile extends StatelessWidget {
               fontWeight: FontWeight.w800,
             ),
           ),
+          const SizedBox(height: 2),
           Text(
             label,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.plusJakartaSans(
               color: appTextMuted,
-              fontSize: 10,
+              fontSize: 10.5,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -352,23 +354,30 @@ class AppMetricGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.35);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final w = constraints.maxWidth;
-        final cols = w >= 580 ? 4 : 2;
-        final tileHeight = (w < 340 ? 118.0 : 110.0) * textScale;
-        return GridView.builder(
-          itemCount: children.length,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: cols,
-            crossAxisSpacing: 11,
-            mainAxisSpacing: 11,
-            mainAxisExtent: tileHeight,
-          ),
-          itemBuilder: (_, index) => children[index],
+        final cols = constraints.maxWidth >= 580 ? 4 : 2;
+        return Column(
+          children: [
+            for (var i = 0; i < children.length; i += cols) ...[
+              if (i > 0) const SizedBox(height: 11),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var j = 0; j < cols; j++) ...[
+                      if (j > 0) const SizedBox(width: 11),
+                      Expanded(
+                        child: i + j < children.length
+                            ? children[i + j]
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
         );
       },
     );
@@ -396,135 +405,139 @@ class AppQuickActionGrid extends StatelessWidget {
 
   const AppQuickActionGrid({super.key, required this.actions});
 
+  Widget _buildTile(AppQuickAction action) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: appIsDark
+            ? null
+            : [
+                BoxShadow(
+                  color: action.color.withValues(alpha: 0.06),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+      ),
+      child: Material(
+        color: appSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: action.color.withValues(alpha: appIsDark ? 0.28 : 0.16),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: action.onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  action.color.withValues(alpha: appIsDark ? 0.08 : 0.035),
+                  Colors.transparent,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        height: 32,
+                        width: 32,
+                        decoration: BoxDecoration(
+                          color: action.color.withValues(alpha: 0.13),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(action.icon, color: action.color, size: 18),
+                      ),
+                      const Spacer(),
+                      Container(
+                        height: 22,
+                        width: 22,
+                        decoration: BoxDecoration(
+                          color: action.color.withValues(alpha: 0.08),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          size: 15,
+                          color: action.color,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        action.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          color: appTextStrong,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        action.subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: appTextMuted,
+                          fontSize: 10.5,
+                          height: 1.3,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.35);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final w = constraints.maxWidth;
-        final cols = w >= 600 ? 3 : 2;
-        final tileHeight = (w < 340 ? 94.0 : 88.0) * textScale;
-        return GridView.builder(
-          itemCount: actions.length,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: cols,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            mainAxisExtent: tileHeight,
-          ),
-          itemBuilder: (_, index) {
-            final action = actions[index];
-            return Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: appIsDark
-                    ? null
-                    : [
-                        BoxShadow(
-                          color: action.color.withValues(alpha: 0.06),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-              ),
-              child: Material(
-                color: appSurface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  side: BorderSide(
-                    color: action.color.withValues(
-                      alpha: appIsDark ? 0.28 : 0.16,
-                    ),
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: action.onTap,
-                  borderRadius: BorderRadius.circular(18),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          action.color.withValues(alpha: appIsDark ? 0.08 : 0.035),
-                          Colors.transparent,
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+        final cols = constraints.maxWidth >= 600 ? 3 : 2;
+        return Column(
+          children: [
+            for (var i = 0; i < actions.length; i += cols) ...[
+              if (i > 0) const SizedBox(height: 10),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var j = 0; j < cols; j++) ...[
+                      if (j > 0) const SizedBox(width: 10),
+                      Expanded(
+                        child: i + j < actions.length
+                            ? _buildTile(actions[i + j])
+                            : const SizedBox.shrink(),
                       ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                height: 32,
-                                width: 32,
-                                decoration: BoxDecoration(
-                                  color: action.color.withValues(alpha: 0.13),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Icon(
-                                  action.icon,
-                                  color: action.color,
-                                  size: 18,
-                                ),
-                              ),
-                              const Spacer(),
-                              Container(
-                                height: 22,
-                                width: 22,
-                                decoration: BoxDecoration(
-                                  color: action.color.withValues(alpha: 0.08),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 15,
-                                  color: action.color,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                action.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.outfit(
-                                  color: appTextStrong,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                action.subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: appTextMuted,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                    ],
+                  ],
                 ),
               ),
-            );
-          },
+            ],
+          ],
         );
       },
     );
@@ -826,26 +839,31 @@ class AppCampusRowTile extends StatelessWidget {
                 ),
                 if (trailingText != null || badgeText != null) ...[
                   const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      if (trailingText != null)
-                        Text(
-                          trailingText!,
-                          style: GoogleFonts.outfit(
-                            color: appTextStrong,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 112),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        if (trailingText != null)
+                          Text(
+                            trailingText!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              color: appTextStrong,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                      if (badgeText != null) ...[
-                        if (trailingText != null) const SizedBox(height: 3),
-                        AppStatusPill(
-                          label: badgeText!,
-                          color: badgeColor ?? color,
-                        ),
+                        if (badgeText != null) ...[
+                          if (trailingText != null) const SizedBox(height: 3),
+                          AppStatusPill(
+                            label: badgeText!,
+                            color: badgeColor ?? color,
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ],
               ],
@@ -912,6 +930,113 @@ class AppWingBar extends StatelessWidget {
               color: color,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sleek, compact executive page header card used across module screens.
+class AppPageBanner extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final List<Widget> pills;
+  final Widget? action;
+
+  const AppPageBanner({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.accent = const Color(0xFF2563EB),
+    this.pills = const [],
+    this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [const Color(0xFF070D1D), const Color(0xFF102452), accent],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.2),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: Colors.white, size: 22),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: Colors.white.withValues(alpha: 0.86),
+                        fontSize: 11,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (pills.isNotEmpty || action != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (pills.isNotEmpty)
+                    Wrap(spacing: 6, runSpacing: 6, children: pills)
+                  else
+                    const SizedBox.shrink(),
+                  ?action,
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

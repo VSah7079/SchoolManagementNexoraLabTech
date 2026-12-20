@@ -10,12 +10,24 @@ import 'screens/auth/welcome_opening_screen.dart';
 import 'services/auth_service.dart';
 import 'widgets/nexora_brand.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await ApiConstants.init();
-  await ThemeController.instance.init();
+  try {
+    await ApiConstants.init();
+  } catch (e) {
+    debugPrint('ApiConstants init skipped: $e');
+  }
+  try {
+    await ThemeController.instance.init();
+  } catch (e) {
+    debugPrint('ThemeController init skipped: $e');
+  }
   final auth = AuthService();
-  await auth.init();
+  try {
+    await auth.init();
+  } catch (e) {
+    debugPrint('AuthService init skipped: $e');
+  }
   runApp(const SchoolApp());
 }
 

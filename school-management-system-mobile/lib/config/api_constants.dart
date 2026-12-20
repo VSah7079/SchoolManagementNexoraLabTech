@@ -18,16 +18,20 @@ class ApiConstants {
   static String get baseUrl => _activeBaseUrl;
 
   static Future<void> init() async {
-    final prefs = await SharedPreferences.getInstance();
-    final customUrl = prefs.getString(keyCustomBaseUrl);
-    if (customUrl != null && customUrl.isNotEmpty) {
-      _activeBaseUrl = customUrl.trim().replaceFirst(RegExp(r'/+$'), '');
-    } else if (_buildTimeBaseUrl.isNotEmpty) {
-      _activeBaseUrl = _buildTimeBaseUrl.trim().replaceFirst(
-        RegExp(r'/+$'),
-        '',
-      );
-      await prefs.setString(keyCustomBaseUrl, _activeBaseUrl);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final customUrl = prefs.getString(keyCustomBaseUrl);
+      if (customUrl != null && customUrl.isNotEmpty) {
+        _activeBaseUrl = customUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+      } else if (_buildTimeBaseUrl.isNotEmpty) {
+        _activeBaseUrl = _buildTimeBaseUrl.trim().replaceFirst(
+          RegExp(r'/+$'),
+          '',
+        );
+        await prefs.setString(keyCustomBaseUrl, _activeBaseUrl);
+      }
+    } catch (e) {
+      debugPrint('ApiConstants preferences unavailable: $e');
     }
   }
 

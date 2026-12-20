@@ -972,27 +972,33 @@ class _ProgressReportsScreenState extends State<ProgressReportsScreen> {
             // Action Footer
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-              child: Row(
-                children: [
-                  AppStatusPill(
-                    label: pct >= 33 ? 'PASSED • GP ${grade.point}' : 'REVIEW',
-                    color: grade.color,
-                  ),
-                  const Spacer(),
-                  FilledButton.tonalIcon(
-                    onPressed: _exporting
-                        ? null
-                        : () => _exportReportCardPdf(entry),
-                    icon: const Icon(Icons.picture_as_pdf_rounded, size: 17),
-                    label: Text(
-                      _exporting ? 'Preparing...' : 'Report Card PDF',
-                      style: GoogleFonts.outfit(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    AppStatusPill(
+                      label: pct >= 33 ? 'PASSED • GP ${grade.point}' : 'REVIEW',
+                      color: grade.color,
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: _exporting
+                          ? null
+                          : () => _exportReportCardPdf(entry),
+                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 17),
+                      label: Text(
+                        _exporting ? 'Preparing...' : 'Report Card PDF',
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],

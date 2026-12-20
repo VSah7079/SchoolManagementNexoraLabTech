@@ -49,7 +49,8 @@ class _TeacherHomeState extends State<TeacherHome> {
     });
     try {
       final results = await Future.wait([
-        ApiService.get('/teachers', token: _token),
+        ApiService.get('/teachers/profile/me', token: _token)
+            .catchError((_) => null),
         ApiService.get('/academics/homework', token: _token).catchError((_) => []),
         ApiService.get('/academics/homework/submissions', token: _token)
             .catchError((_) => []),
@@ -60,16 +61,7 @@ class _TeacherHomeState extends State<TeacherHome> {
         ApiService.get('/academics/timetable', token: _token).catchError((_) => []),
       ]);
       if (!mounted) return;
-      final teachers = asList(results[0]);
-      Map<String, dynamic> profile = {};
-      for (final teacher in teachers) {
-        if (teacher['userId']?.toString() == widget.user.id ||
-            teacher['email']?.toString().toLowerCase() ==
-                widget.user.email.toLowerCase()) {
-          profile = teacher;
-          break;
-        }
-      }
+      final profile = asMap(results[0]);
 
       final hwSubs = asList(results[2]);
       final asgSubs = asList(results[3]);
@@ -253,41 +245,34 @@ class _TeacherHomeState extends State<TeacherHome> {
             color: widget.role.color,
           ),
         if (assignments.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Assigned class access',
-                  style: GoogleFonts.outfit(
-                    color: appTextStrong,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final entry in assignments)
-                      AppStatusPill(
-                        label: [
-                          entry['className']?.toString() ?? '',
-                          if ((entry['section']?.toString() ?? '').isNotEmpty)
-                            'Sec ${entry['section']}',
-                          if ((entry['subject']?.toString() ?? '').isNotEmpty &&
-                              entry['subject']?.toString() != 'All subjects')
-                            entry['subject'].toString(),
-                        ].join(' • '),
-                        color: const Color(0xFF0891B2),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+          const SizedBox(height: 18),
+          AppSectionHeading(
+            title: 'My assigned classes (${assignments.length})',
+            subtitle: 'Tap any class to view students & mark attendance',
           ),
+          const SizedBox(height: 10),
+          for (final entry in assignments)
+            AppCampusRowTile(
+              icon: Icons.class_outlined,
+              color: const Color(0xFF059669),
+              title: [
+                entry['className']?.toString() ?? '',
+                if ((entry['section']?.toString() ?? '').isNotEmpty)
+                  'Sec ${entry['section']}',
+              ].join(' • '),
+              subtitle:
+                  (entry['subject']?.toString().isNotEmpty == true)
+                  ? '${entry['subject']} • Open student roster & attendance'
+                  : 'Open student roster & attendance',
+              badgeText: 'ATTENDANCE',
+              badgeColor: const Color(0xFF059669),
+              onTap: () => _open(
+                AttendanceScreen(
+                  initialClassName: entry['className']?.toString(),
+                  initialSection: entry['section']?.toString(),
+                ),
+              ),
+            ),
         ],
         const SizedBox(height: 20),
         AppSectionHeading(

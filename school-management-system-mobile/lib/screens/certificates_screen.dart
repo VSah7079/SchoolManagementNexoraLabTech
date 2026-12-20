@@ -116,6 +116,7 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                     (_user.isParent && _children.isNotEmpty)) ...[
                   DropdownButtonFormField<String>(
                     initialValue: selectedStudentId,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Student'),
                     items: (_isManagement ? _students : _children)
                         .map((s) {
@@ -136,6 +137,7 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                 ],
                 DropdownButtonFormField<String>(
                   initialValue: selectedType,
+                  isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Certificate type',
                   ),
@@ -718,34 +720,45 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    AppStatusPill(
-                      label: '$issuedCount ISSUED',
-                      color: const Color(0xFFD1FAE5),
-                    ),
-                    const SizedBox(width: 8),
-                    AppStatusPill(
-                      label: '$pendingCount PENDING',
-                      color: const Color(0xFFFEF3C7),
-                    ),
-                    const Spacer(),
-                    FilledButton.icon(
-                      onPressed: _busy ? null : _openRequestDialog,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF0F2147),
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppStatusPill(
+                            label: '$issuedCount ISSUED',
+                            color: const Color(0xFFD1FAE5),
+                          ),
+                          const SizedBox(width: 8),
+                          AppStatusPill(
+                            label: '$pendingCount PENDING',
+                            color: const Color(0xFFFEF3C7),
+                          ),
+                        ],
                       ),
-                      icon: const Icon(Icons.add_rounded, size: 17),
-                      label: Text(
-                        _isManagement ? 'Issue New' : 'Request',
-                        style: GoogleFonts.outfit(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
+                      FilledButton.icon(
+                        onPressed: _busy ? null : _openRequestDialog,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF0F2147),
+                        ),
+                        icon: const Icon(Icons.add_rounded, size: 17),
+                        label: Text(
+                          _isManagement ? 'Issue New' : 'Request',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),

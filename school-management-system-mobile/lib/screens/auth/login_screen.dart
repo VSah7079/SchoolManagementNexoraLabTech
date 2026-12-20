@@ -262,7 +262,11 @@ class _LoginScreenState extends State<LoginScreen> {
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: NexoraBrandLogo(height: 42, onDark: isDark),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: NexoraBrandLogo(height: 42, onDark: isDark),
+              ),
             ),
           ),
           if (widget.onShowOverview != null) ...[
@@ -644,7 +648,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 128, 16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 108, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -666,13 +670,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       const NexoraBrandMark(size: 15, framed: false),
                       const SizedBox(width: 6),
-                      Text(
-                        'NEXORA SCHOOL CLOUD',
-                        style: GoogleFonts.outfit(
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.9,
-                          color: Colors.white,
+                      Flexible(
+                        child: Text(
+                          'NEXORA SCHOOL CLOUD',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.outfit(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.9,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ],

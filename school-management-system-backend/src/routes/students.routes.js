@@ -15,11 +15,40 @@ router.use(verifyJWT);
 // A teacher may only work with the classes/sections the director assigned.
 const teacherClassScope = async (req) => {
     if (req.user.role !== "TEACHER") return [];
-    const teacher = await Teacher.findOne({
+    let teacher = await Teacher.findOne({
         userId: req.user._id,
         schoolId: req.user.schoolId
     }).select("assignedClasses");
+    if (!teacher && req.user.email) {
+        teacher = await Teacher.findOne({
+            email: String(req.user.email).trim().toLowerCase(),
+            schoolId: req.user.schoolId
+        }).select("assignedClasses");
+    }
     return (teacher?.assignedClasses || []).filter((entry) => entry?.className);
+};
+
+const normalizeDayUtc = (rawDate) => {
+    const str = typeof rawDate === "string" && rawDate.trim()
+        ? rawDate.trim().slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const utc = new Date(Date.UTC(year, month - 1, day));
+    return Number.isNaN(utc.getTime()) ? null : { date: utc, dateStr: str };
+};
+
+const recalculateAttendancePercentage = async (schoolId, studentIds) => {
+    for (const sid of studentIds) {
+        const logs = await Attendance.find({ schoolId, studentId: sid }).select("status").lean();
+        if (logs.length === 0) continue;
+        const attended = logs.filter((l) => l.status === "PRESENT" || l.status === "LATE" || l.status === "LEAVE").length;
+        const pct = Math.round((attended / logs.length) * 100);
+        await Student.updateOne({ _id: sid, schoolId }, { $set: { attendancePercentage: pct } });
+    }
 };
 
 // Get logged-in student profile
@@ -184,6 +213,157 @@ router.patch("/:studentId/status", checkRole(["DIRECTOR", "PRINCIPAL"]), asyncHa
     if (!student) throw new ApiError(404, "Student record not found");
 
     res.status(200).json(new ApiResponse(200, student, "Student status updated successfully"));
+}));
+
+// Get class-wise daily attendance sheet (class teacher & staff workflow)
+router.get("/attendance-sheet", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN", "TEACHER"]), asyncHandler(async (req, res) => {
+    const parsedDay = normalizeDayUtc(req.query.date);
+    if (!parsedDay) throw new ApiError(400, "Valid YYYY-MM-DD date is required");
+
+    const className = typeof req.query.className === "string" ? req.query.className.trim() : "";
+    const section = typeof req.query.section === "string" ? req.query.section.trim() : "";
+
+    const scopes = await teacherClassScope(req);
+    if (req.user.role === "TEACHER" && scopes.length > 0 && className) {
+        const allowed = scopes.some((scope) =>
+            scope.className.toLowerCase() === className.toLowerCase() &&
+            (!scope.section || !section || scope.section.toLowerCase() === section.toLowerCase())
+        );
+        if (!allowed) {
+            throw new ApiError(403, "Requested class is outside your assigned classes");
+        }
+    }
+
+    const studentQuery = { schoolId: req.user.schoolId };
+    if (className) studentQuery.className = className;
+    if (section) studentQuery.section = section;
+    if (req.user.role === "TEACHER" && scopes.length > 0 && !className) {
+        studentQuery.$or = scopes.map((scope) => ({
+            className: scope.className,
+            ...(scope.section ? { section: scope.section } : {})
+        }));
+    }
+
+    const students = await Student.find(studentQuery)
+        .select("name admissionNumber rollNumber className section phone fatherName motherName attendancePercentage status")
+        .sort({ rollNumber: 1, name: 1 })
+        .lean();
+
+    const dayStart = parsedDay.date;
+    const dayEnd = new Date(dayStart.getTime() + 86400000);
+    const logs = await Attendance.find({
+        schoolId: req.user.schoolId,
+        studentId: { $in: students.map((s) => s._id) },
+        date: { $gte: dayStart, $lt: dayEnd }
+    }).lean();
+
+    const statusByStudent = new Map(logs.map((l) => [String(l.studentId), l]));
+    const rows = students.map((s) => {
+        const log = statusByStudent.get(String(s._id));
+        return {
+            ...s,
+            attendanceStatus: log ? log.status : null,
+            attendanceUpdatedAt: log ? log.updatedAt : null
+        };
+    });
+
+    const counts = {
+        total: rows.length,
+        present: rows.filter((r) => r.attendanceStatus === "PRESENT").length,
+        absent: rows.filter((r) => r.attendanceStatus === "ABSENT").length,
+        late: rows.filter((r) => r.attendanceStatus === "LATE").length,
+        leave: rows.filter((r) => r.attendanceStatus === "LEAVE").length,
+        unmarked: rows.filter((r) => !r.attendanceStatus).length
+    };
+
+    res.status(200).json(new ApiResponse(200, {
+        date: parsedDay.dateStr,
+        className: className || null,
+        section: section || null,
+        assignedClasses: scopes,
+        counts,
+        students: rows
+    }, "Attendance sheet retrieved successfully"));
+}));
+
+// Bulk mark or update student attendance for a date
+router.post("/attendance-bulk", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN", "TEACHER"]), asyncHandler(async (req, res) => {
+    const parsedDay = normalizeDayUtc(req.body.date);
+    if (!parsedDay) throw new ApiError(400, "Valid YYYY-MM-DD date is required");
+
+    const entries = Array.isArray(req.body.entries) ? req.body.entries : [];
+    if (entries.length === 0) {
+        throw new ApiError(400, "At least one attendance entry is required");
+    }
+
+    const validStatuses = new Set(["PRESENT", "ABSENT", "LATE", "LEAVE"]);
+    const cleanEntries = [];
+    for (const item of entries) {
+        const sid = typeof item?.studentId === "string" ? item.studentId.trim() : "";
+        const status = typeof item?.status === "string" ? item.status.trim().toUpperCase() : "";
+        if (!sid || !validStatuses.has(status)) {
+            throw new ApiError(400, "Each entry must have a valid studentId and status (PRESENT, ABSENT, LATE, LEAVE)");
+        }
+        cleanEntries.push({ studentId: sid, status });
+    }
+
+    const targetStudents = await Student.find({
+        _id: { $in: cleanEntries.map((e) => e.studentId) },
+        schoolId: req.user.schoolId
+    }).select("_id className section").lean();
+
+    if (targetStudents.length !== cleanEntries.length) {
+        const foundSet = new Set(targetStudents.map((s) => String(s._id)));
+        const missing = cleanEntries.find((e) => !foundSet.has(e.studentId));
+        if (missing) throw new ApiError(404, `Student record ${missing.studentId} not found`);
+    }
+
+    if (req.user.role === "TEACHER") {
+        const scopes = await teacherClassScope(req);
+        if (scopes.length > 0) {
+            for (const student of targetStudents) {
+                const allowed = scopes.some((scope) =>
+                    scope.className.toLowerCase() === String(student.className || "").toLowerCase() &&
+                    (!scope.section || scope.section.toLowerCase() === String(student.section || "").toLowerCase())
+                );
+                if (!allowed) {
+                    throw new ApiError(403, `Student in ${student.className} ${student.section} is outside your assigned classes`);
+                }
+            }
+        }
+    }
+
+    const dayStart = parsedDay.date;
+    const dayEnd = new Date(dayStart.getTime() + 86400000);
+    const saved = [];
+    for (const entry of cleanEntries) {
+        const existing = await Attendance.findOne({
+            schoolId: req.user.schoolId,
+            studentId: entry.studentId,
+            date: { $gte: dayStart, $lt: dayEnd }
+        });
+        if (existing) {
+            existing.status = entry.status;
+            await existing.save();
+            saved.push(existing);
+        } else {
+            const created = await Attendance.create({
+                schoolId: req.user.schoolId,
+                studentId: entry.studentId,
+                date: dayStart,
+                status: entry.status
+            });
+            saved.push(created);
+        }
+    }
+
+    await recalculateAttendancePercentage(req.user.schoolId, cleanEntries.map((e) => e.studentId));
+
+    res.status(200).json(new ApiResponse(200, {
+        date: parsedDay.dateStr,
+        savedCount: saved.length,
+        records: saved
+    }, `Attendance saved for ${saved.length} student(s)`));
 }));
 
 // Get student attendance logs

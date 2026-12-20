@@ -7,9 +7,11 @@ import 'package:school_management_system_mobile/main.dart';
 import 'package:school_management_system_mobile/config/api_constants.dart';
 import 'package:school_management_system_mobile/config/role_style.dart';
 import 'package:school_management_system_mobile/models/user_model.dart';
+import 'package:school_management_system_mobile/screens/auth/login_screen.dart';
 import 'package:school_management_system_mobile/screens/auth/welcome_opening_screen.dart';
 import 'package:school_management_system_mobile/services/auth_service.dart';
 import 'package:school_management_system_mobile/widgets/app_shell.dart';
+import 'package:school_management_system_mobile/widgets/dashboard_kit.dart';
 
 void main() {
   testWidgets('App smoke test', (WidgetTester tester) async {
@@ -34,6 +36,99 @@ void main() {
     await tester.tap(find.text('Enter School Portal'));
     await tester.pump();
     expect(continued, isTrue);
+
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('Dashboard grids and LoginScreen have zero overflow on narrow screens', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 680));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 680),
+            textScaler: TextScaler.linear(1.25),
+          ),
+          child: Scaffold(
+            body: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                const AppMetricGrid(
+                  children: [
+                    AppMetricTile(
+                      label: 'Students (9 active)',
+                      value: '9',
+                      icon: Icons.school_outlined,
+                      color: Color(0xFF2563EB),
+                    ),
+                    AppMetricTile(
+                      label: 'Fees (82% collected)',
+                      value: '₹1,45,000',
+                      icon: Icons.payments_outlined,
+                      color: Color(0xFFD97706),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                AppQuickActionGrid(
+                  actions: [
+                    AppQuickAction(
+                      title: 'Approval center',
+                      subtitle: 'Admissions & leaves queue',
+                      icon: Icons.approval_outlined,
+                      color: const Color(0xFFDC2626),
+                      onTap: () {},
+                    ),
+                    AppQuickAction(
+                      title: 'Fee follow-ups',
+                      subtitle: 'Pending dues & reminders',
+                      icon: Icons.notifications_active_outlined,
+                      color: const Color(0xFFB45309),
+                      onTap: () {},
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Approval center'), findsOneWidget);
+
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Campus Sign In'), findsOneWidget);
+
+    final testUser = UserModel(
+      id: 'dir-1',
+      name: 'Director Vijay Kumar',
+      email: 'director@school.com',
+      role: 'DIRECTOR',
+      schoolName: 'ABC Public School',
+      token: 'tok',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppShell(
+          user: testUser,
+          role: RoleStyle.of(testUser),
+          tabs: const [
+            ShellTab(label: 'Home', icon: Icons.dashboard_outlined, child: SizedBox()),
+            ShellTab(label: 'People', icon: Icons.groups_outlined, child: SizedBox()),
+            ShellTab(label: 'Academics', icon: Icons.menu_book_outlined, child: SizedBox()),
+            ShellTab(label: 'Finance', icon: Icons.account_balance_wallet_outlined, child: SizedBox()),
+            ShellTab(label: 'More', icon: Icons.grid_view_rounded, child: SizedBox()),
+          ],
+          modules: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('ABC Public School'), findsOneWidget);
 
     await tester.binding.setSurfaceSize(null);
   });

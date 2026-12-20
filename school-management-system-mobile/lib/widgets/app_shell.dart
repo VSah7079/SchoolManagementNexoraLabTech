@@ -271,7 +271,7 @@ class _AppShellState extends State<AppShell> {
         child: SafeArea(
           top: false,
           child: NavigationBar(
-            height: 66,
+            height: 76,
             selectedIndex: _index,
             onDestinationSelected: (index) => setState(() {
               _visitedTabs.add(index);

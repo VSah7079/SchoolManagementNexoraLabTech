@@ -16,6 +16,22 @@ import crypto from "crypto";
 const router = Router();
 router.use(verifyJWT);
 
+// Get logged-in teacher profile with assigned classes
+router.get("/profile/me", asyncHandler(async (req, res) => {
+    const query = { schoolId: req.user.schoolId };
+    let teacher = await Teacher.findOne({ ...query, userId: req.user._id }).lean();
+    if (!teacher && req.user.email) {
+        teacher = await Teacher.findOne({
+            ...query,
+            email: String(req.user.email).trim().toLowerCase()
+        }).lean();
+    }
+    if (!teacher) {
+        throw new ApiError(404, "Teacher profile not found for this user");
+    }
+    res.status(200).json(new ApiResponse(200, teacher, "Teacher profile retrieved successfully"));
+}));
+
 // Get all teachers
 router.get("/", asyncHandler(async (req, res) => {
     const { search } = req.query;

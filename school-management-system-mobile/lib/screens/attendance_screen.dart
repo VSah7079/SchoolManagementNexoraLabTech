@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 
 import '../models/user_model.dart';
 import '../services/api_service.dart';
@@ -8,10 +9,34 @@ import '../services/auth_service.dart';
 import '../utils/json_utils.dart';
 import '../widgets/dashboard_kit.dart';
 
+class _AssignedClassOption {
+  final String className;
+  final String section;
+  final String subject;
+
+  const _AssignedClassOption({
+    required this.className,
+    this.section = '',
+    this.subject = '',
+  });
+
+  String get key => '${className.toLowerCase()}|${section.toLowerCase()}';
+
+  String get label =>
+      section.isEmpty ? className : '$className • Sec $section';
+}
+
 class AttendanceScreen extends StatefulWidget {
   final bool embedded;
+  final String? initialClassName;
+  final String? initialSection;
 
-  const AttendanceScreen({super.key, this.embedded = false});
+  const AttendanceScreen({
+    super.key,
+    this.embedded = false,
+    this.initialClassName,
+    this.initialSection,
+  });
 
   @override
   State<AttendanceScreen> createState() => _AttendanceScreenState();
@@ -19,13 +44,22 @@ class AttendanceScreen extends StatefulWidget {
 
 class _AttendanceScreenState extends State<AttendanceScreen> {
   bool _loading = true;
+  bool _sheetLoading = false;
   bool _saving = false;
   bool _scanning = false;
   String? _error;
-  List<Map<String, dynamic>> _students = [];
-  final Map<String, String?> _changes = {};
+
+  List<_AssignedClassOption> _assignedClasses = [];
+  List<Map<String, dynamic>> _allStudents = [];
+  List<Map<String, dynamic>> _sheetStudents = [];
+  Map<String, dynamic> _sheetCounts = {};
+  final Map<String, String> _changes = {};
+
   String _search = '';
-  String _classFilter = 'ALL';
+  String _selectedClassName = '';
+  String _selectedSection = '';
+  DateTime _selectedDate = DateTime.now();
+
   String _gateMode = 'ENTRY';
   final _gateCodeController = TextEditingController();
   Map<String, dynamic>? _lastGateResult;
@@ -34,10 +68,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   String get _token => _user.token!;
   bool get _isStaff => _user.isDirector || _user.isTeacher;
 
+  String get _dateKey => DateFormat('yyyy-MM-dd').format(_selectedDate);
+
   @override
   void initState() {
     super.initState();
-    _load();
+    _selectedClassName = widget.initialClassName?.trim() ?? '';
+    _selectedSection = widget.initialSection?.trim() ?? '';
+    _loadInitial();
   }
 
   @override
@@ -46,18 +84,63 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _loadInitial() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final response = await ApiService.get('/students', token: _token);
+      final futures = <Future<dynamic>>[
+        ApiService.get('/students', token: _token),
+        if (_user.isTeacher)
+          ApiService.get('/teachers/profile/me', token: _token)
+              .catchError((_) => null),
+      ];
+      final results = await Future.wait(futures);
       if (!mounted) return;
+
+      final allStudents = asList(results[0]);
+      final teacherProfile = results.length > 1 ? asMap(results[1]) : {};
+      final rawAssigned =
+          (teacherProfile['assignedClasses'] as List?)
+              ?.whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .where((m) => (m['className']?.toString().trim() ?? '').isNotEmpty)
+              .toList() ??
+          [];
+
+      final assignedOptions = rawAssigned
+          .map(
+            (m) => _AssignedClassOption(
+              className: m['className']?.toString().trim() ?? '',
+              section: m['section']?.toString().trim() ?? '',
+              subject: m['subject']?.toString().trim() ?? '',
+            ),
+          )
+          .toList();
+
+      // Default to first assigned class (or first student cohort) when opened directly
+      String initClass = _selectedClassName;
+      String initSection = _selectedSection;
+      if (initClass.isEmpty) {
+        if (assignedOptions.isNotEmpty) {
+          initClass = assignedOptions.first.className;
+          initSection = assignedOptions.first.section;
+        } else if (allStudents.isNotEmpty) {
+          initClass = allStudents.first['className']?.toString() ?? '';
+          initSection = allStudents.first['section']?.toString() ?? '';
+        }
+      }
+
       setState(() {
-        _students = asList(response);
+        _allStudents = allStudents;
+        _assignedClasses = assignedOptions;
+        _selectedClassName = initClass;
+        _selectedSection = initSection;
         _loading = false;
       });
+
+      await _loadSheet();
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -73,81 +156,150 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     }
   }
 
-  List<String> get _availableClasses {
-    final set = _students
-        .map((s) => s['className']?.toString() ?? '')
-        .where((c) => c.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
-    return ['ALL', ...set];
+  Future<void> _loadSheet() async {
+    setState(() => _sheetLoading = true);
+    try {
+      final params = <String, String>{'date': _dateKey};
+      if (_selectedClassName.isNotEmpty) params['className'] = _selectedClassName;
+      if (_selectedSection.isNotEmpty) params['section'] = _selectedSection;
+
+      final response = await ApiService.get(
+        '/students/attendance-sheet',
+        token: _token,
+        queryParameters: params,
+      );
+      if (!mounted) return;
+
+      final data = asMap(response);
+      final students = asList(data['students']);
+      final counts = asMap(data['counts']);
+
+      _changes.clear();
+      for (final s in students) {
+        final sid = idOf(s);
+        final saved = s['attendanceStatus']?.toString().toUpperCase();
+        if (sid.isNotEmpty &&
+            saved != null &&
+            ['PRESENT', 'ABSENT', 'LATE', 'LEAVE'].contains(saved)) {
+          _changes[sid] = saved;
+        }
+      }
+
+      setState(() {
+        _sheetStudents = students;
+        _sheetCounts = counts;
+        _sheetLoading = false;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.message;
+        _sheetLoading = false;
+      });
+    } on Exception catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Unable to load class attendance sheet: $error';
+        _sheetLoading = false;
+      });
+    }
+  }
+
+  List<_AssignedClassOption> get _classChoices {
+    if (_assignedClasses.isNotEmpty) return _assignedClasses;
+    final seen = <String>{};
+    final list = <_AssignedClassOption>[];
+    for (final s in _allStudents) {
+      final cls = s['className']?.toString().trim() ?? '';
+      final sec = s['section']?.toString().trim() ?? '';
+      if (cls.isEmpty) continue;
+      final opt = _AssignedClassOption(className: cls, section: sec);
+      if (seen.add(opt.key)) list.add(opt);
+    }
+    list.sort((a, b) => a.label.compareTo(b.label));
+    return list;
   }
 
   List<Map<String, dynamic>> get _visibleStudents {
     final term = _search.trim().toLowerCase();
-    return _students.where((student) {
-      if (_classFilter != 'ALL' &&
-          (student['className']?.toString() ?? '') != _classFilter) {
-        return false;
-      }
-      if (term.isEmpty) return true;
+    if (term.isEmpty) return _sheetStudents;
+    return _sheetStudents.where((student) {
       final text = [
         student['name'],
         student['className'],
         student['section'],
         student['admissionNumber'],
         student['rollNumber'],
+        student['phone'],
       ].join(' ').toLowerCase();
       return text.contains(term);
     }).toList();
   }
 
-  void _markAllVisiblePresent() {
+  Future<void> _selectClassOption(_AssignedClassOption option) async {
+    setState(() {
+      _selectedClassName = option.className;
+      _selectedSection = option.section;
+    });
+    await _loadSheet();
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2024, 1, 1),
+      lastDate: DateTime.now().add(const Duration(days: 7)),
+    );
+    if (picked == null) return;
+    setState(() => _selectedDate = picked);
+    await _loadSheet();
+  }
+
+  void _markAllVisible(String status) {
     final visible = _visibleStudents;
     if (visible.isEmpty) return;
     setState(() {
       for (final student in visible) {
         final id = idOf(student);
-        if (id.isNotEmpty) _changes[id] = 'PRESENT';
+        if (id.isNotEmpty) _changes[id] = status;
       }
     });
     _showMessage(
-      'Marked ${visible.length} visible student${visible.length == 1 ? '' : 's'} Present. Tap Save attendance to confirm.',
+      'Marked ${visible.length} student${visible.length == 1 ? '' : 's'} as $status. Tap Save Attendance to update.',
     );
   }
 
   Future<void> _save() async {
-    final pending = _changes.entries
-        .where((entry) => entry.value != null)
-        .toList();
-    if (pending.isEmpty) {
-      _showMessage('Choose a status for at least one student.');
+    final entries = <Map<String, String>>[];
+    for (final student in _sheetStudents) {
+      final sid = idOf(student);
+      final status = _changes[sid];
+      if (sid.isNotEmpty && status != null) {
+        entries.add({'studentId': sid, 'status': status});
+      }
+    }
+    if (entries.isEmpty) {
+      _showMessage('Select attendance status for at least one student.');
       return;
     }
 
     setState(() => _saving = true);
-    var saved = 0;
     try {
-      final now = DateTime.now();
-      final dateValue =
-          '${now.year.toString().padLeft(4, '0')}-'
-          '${now.month.toString().padLeft(2, '0')}-'
-          '${now.day.toString().padLeft(2, '0')}';
-      for (final entry in pending) {
-        await ApiService.post(
-          '/students/${entry.key}/attendance',
-          token: _token,
-          body: {'date': dateValue, 'status': entry.value},
-        );
-        _changes.remove(entry.key);
-        saved++;
-      }
+      await ApiService.post(
+        '/students/attendance-bulk',
+        token: _token,
+        body: {'date': _dateKey, 'entries': entries},
+      );
       if (!mounted) return;
       _showMessage(
-        'Attendance saved for $saved student${saved == 1 ? '' : 's'}.',
+        'Saved attendance for ${entries.length} student${entries.length == 1 ? '' : 's'} on $_dateKey.',
       );
+      await _loadSheet();
     } on ApiException catch (error) {
-      if (mounted) _showMessage('Saved $saved students. ${error.message}');
+      if (mounted) _showMessage(error.message);
+    } on Exception catch (error) {
+      if (mounted) _showMessage('Could not save attendance: $error');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -180,6 +332,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       _showMessage(
         '${data['studentName'] ?? code} logged at $_gateMode gate.',
       );
+      await _loadSheet();
     } on ApiException catch (error) {
       if (mounted) _showMessage(error.message);
     } on Exception catch (error) {
@@ -223,6 +376,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             ? null
             : AppBar(
                 title: const Text('Attendance & smart gate'),
+                actions: [
+                  IconButton(
+                    tooltip: 'Refresh roster',
+                    onPressed: _loading ? null : _loadSheet,
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+                ],
                 bottom: const TabBar(
                   tabs: [
                     Tab(
@@ -267,118 +427,287 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   Widget _buildRegisterTab() {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) return AppErrorView(message: _error!, onRetry: _load);
+    if (_error != null) {
+      return AppErrorView(message: _error!, onRetry: _loadInitial);
+    }
 
+    final classes = _classChoices;
     final students = _visibleStudents;
-    final classes = _availableClasses;
-    final pendingCount =
-        _changes.values.where((status) => status != null).length;
+    final activeKey =
+        '${_selectedClassName.toLowerCase()}|${_selectedSection.toLowerCase()}';
+    final markedPresent = _changes.values.where((v) => v == 'PRESENT').length;
+    final markedAbsent = _changes.values.where((v) => v == 'ABSENT').length;
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-          child: TextField(
-            onChanged: (value) => setState(() => _search = value),
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search_rounded),
-              hintText: 'Search student, class or admission no.',
-            ),
-          ),
-        ),
-        if (classes.length > 2)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
-            child: Row(
-              children: classes.map((cls) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    selected: _classFilter == cls,
-                    label: Text(cls == 'ALL' ? 'All classes' : cls),
-                    onSelected: (_) => setState(() => _classFilter = cls),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+    return RefreshIndicator(
+      onRefresh: _loadSheet,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+        children: [
+          // Class Teacher / Assigned Classes Bar
+          if (classes.isNotEmpty) ...[
+            Row(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${students.length} student${students.length == 1 ? '' : 's'} shown • $pendingCount selected',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: appTextMuted,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                Expanded(
+                  child: Text(
+                    _assignedClasses.isNotEmpty
+                        ? 'MY ASSIGNED CLASSES (${classes.length})'
+                        : 'SCHOOL CLASSES (${classes.length})',
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFF2563EB),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.9,
                     ),
-                    if (students.isNotEmpty)
-                      TextButton.icon(
-                        onPressed: _saving ? null : _markAllVisiblePresent,
-                        icon: const Icon(Icons.done_all_rounded, size: 17),
-                        label: const Text('All Present'),
-                      ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 8),
-                if (students.isEmpty)
-                  const AppEmptyCard(
-                    message: 'No student records match the current filter.',
-                    icon: Icons.people_outline_rounded,
-                  )
-                else
-                  ...students.map(_buildStudentCard),
-                const SizedBox(height: 14),
-                SizedBox(
-                  height: 50,
-                  child: ElevatedButton.icon(
-                    onPressed: _saving ? null : _save,
-                    icon: _saving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(
-                      _saving
-                          ? 'Saving...'
-                          : pendingCount > 0
-                          ? 'Save attendance ($pendingCount)'
-                          : 'Save attendance',
+                InkWell(
+                  onTap: _pickDate,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: appSurface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: appCardBorder),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.calendar_today_rounded,
+                          size: 13,
+                          color: Color(0xFF2563EB),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          DateFormat('d MMM yyyy').format(_selectedDate),
+                          style: GoogleFonts.outfit(
+                            color: appTextStrong,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  if (_assignedClasses.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        selected: _selectedClassName.isEmpty,
+                        label: const Text('All students'),
+                        onSelected: (_) => _selectClassOption(
+                          const _AssignedClassOption(className: ''),
+                        ),
+                      ),
+                    ),
+                  for (final opt in classes)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: InkWell(
+                        onTap: _sheetLoading
+                            ? null
+                            : () => _selectClassOption(opt),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: opt.key == activeKey
+                                ? const Color(0xFF1D4ED8)
+                                : appSurface,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: opt.key == activeKey
+                                  ? const Color(0xFF1D4ED8)
+                                  : appCardBorder,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                opt.label,
+                                style: GoogleFonts.outfit(
+                                  color: opt.key == activeKey
+                                      ? Colors.white
+                                      : appTextStrong,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              if (opt.subject.isNotEmpty)
+                                Text(
+                                  opt.subject,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color: opt.key == activeKey
+                                        ? Colors.white.withValues(alpha: 0.85)
+                                        : appTextMuted,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          TextField(
+            onChanged: (value) => setState(() => _search = value),
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search_rounded),
+              hintText: 'Search student name, roll no or admission no.',
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: 10),
+          // Summary Strip + Bulk Mark Controls
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      _selectedClassName.isEmpty
+                          ? 'All Classes (${students.length})'
+                          : '$_selectedClassName ${_selectedSection.isEmpty ? '' : 'Sec $_selectedSection'} • ${students.length} students',
+                      style: GoogleFonts.outfit(
+                        color: appTextStrong,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        AppStatusPill(
+                          label: '$markedPresent Present',
+                          color: const Color(0xFF059669),
+                        ),
+                        if (markedAbsent > 0)
+                          AppStatusPill(
+                            label: '$markedAbsent Absent',
+                            color: const Color(0xFFDC2626),
+                          ),
+                        if (asNumber(_sheetCounts['unmarked']).round() > 0 &&
+                            _changes.length < _sheetStudents.length)
+                          AppStatusPill(
+                            label:
+                                '${asNumber(_sheetCounts['unmarked']).round()} Unmarked',
+                            color: const Color(0xFF64748B),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+                if (students.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _saving
+                            ? null
+                            : () => _markAllVisible('PRESENT'),
+                        icon: const Icon(Icons.done_all_rounded, size: 16),
+                        label: const Text('Mark All Present'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _saving
+                            ? null
+                            : () => _markAllVisible('ABSENT'),
+                        icon: const Icon(Icons.cancel_outlined, size: 16),
+                        label: const Text('Mark All Absent'),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (_sheetLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (students.isEmpty)
+            const AppEmptyCard(
+              message:
+                  'No students enrolled in this selected class/section yet.',
+              icon: Icons.people_outline_rounded,
+            )
+          else
+            ...students.map(_buildStudentCard),
+          if (students.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 50,
+              child: ElevatedButton.icon(
+                onPressed: _saving || _sheetLoading ? null : _save,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(
+                  _saving
+                      ? 'Saving...'
+                      : _changes.isNotEmpty
+                      ? 'Save Attendance (${_changes.length})'
+                      : 'Save Attendance',
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
   Widget _buildSmartGateTab() {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) return AppErrorView(message: _error!, onRetry: _load);
+    if (_error != null) {
+      return AppErrorView(message: _error!, onRetry: _loadInitial);
+    }
 
     final result = _lastGateResult;
     final alertText = result?['messageText']?.toString() ?? '';
+    final quickStudents =
+        _sheetStudents.isNotEmpty ? _sheetStudents : _allStudents;
 
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: _loadInitial,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -473,7 +802,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 TextField(
                   controller: _gateCodeController,
                   decoration: const InputDecoration(
-                    hintText: 'e.g. ADM-2026-001 or NEXORA-STUDENT:ADM-2026-001',
+                    hintText: 'e.g. ADM00123 or NEXORA-STUDENT:ADM00123',
                     prefixIcon: Icon(Icons.qr_code_2_rounded),
                   ),
                   onSubmitted: (_) => _logGateScan(),
@@ -523,9 +852,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                           ),
                         ),
                       ),
-                      AppStatusPill(
+                      const AppStatusPill(
                         label: 'PRESENT',
-                        color: const Color(0xFF059669),
+                        color: Color(0xFF059669),
                       ),
                     ],
                   ),
@@ -566,7 +895,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               ),
             ),
           ],
-          if (_students.isNotEmpty) ...[
+          if (quickStudents.isNotEmpty) ...[
             const SizedBox(height: 18),
             const AppSectionHeading(
               title: 'Quick tap student check-in',
@@ -576,7 +905,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _students.take(12).map((student) {
+              children: quickStudents.take(12).map((student) {
                 final adm = student['admissionNumber']?.toString() ?? '';
                 if (adm.isEmpty) return const SizedBox.shrink();
                 return ActionChip(
@@ -595,11 +924,25 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget _buildStudentCard(Map<String, dynamic> student) {
     final id = idOf(student);
     final status = _changes[id];
-    final details = [
-      student['className']?.toString(),
-      student['section']?.toString(),
-      student['admissionNumber']?.toString(),
-    ].whereType<String>().where((text) => text.isNotEmpty).join(' • ');
+    final savedDb = student['attendanceStatus']?.toString().toUpperCase();
+    final roll = student['rollNumber']?.toString().trim();
+    final adm = student['admissionNumber']?.toString() ?? '';
+    final phone = student['phone']?.toString() ?? '';
+    final father = student['fatherName']?.toString() ?? '';
+    final attRate = student['attendancePercentage'] == null
+        ? null
+        : asNumber(student['attendancePercentage']);
+
+    final subtitleLine1 = [
+      if (roll != null && roll.isNotEmpty) 'Roll #$roll',
+      if (adm.isNotEmpty) adm,
+      '${student['className'] ?? ''} ${student['section'] ?? ''}'.trim(),
+    ].where((t) => t.isNotEmpty).join(' • ');
+
+    final subtitleLine2 = [
+      if (father.isNotEmpty) 'Guardian: $father',
+      if (phone.isNotEmpty) phone,
+    ].where((t) => t.isNotEmpty).join(' • ');
 
     const options = [
       ('PRESENT', 'Present', Color(0xFF059669)),
@@ -609,29 +952,93 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: AppCard(
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              student['name']?.toString() ?? 'Student',
-              style: GoogleFonts.outfit(
-                color: appTextStrong,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            if (details.isNotEmpty)
-              Text(
-                details,
-                style: GoogleFonts.plusJakartaSans(
-                  color: appTextMuted,
-                  fontSize: 11,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  radius: 19,
+                  backgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                  child: Text(
+                    initialOf(student['name']?.toString() ?? 'S'),
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFF2563EB),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-              ),
-            const SizedBox(height: 8),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        student['name']?.toString() ?? 'Student',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          color: appTextStrong,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (subtitleLine1.isNotEmpty)
+                        Text(
+                          subtitleLine1,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: appTextMuted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      if (subtitleLine2.isNotEmpty)
+                        Text(
+                          subtitleLine2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: appTextFaint,
+                            fontSize: 10.5,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (attRate != null)
+                      AppStatusPill(
+                        label: '${attRate.toStringAsFixed(0)}%',
+                        color: attRate < 75
+                            ? const Color(0xFFDC2626)
+                            : const Color(0xFF059669),
+                      ),
+                    if (savedDb != null && savedDb.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Saved: $savedDb',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: appTextMuted,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 8,
               runSpacing: 6,
@@ -649,9 +1056,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   ),
                   onSelected: id.isEmpty
                       ? null
-                      : (_) => setState(
-                          () => _changes[id] = selected ? null : entry.$1,
-                        ),
+                      : (_) => setState(() {
+                          if (selected) {
+                            _changes.remove(id);
+                          } else {
+                            _changes[id] = entry.$1;
+                          }
+                        }),
                 );
               }).toList(),
             ),

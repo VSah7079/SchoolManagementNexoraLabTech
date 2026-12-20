@@ -270,7 +270,10 @@ class MoreScreen extends StatelessWidget {
             ),
             child: Column(
               children: [
-                const NexoraBrandLogo(height: 36),
+                const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: NexoraBrandLogo(height: 36),
+                ),
                 const SizedBox(height: 10),
                 Text(
                   'Flagship Cloud School ERP • v1.0.0',
