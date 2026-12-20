@@ -8,7 +8,9 @@ import '../../widgets/nexora_brand.dart';
 import 'server_config_modal.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final VoidCallback? onShowOverview;
+
+  const LoginScreen({super.key, this.onShowOverview});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -144,75 +146,95 @@ class _LoginScreenState extends State<LoginScreen> {
           ? const Color(0xFF091020)
           : const Color(0xFFF1F5FB),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildTopBrandBar(isDark),
-                  const SizedBox(height: 16),
-                  _buildWelcomeBanner(),
-                  const SizedBox(height: 16),
-                  _buildSignInCard(auth, isDark),
-                  const SizedBox(height: 18),
-                  Center(
-                    child: NexoraPoweredBadge(
-                      subtitle:
-                          'Flagship School ERP • NexoraLab Technologies',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.verified_user_rounded,
-                          size: 13,
-                          color: Color(0xFF059669),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 780;
+            final pad = constraints.maxWidth < 360 ? 14.0 : 18.0;
+            return Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: isWide ? 960 : 500),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(pad, 10, pad, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildTopBrandBar(isDark),
+                      const SizedBox(height: 16),
+                      if (isWide)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 10, child: _buildWelcomeBanner()),
+                            const SizedBox(width: 18),
+                            Expanded(
+                              flex: 11,
+                              child: _buildSignInCard(auth, isDark),
+                            ),
+                          ],
+                        )
+                      else ...[
+                        _buildWelcomeBanner(),
+                        const SizedBox(height: 16),
+                        _buildSignInCard(auth, isDark),
+                      ],
+                      const SizedBox(height: 18),
+                      Center(
+                        child: NexoraPoweredBadge(
+                          subtitle:
+                              'Flagship School ERP • NexoraLab Technologies',
                         ),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            'Encrypted Campus Cloud • Multi-Role Sync',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.outfit(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: appTextMuted,
+                      ),
+                      const SizedBox(height: 10),
+                      Center(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.verified_user_rounded,
+                              size: 13,
+                              color: Color(0xFF059669),
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                'Encrypted Campus Cloud • Multi-Role Sync',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: appTextMuted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Center(
+                        child: InkWell(
+                          onTap: _openServerConfig,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            child: Text(
+                              'Server: ${ApiConstants.baseUrl}',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 9.5,
+                                color: appTextFaint,
+                              ),
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Center(
-                    child: InkWell(
-                      onTap: _openServerConfig,
-                      borderRadius: BorderRadius.circular(12),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        child: Text(
-                          'Server: ${ApiConstants.baseUrl}',
-                          style: GoogleFonts.outfit(
-                            fontSize: 9.5,
-                            color: appTextFaint,
-                          ),
-                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
@@ -240,28 +262,47 @@ class _LoginScreenState extends State<LoginScreen> {
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: NexoraBrandLogo(height: 36, onDark: isDark),
+              child: NexoraBrandLogo(height: 42, onDark: isDark),
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF06B6D4), Color(0xFF2563EB)],
+          if (widget.onShowOverview != null) ...[
+            IconButton(
+              icon: const Icon(Icons.info_outline_rounded, size: 19),
+              tooltip: 'Product Overview',
+              style: IconButton.styleFrom(
+                foregroundColor: isDark
+                    ? const Color(0xFF93C5FD)
+                    : const Color(0xFF1E3A8A),
+                backgroundColor: isDark
+                    ? const Color(0xFF192847)
+                    : const Color(0xFFF1F5FB),
+                minimumSize: const Size(36, 36),
+                padding: EdgeInsets.zero,
               ),
-              borderRadius: BorderRadius.circular(20),
+              onPressed: widget.onShowOverview,
             ),
-            child: Text(
-              'SCHOOL ERP',
-              style: GoogleFonts.outfit(
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.7,
-                color: Colors.white,
+            const SizedBox(width: 6),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF06B6D4), Color(0xFF2563EB)],
+                ),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                'SCHOOL ERP',
+                style: GoogleFonts.outfit(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.7,
+                  color: Colors.white,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 6),
+            const SizedBox(width: 6),
+          ],
           IconButton(
             icon: const Icon(Icons.settings_ethernet_rounded, size: 20),
             tooltip: 'Server Connection Settings',
@@ -305,33 +346,22 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Campus Sign In',
-                      style: GoogleFonts.outfit(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: appTextStrong,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Access live attendance, academics, fees & school operations.',
-                      style: GoogleFonts.outfit(
-                        fontSize: 11.5,
-                        color: appTextMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const NexoraBrandMark(size: 36, borderRadius: 10),
-            ],
+          Text(
+            'Campus Sign In',
+            style: GoogleFonts.outfit(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: appTextStrong,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Sign in with your institutional account to synchronize attendance, report cards, fee ledgers, and campus operations.',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 12,
+              height: 1.45,
+              color: appTextMuted,
+            ),
           ),
           const SizedBox(height: 16),
           Row(
@@ -525,12 +555,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
-                                'Enter School Portal',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
+                              Flexible(
+                                child: Text(
+                                  'Enter School Portal',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -656,11 +690,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Unified ERP for CBSE/ICSE schools — synced live with web & parent app.',
-                  style: GoogleFonts.outfit(
-                    fontSize: 10.5,
-                    height: 1.35,
-                    color: Colors.white.withValues(alpha: 0.86),
+                  'Unified ERP for CBSE & ICSE schools — attendance, UPI fees, exams, and parent sync.',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11.5,
+                    height: 1.42,
+                    color: Colors.white.withValues(alpha: 0.9),
                   ),
                 ),
                 const SizedBox(height: 12),

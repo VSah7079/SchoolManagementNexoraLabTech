@@ -11,7 +11,6 @@ import '../academics_screen.dart';
 import '../attendance_screen.dart';
 import '../leave_requests_screen.dart';
 import '../notices_screen.dart';
-import '../school_calendar_screen.dart';
 import '../school_messages_screen.dart';
 import '../timetable_screen.dart';
 
@@ -369,13 +368,6 @@ class _TeacherHomeState extends State<TeacherHome> {
               icon: Icons.event_busy_outlined,
               color: const Color(0xFFB45309),
               onTap: () => _open(const LeaveRequestsScreen()),
-            ),
-            AppQuickAction(
-              title: 'Calendar',
-              subtitle: 'School events',
-              icon: Icons.event_note_outlined,
-              color: const Color(0xFF475569),
-              onTap: () => _open(const SchoolCalendarScreen()),
             ),
           ],
         ),

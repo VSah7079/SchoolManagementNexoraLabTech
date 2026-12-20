@@ -6,7 +6,6 @@ import '../../services/api_service.dart';
 import '../../utils/json_utils.dart';
 import '../../widgets/dashboard_kit.dart';
 import '../academics_screen.dart';
-import '../fees_screen.dart';
 import '../leave_requests_screen.dart';
 import '../notices_screen.dart';
 import '../progress_reports_screen.dart';
@@ -308,20 +307,6 @@ class _StudentHomeState extends State<StudentHome> {
               icon: Icons.calendar_month_outlined,
               color: const Color(0xFF2563EB),
               onTap: () => _open(const TimetableScreen()),
-            ),
-            AppQuickAction(
-              title: 'Academics',
-              subtitle: 'Homework & notes',
-              icon: Icons.menu_book_outlined,
-              color: const Color(0xFF7C3AED),
-              onTap: () => _open(const AcademicsScreen()),
-            ),
-            AppQuickAction(
-              title: 'Fees',
-              subtitle: 'View or pay dues',
-              icon: Icons.account_balance_wallet_outlined,
-              color: const Color(0xFF059669),
-              onTap: () => _open(const FeesScreen()),
             ),
             AppQuickAction(
               title: 'Progress',

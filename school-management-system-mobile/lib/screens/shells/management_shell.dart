@@ -8,6 +8,8 @@ import '../academics_screen.dart';
 import '../add_teacher_screen.dart';
 import '../admissions_screen.dart';
 import '../analytics_screen.dart';
+import '../audit_logs_screen.dart';
+import '../certificates_screen.dart';
 import '../directory_screen.dart';
 import '../fee_defaulters_screen.dart';
 import '../finance_management_screen.dart';
@@ -57,6 +59,12 @@ class ManagementShell extends StatelessWidget {
         builder: (_) => const AnalyticsScreen(),
       ),
       ShellModule(
+        label: 'Security audit log',
+        subtitle: 'Staff actions, compliance & IP activity',
+        icon: Icons.verified_user_outlined,
+        builder: (_) => const AuditLogsScreen(),
+      ),
+      ShellModule(
         label: 'Fee follow-ups',
         subtitle: 'Pending fees and WhatsApp reminders',
         icon: Icons.notifications_active_outlined,
@@ -79,6 +87,12 @@ class ManagementShell extends StatelessWidget {
         subtitle: 'Exam results and student performance',
         icon: Icons.insights_outlined,
         builder: (_) => const ProgressReportsScreen(),
+      ),
+      ShellModule(
+        label: 'School certificates',
+        subtitle: 'Issue Bonafide, Character, TC & No-Dues PDFs',
+        icon: Icons.workspace_premium_outlined,
+        builder: (_) => const CertificatesScreen(),
       ),
       ShellModule(
         label: 'Calendar & reminders',

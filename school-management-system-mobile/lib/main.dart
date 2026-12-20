@@ -6,6 +6,7 @@ import 'config/app_theme.dart';
 import 'config/theme_controller.dart';
 import 'screens/app_router.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/auth/welcome_opening_screen.dart';
 import 'services/auth_service.dart';
 import 'widgets/nexora_brand.dart';
 
@@ -33,29 +34,21 @@ class SchoolApp extends StatelessWidget {
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: themeController.mode,
-        builder: (context, child) {
-          final width = MediaQuery.sizeOf(context).width;
-          if (width <= 640 || child == null) {
-            return child ?? const SizedBox.shrink();
-          }
-          return ColoredBox(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: child,
-              ),
-            ),
-          );
-        },
         home: const MainAuthRouter(),
       ),
     );
   }
 }
 
-class MainAuthRouter extends StatelessWidget {
+class MainAuthRouter extends StatefulWidget {
   const MainAuthRouter({super.key});
+
+  @override
+  State<MainAuthRouter> createState() => _MainAuthRouterState();
+}
+
+class _MainAuthRouterState extends State<MainAuthRouter> {
+  bool _showOpening = true;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +121,14 @@ class MainAuthRouter extends StatelessWidget {
         }
 
         if (user == null) {
-          return const LoginScreen();
+          if (_showOpening) {
+            return WelcomeOpeningScreen(
+              onContinue: () => setState(() => _showOpening = false),
+            );
+          }
+          return LoginScreen(
+            onShowOverview: () => setState(() => _showOpening = true),
+          );
         }
 
         return AppRouter.homeFor(user);

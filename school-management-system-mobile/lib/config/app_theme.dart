@@ -46,8 +46,33 @@ class AppTheme {
   static const Color textDarkMain = Color(0xFFF1F5F9);
   static const Color textDarkMuted = Color(0xFF94A3B8);
 
+  static TextTheme _buildPairedTextTheme(TextTheme base, Color strong, Color muted) {
+    final jakarta = GoogleFonts.plusJakartaSansTextTheme(base);
+    return jakarta.copyWith(
+      displayLarge: GoogleFonts.outfit(textStyle: jakarta.displayLarge, fontWeight: FontWeight.w800, color: strong),
+      displayMedium: GoogleFonts.outfit(textStyle: jakarta.displayMedium, fontWeight: FontWeight.w800, color: strong),
+      displaySmall: GoogleFonts.outfit(textStyle: jakarta.displaySmall, fontWeight: FontWeight.w800, color: strong),
+      headlineLarge: GoogleFonts.outfit(textStyle: jakarta.headlineLarge, fontWeight: FontWeight.w800, color: strong),
+      headlineMedium: GoogleFonts.outfit(textStyle: jakarta.headlineMedium, fontWeight: FontWeight.w800, color: strong),
+      headlineSmall: GoogleFonts.outfit(textStyle: jakarta.headlineSmall, fontWeight: FontWeight.w700, color: strong),
+      titleLarge: GoogleFonts.outfit(textStyle: jakarta.titleLarge, fontWeight: FontWeight.w800, color: strong),
+      titleMedium: GoogleFonts.outfit(textStyle: jakarta.titleMedium, fontWeight: FontWeight.w700, color: strong),
+      titleSmall: GoogleFonts.plusJakartaSans(textStyle: jakarta.titleSmall, fontWeight: FontWeight.w700, color: strong),
+      bodyLarge: GoogleFonts.plusJakartaSans(textStyle: jakarta.bodyLarge, height: 1.5, color: strong),
+      bodyMedium: GoogleFonts.plusJakartaSans(textStyle: jakarta.bodyMedium, height: 1.5, color: strong),
+      bodySmall: GoogleFonts.plusJakartaSans(textStyle: jakarta.bodySmall, height: 1.45, color: muted),
+      labelLarge: GoogleFonts.outfit(textStyle: jakarta.labelLarge, fontWeight: FontWeight.w700),
+      labelMedium: GoogleFonts.plusJakartaSans(textStyle: jakarta.labelMedium, fontWeight: FontWeight.w600, color: muted),
+      labelSmall: GoogleFonts.plusJakartaSans(textStyle: jakarta.labelSmall, fontWeight: FontWeight.w600, color: muted),
+    );
+  }
+
   static ThemeData get lightTheme {
-    final baseTextTheme = GoogleFonts.outfitTextTheme();
+    final textTheme = _buildPairedTextTheme(
+      ThemeData.light().textTheme,
+      textMain,
+      textMuted,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -59,10 +84,7 @@ class AppTheme {
         secondary: accentCyan,
         surface: surfaceLight,
       ),
-      textTheme: baseTextTheme.apply(
-        bodyColor: textMain,
-        displayColor: textMain,
-      ),
+      textTheme: textTheme,
       appBarTheme: AppBarTheme(
         backgroundColor: surfaceLight,
         surfaceTintColor: Colors.transparent,
@@ -145,8 +167,10 @@ class AppTheme {
   }
 
   static ThemeData get darkTheme {
-    final baseTextTheme = GoogleFonts.outfitTextTheme(
+    final textTheme = _buildPairedTextTheme(
       ThemeData.dark().textTheme,
+      textDarkMain,
+      textDarkMuted,
     );
     final scheme = ColorScheme.fromSeed(
       seedColor: accentBlue,
@@ -164,10 +188,7 @@ class AppTheme {
       cardColor: surfaceDark,
       canvasColor: surfaceDark,
       dividerColor: borderDark,
-      textTheme: baseTextTheme.apply(
-        bodyColor: textDarkMain,
-        displayColor: textDarkMain,
-      ),
+      textTheme: textTheme,
       appBarTheme: AppBarTheme(
         backgroundColor: surfaceDarkAlt,
         elevation: 0,

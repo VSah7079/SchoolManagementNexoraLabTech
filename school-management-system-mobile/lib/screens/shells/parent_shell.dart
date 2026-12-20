@@ -4,6 +4,7 @@ import '../../config/role_style.dart';
 import '../../models/user_model.dart';
 import '../../widgets/app_shell.dart';
 import '../academics_screen.dart';
+import '../certificates_screen.dart';
 import '../fees_screen.dart';
 import '../leave_requests_screen.dart';
 import '../notifications_screen.dart';
@@ -11,6 +12,7 @@ import '../notices_screen.dart';
 import '../progress_reports_screen.dart';
 import '../school_calendar_screen.dart';
 import '../school_messages_screen.dart';
+import '../student_transport_screen.dart';
 import '../timetable_screen.dart';
 import 'more_screen.dart';
 import 'parent_home.dart';
@@ -25,6 +27,18 @@ class ParentShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final role = RoleStyle.of(user);
     final modules = <ShellModule>[
+      ShellModule(
+        label: 'School transport',
+        subtitle: 'Live bus route, stops & trip status',
+        icon: Icons.directions_bus_outlined,
+        builder: (_) => const StudentTransportScreen(),
+      ),
+      ShellModule(
+        label: 'School certificates',
+        subtitle: 'Request & download Bonafide, TC & Character PDFs',
+        icon: Icons.workspace_premium_outlined,
+        builder: (_) => const CertificatesScreen(),
+      ),
       ShellModule(
         label: 'Timetable',
         subtitle: 'Your child’s class schedule',

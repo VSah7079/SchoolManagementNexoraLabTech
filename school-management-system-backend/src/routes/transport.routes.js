@@ -1,5 +1,6 @@
 import { Router } from "express";
 import mongoose from "mongoose";
+import { Parent } from "../models/Parent.js";
 import { Student } from "../models/Student.js";
 import { TransportAssignment } from "../models/TransportAssignment.js";
 import { verifyJWT, checkRole } from "../middlewares/auth.middleware.js";
@@ -40,11 +41,35 @@ const validateAssignmentFields = (body, required = true) => {
 };
 
 router.get("/me", asyncHandler(async (req, res) => {
-    if (req.user.role !== "STUDENT") throw new ApiError(403, "Only students can view their transport assignment");
     const schoolId = getSchoolId(req);
-    const student = await Student.findOne({ userId: req.user._id, schoolId }).select("_id");
-    if (!student) throw new ApiError(404, "Student profile not found for this user");
-    const assignment = await TransportAssignment.findOne({ studentId: student._id, schoolId }).lean();
+    let targetStudentId = null;
+
+    if (req.user.role === "STUDENT") {
+        const student = await Student.findOne({ userId: req.user._id, schoolId }).select("_id");
+        if (!student) throw new ApiError(404, "Student profile not found for this user");
+        targetStudentId = student._id;
+    } else if (req.user.role === "PARENT") {
+        const parent = await Parent.findOne({ userId: req.user._id, schoolId }).select("children");
+        if (!parent) throw new ApiError(404, "Parent profile not found for this user");
+        const children = Array.isArray(parent.children) ? parent.children : [];
+        if (children.length === 0) {
+            return res.status(200).json(new ApiResponse(200, null, "No linked children found"));
+        }
+        const requestedId = typeof req.query.studentId === "string" ? req.query.studentId.trim() : "";
+        if (requestedId) {
+            const ownsChild = children.some((childId) => String(childId) === requestedId);
+            if (!ownsChild) throw new ApiError(403, "Not authorized for the requested student");
+            targetStudentId = requestedId;
+        } else {
+            targetStudentId = children[0];
+        }
+    } else {
+        throw new ApiError(403, "Only students and parents can view personal transport assignments");
+    }
+
+    const assignment = await TransportAssignment.findOne({ studentId: targetStudentId, schoolId })
+        .populate("studentId", "name admissionNumber className section")
+        .lean();
     res.status(200).json(new ApiResponse(200, assignment, "Transport assignment retrieved successfully"));
 }));
 
@@ -117,6 +142,50 @@ router.patch("/assignments/:id", checkRole(staffRoles), asyncHandler(async (req,
     );
     if (!updatedAssignment) throw new ApiError(409, "Transport assignment changed before it could be updated");
     res.status(200).json(new ApiResponse(200, updatedAssignment, "Transport assignment updated successfully"));
+}));
+
+router.patch("/routes/status", checkRole(staffRoles), asyncHandler(async (req, res) => {
+    const schoolId = getSchoolId(req);
+    const routeName = typeof req.body.routeName === "string" ? req.body.routeName.trim() : "";
+    const nextStatus = typeof req.body.status === "string" ? req.body.status.trim() : "";
+    const eta = req.body.estimatedArrival;
+
+    if (!routeName) throw new ApiError(400, "routeName is required");
+    if (!Object.prototype.hasOwnProperty.call(statusTransitions, nextStatus)) {
+        throw new ApiError(400, "Invalid transport status");
+    }
+    if (eta !== undefined && eta !== null && (typeof eta !== "string" || !eta.trim())) {
+        throw new ApiError(400, "estimatedArrival must be a non-empty string or null");
+    }
+
+    const allowedPreviousStatuses = Object.entries(statusTransitions)
+        .filter(([, nextList]) => nextList.includes(nextStatus))
+        .map(([prev]) => prev);
+
+    const updates = {
+        status: nextStatus,
+        statusUpdatedAt: new Date()
+    };
+    if (eta !== undefined) {
+        updates.estimatedArrival = eta === null ? null : eta.trim();
+    }
+
+    const result = await TransportAssignment.updateMany(
+        {
+            schoolId,
+            routeName,
+            status: { $in: allowedPreviousStatuses }
+        },
+        { $set: updates }
+    );
+
+    res.status(200).json(
+        new ApiResponse(
+            200,
+            { routeName, status: nextStatus, modifiedCount: result.modifiedCount ?? 0 },
+            "Route transport status updated"
+        )
+    );
 }));
 
 export default router;

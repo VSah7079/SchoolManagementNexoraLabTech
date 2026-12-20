@@ -4,6 +4,7 @@ import '../../config/role_style.dart';
 import '../../models/user_model.dart';
 import '../../widgets/app_shell.dart';
 import '../academics_screen.dart';
+import '../certificates_screen.dart';
 import '../fees_screen.dart';
 import '../leave_requests_screen.dart';
 import '../notifications_screen.dart';
@@ -65,6 +66,12 @@ class StudentShell extends StatelessWidget {
         subtitle: 'Exam results and performance',
         icon: Icons.insights_outlined,
         builder: (_) => const ProgressReportsScreen(),
+      ),
+      ShellModule(
+        label: 'School certificates',
+        subtitle: 'Request & download Bonafide, TC & Character PDFs',
+        icon: Icons.workspace_premium_outlined,
+        builder: (_) => const CertificatesScreen(),
       ),
       ShellModule(
         label: 'Notices',

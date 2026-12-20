@@ -1,25 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../config/palette.dart';
 import '../../config/role_style.dart';
 import '../../models/user_model.dart';
 import '../../services/api_service.dart';
 import '../../utils/json_utils.dart';
 import '../../widgets/dashboard_kit.dart';
-import '../academics_screen.dart';
 import '../add_teacher_screen.dart';
 import '../admissions_screen.dart';
 import '../analytics_screen.dart';
 import '../approval_center_screen.dart';
 import '../attendance_screen.dart';
+import '../audit_logs_screen.dart';
 import '../directory_screen.dart';
 import '../fee_defaulters_screen.dart';
 import '../finance_management_screen.dart';
 import '../leave_requests_screen.dart';
 import '../notices_screen.dart';
 import '../school_administration_screen.dart';
-import '../school_calendar_screen.dart';
 import '../timetable_screen.dart';
 
 class ManagementHome extends StatefulWidget {
@@ -217,10 +215,10 @@ class _ManagementHomeState extends State<ManagementHome> {
           ],
         ),
         const SizedBox(height: 11),
-        Row(
-          children: [
-            Expanded(
-              child: AppCampusRowTile(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final tiles = [
+              AppCampusRowTile(
                 icon: Icons.how_to_reg_outlined,
                 color: const Color(0xFF0891B2),
                 title: 'Admissions',
@@ -228,10 +226,7 @@ class _ManagementHomeState extends State<ManagementHome> {
                 trailingText: '$pendingAdmissions',
                 onTap: () => _open(const AdmissionsScreen()),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: AppCampusRowTile(
+              AppCampusRowTile(
                 icon: Icons.approval_outlined,
                 color: const Color(0xFFDC2626),
                 title: 'Pending leaves',
@@ -239,8 +234,18 @@ class _ManagementHomeState extends State<ManagementHome> {
                 trailingText: '$pendingLeaves',
                 onTap: () => _open(const LeaveRequestsScreen()),
               ),
-            ),
-          ],
+            ];
+            if (constraints.maxWidth < 340) {
+              return Column(children: tiles);
+            }
+            return Row(
+              children: [
+                Expanded(child: tiles[0]),
+                const SizedBox(width: 10),
+                Expanded(child: tiles[1]),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 14),
         AppProgressCard(
@@ -370,13 +375,6 @@ class _ManagementHomeState extends State<ManagementHome> {
               onTap: () => _open(const ApprovalCenterScreen()),
             ),
             AppQuickAction(
-              title: 'People',
-              subtitle: 'Students & faculty',
-              icon: Icons.groups_outlined,
-              color: const Color(0xFF2563EB),
-              onTap: () => _open(const DirectoryScreen()),
-            ),
-            AppQuickAction(
               title: 'Add teacher',
               subtitle: 'Login & class access',
               icon: Icons.person_add_alt_1_rounded,
@@ -384,24 +382,10 @@ class _ManagementHomeState extends State<ManagementHome> {
               onTap: () => _open(const AddTeacherScreen()),
             ),
             AppQuickAction(
-              title: 'Academics',
-              subtitle: 'Courses & results',
-              icon: Icons.menu_book_outlined,
-              color: const Color(0xFF7C3AED),
-              onTap: () => _open(const AcademicsScreen()),
-            ),
-            AppQuickAction(
-              title: 'Finance',
-              subtitle: 'Fees & expenses',
-              icon: Icons.account_balance_outlined,
-              color: const Color(0xFFB45309),
-              onTap: () => _open(const FinanceManagementScreen()),
-            ),
-            AppQuickAction(
               title: 'Fee follow-ups',
               subtitle: 'Pending dues & WA',
               icon: Icons.notifications_active_outlined,
-              color: const Color(0xFFDC2626),
+              color: const Color(0xFFB45309),
               onTap: () => _open(const FeeDefaultersScreen()),
             ),
             AppQuickAction(
@@ -412,25 +396,25 @@ class _ManagementHomeState extends State<ManagementHome> {
               onTap: () => _open(const AnalyticsScreen()),
             ),
             AppQuickAction(
+              title: 'Timetable',
+              subtitle: 'Published periods',
+              icon: Icons.calendar_month_outlined,
+              color: const Color(0xFF2563EB),
+              onTap: () => _open(const TimetableScreen()),
+            ),
+            AppQuickAction(
+              title: 'Security audit',
+              subtitle: 'Logs & compliance',
+              icon: Icons.verified_user_outlined,
+              color: const Color(0xFF7C3AED),
+              onTap: () => _open(const AuditLogsScreen()),
+            ),
+            AppQuickAction(
               title: 'School setup',
               subtitle: 'Classes & subjects',
               icon: Icons.settings_suggest_outlined,
               color: const Color(0xFF475569),
               onTap: () => _open(const SchoolAdministrationScreen()),
-            ),
-            AppQuickAction(
-              title: 'Timetable',
-              subtitle: 'Published periods',
-              icon: Icons.calendar_month_outlined,
-              color: const Color(0xFF4F46E5),
-              onTap: () => _open(const TimetableScreen()),
-            ),
-            AppQuickAction(
-              title: 'Calendar',
-              subtitle: 'School events',
-              icon: Icons.event_note_outlined,
-              color: const Color(0xFFD97706),
-              onTap: () => _open(const SchoolCalendarScreen()),
             ),
           ],
         ),

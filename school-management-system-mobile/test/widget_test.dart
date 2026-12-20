@@ -7,6 +7,7 @@ import 'package:school_management_system_mobile/main.dart';
 import 'package:school_management_system_mobile/config/api_constants.dart';
 import 'package:school_management_system_mobile/config/role_style.dart';
 import 'package:school_management_system_mobile/models/user_model.dart';
+import 'package:school_management_system_mobile/screens/auth/welcome_opening_screen.dart';
 import 'package:school_management_system_mobile/services/auth_service.dart';
 import 'package:school_management_system_mobile/widgets/app_shell.dart';
 
@@ -14,6 +15,27 @@ void main() {
   testWidgets('App smoke test', (WidgetTester tester) async {
     await tester.pumpWidget(const SchoolApp());
     expect(find.byType(SchoolApp), findsOneWidget);
+  });
+
+  testWidgets('WelcomeOpeningScreen renders cleanly on phone and tablet', (
+    tester,
+  ) async {
+    var continued = false;
+    await tester.binding.setSurfaceSize(const Size(340, 720));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WelcomeOpeningScreen(onContinue: () => continued = true),
+      ),
+    );
+    expect(find.text('Why Schools Choose Nexora'), findsOneWidget);
+
+    await tester.binding.setSurfaceSize(const Size(860, 900));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enter School Portal'));
+    await tester.pump();
+    expect(continued, isTrue);
+
+    await tester.binding.setSurfaceSize(null);
   });
 
   testWidgets('AppShell mounts tabs on first visit and retains them', (

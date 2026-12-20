@@ -15,6 +15,8 @@ import { AcademicYear } from "../models/AcademicYear.js";
 import { Plan } from "../models/Plan.js";
 import { SubscriptionInvoice } from "../models/SubscriptionInvoice.js";
 import { PlatformSetting } from "../models/PlatformSetting.js";
+import { AuditLog } from "../models/AuditLog.js";
+import { Certificate } from "../models/Certificate.js";
 
 export const seedDB = async () => {
     try {
@@ -541,6 +543,93 @@ export const seedDB = async () => {
                     periodEnd: new Date("2025-12-31"),
                     notes: "Initial annual standard setup"
                 });
+            }
+        }
+
+        // 15. Seed Baseline Audit Journal Logs if empty
+        if (schoolId) {
+            const auditCount = await AuditLog.countDocuments({ schoolId });
+            if (auditCount === 0) {
+                const directorUser = await User.findOne({ schoolId, role: "DIRECTOR" }).select("_id name role");
+                const principalUser = await User.findOne({ schoolId, role: "PRINCIPAL" }).select("_id name role");
+                const teacherUser = await User.findOne({ schoolId, role: "TEACHER" }).select("_id name role");
+                const actorDefault = directorUser || principalUser;
+                if (actorDefault) {
+                    const seedEvents = [
+                        {
+                            userId: actorDefault._id,
+                            actorName: actorDefault.name,
+                            actorRole: actorDefault.role,
+                            actionEvent: "Initialized Academic Session 2026-27 & grading configuration",
+                            ipAddress: "127.0.0.1"
+                        },
+                        {
+                            userId: (principalUser || actorDefault)._id,
+                            actorName: (principalUser || actorDefault).name,
+                            actorRole: (principalUser || actorDefault).role,
+                            actionEvent: "Verified Term 1 examination schedule & CBSE report card scale",
+                            ipAddress: "127.0.0.1"
+                        },
+                        {
+                            userId: actorDefault._id,
+                            actorName: actorDefault.name,
+                            actorRole: actorDefault.role,
+                            actionEvent: "Enabled online Razorpay & UPI fee collection ledger",
+                            ipAddress: "127.0.0.1"
+                        },
+                        {
+                            userId: (teacherUser || actorDefault)._id,
+                            actorName: (teacherUser || actorDefault).name,
+                            actorRole: (teacherUser || actorDefault).role,
+                            actionEvent: "Published daily class attendance & homework assignments",
+                            ipAddress: "127.0.0.1"
+                        },
+                        {
+                            userId: actorDefault._id,
+                            actorName: actorDefault.name,
+                            actorRole: actorDefault.role,
+                            actionEvent: "Audited staff role permissions and parent portal sync",
+                            ipAddress: "127.0.0.1"
+                        }
+                    ];
+                    await AuditLog.insertMany(seedEvents.map((e) => ({ schoolId, ...e })));
+                }
+            }
+        }
+
+        // 16. Seed Sample Certificates for Student & Management Demos
+        if (schoolId && rahulStudent) {
+            const certCount = await Certificate.countDocuments({ schoolId });
+            if (certCount === 0) {
+                const directorUser = await User.findOne({ schoolId, role: "DIRECTOR" }).select("_id name");
+                const requesterId = rahulStudent.userId || directorUser?._id;
+                if (requesterId) {
+                    await Certificate.insertMany([
+                        {
+                            schoolId,
+                            studentId: rahulStudent._id,
+                            requestedBy: requesterId,
+                            certificateNumber: "CERT-2026-0001-ABC",
+                            type: "BONAFIDE",
+                            purpose: "Passport & National Scholarship verification",
+                            urgent: false,
+                            status: "ISSUED",
+                            remarks: "Verified by Registrar Office",
+                            issuedBy: directorUser?.name || "Principal Office",
+                            issuedAt: new Date("2026-08-18")
+                        },
+                        {
+                            schoolId,
+                            studentId: rahulStudent._id,
+                            requestedBy: requesterId,
+                            type: "CHARACTER",
+                            purpose: "Inter-School Olympiad registration",
+                            urgent: true,
+                            status: "PENDING",
+                            remarks: ""
+                        }
+                    ]);
+                }
             }
         }
 

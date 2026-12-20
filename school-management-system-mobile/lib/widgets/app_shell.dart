@@ -244,32 +244,49 @@ class _AppShellState extends State<AppShell> {
           ),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: IndexedStack(
-            index: _index,
-            children: [
-              for (var index = 0; index < widget.tabs.length; index++)
-                _visitedTabs.contains(index)
-                    ? widget.tabs[index].child
-                    : const SizedBox.shrink(),
-            ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxBodyWidth = constraints.maxWidth >= 960 ? 840.0 : 660.0;
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxBodyWidth),
+              child: IndexedStack(
+                index: _index,
+                children: [
+                  for (var index = 0; index < widget.tabs.length; index++)
+                    _visitedTabs.contains(index)
+                        ? widget.tabs[index].child
+                        : const SizedBox.shrink(),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: appSurface,
+          border: Border(top: BorderSide(color: appCardBorder, width: 1)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: NavigationBar(
+            height: 66,
+            selectedIndex: _index,
+            onDestinationSelected: (index) => setState(() {
+              _visitedTabs.add(index);
+              _index = index;
+            }),
+            destinations: widget.tabs
+                .map(
+                  (tab) => NavigationDestination(
+                    icon: Icon(tab.icon),
+                    label: tab.label,
+                  ),
+                )
+                .toList(),
           ),
         ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (index) => setState(() {
-          _visitedTabs.add(index);
-          _index = index;
-        }),
-        destinations: widget.tabs
-            .map(
-              (tab) =>
-                  NavigationDestination(icon: Icon(tab.icon), label: tab.label),
-            )
-            .toList(),
       ),
     );
   }

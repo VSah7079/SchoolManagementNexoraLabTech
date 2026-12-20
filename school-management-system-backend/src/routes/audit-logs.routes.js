@@ -1,12 +1,14 @@
 import { Router } from "express";
 import { AuditLog } from "../models/AuditLog.js";
-import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { verifyJWT, checkRole } from "../middlewares/auth.middleware.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
 
 const router = Router();
+const auditRoles = ["DIRECTOR", "PRINCIPAL", "ADMIN", "TEACHER", "SUPER_ADMIN"];
 router.use(verifyJWT);
+router.use(checkRole(auditRoles));
 
 // Get audit logs
 router.get("/", asyncHandler(async (req, res) => {

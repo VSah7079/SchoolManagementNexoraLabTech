@@ -355,6 +355,83 @@ class _SchoolServicesScreenState extends State<SchoolServicesScreen> {
     );
   }
 
+  Future<void> _updateRouteBatchStatus(String routeName) async {
+    final etaController = TextEditingController();
+    String nextStatus = 'ON_THE_WAY';
+    const statuses = [
+      'SCHEDULED',
+      'ON_THE_WAY',
+      'PICKED_UP',
+      'DROPPED_OFF',
+      'DELAYED',
+      'CANCELLED',
+    ];
+    final values = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Update $routeName'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: nextStatus,
+                decoration: const InputDecoration(labelText: 'Fleet trip status'),
+                items: statuses
+                    .map(
+                      (s) => DropdownMenuItem(
+                        value: s,
+                        child: Text(s.replaceAll('_', ' ')),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => nextStatus = v);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: etaController,
+                decoration: const InputDecoration(
+                  labelText: 'Estimated arrival (optional)',
+                  hintText: 'e.g. 8:15 AM',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, {
+                'status': nextStatus,
+                'estimatedArrival': etaController.text.trim(),
+              }),
+              child: const Text('Update all on route'),
+            ),
+          ],
+        ),
+      ),
+    );
+    etaController.dispose();
+    if (values == null) return;
+    final eta = values['estimatedArrival'] ?? '';
+    await _runAction(
+      () => ApiService.patch(
+        '/transport/routes/status',
+        token: _token,
+        body: {
+          'routeName': routeName,
+          'status': values['status'],
+          'estimatedArrival': eta.isEmpty ? null : eta,
+        },
+      ),
+      successMessage: 'Updated $routeName trip status.',
+    );
+  }
+
   Future<void> _runAction(
     Future<dynamic> Function() action, {
     required String successMessage,
@@ -494,59 +571,99 @@ class _SchoolServicesScreenState extends State<SchoolServicesScreen> {
     );
   }
 
-  Widget _transportList() => Column(
-    children: [
-      Padding(
-        padding: const EdgeInsets.all(12),
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            onPressed: _saving ? null : _createTransportAssignment,
-            icon: const Icon(Icons.add),
-            label: const Text('Assign student'),
+  Widget _transportList() {
+    final routeNames = _transportAssignments
+        .map((a) => a['routeName']?.toString() ?? '')
+        .where((r) => r.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${routeNames.length} active route${routeNames.length == 1 ? '' : 's'} • ${_transportAssignments.length} students',
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: _saving ? null : _createTransportAssignment,
+                icon: const Icon(Icons.add),
+                label: const Text('Assign student'),
+              ),
+            ],
           ),
         ),
-      ),
-      Expanded(
-        child: _transportAssignments.isEmpty
-            ? const Center(
-                child: AppEmptyCard(
-                  message: 'No students have a transport assignment.',
-                  icon: Icons.directions_bus_outlined,
-                ),
-              )
-            : ListView.builder(
-                itemCount: _transportAssignments.length,
-                itemBuilder: (context, index) {
-                  final assignment = _transportAssignments[index];
-                  final student = asMap(assignment['studentId']);
-                  return Card(
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 5,
-                    ),
-                    child: ListTile(
-                      title: Text(
-                        '${student['name'] ?? 'Student'} · ${assignment['routeName'] ?? 'Route'}',
-                      ),
-                      subtitle: Text(
-                        '${assignment['vehicleNumber'] ?? ''} · '
-                        '${assignment['status'] ?? 'SCHEDULED'} · '
-                        '${assignment['pickupTime'] ?? ''} → ${assignment['dropoffTime'] ?? ''}',
-                      ),
-                      isThreeLine: true,
-                      trailing: IconButton(
-                        tooltip: 'Update status and ETA',
+        if (routeNames.isNotEmpty)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Row(
+              children: routeNames
+                  .map(
+                    (route) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ActionChip(
+                        avatar: const Icon(
+                          Icons.directions_bus_filled_outlined,
+                          size: 16,
+                        ),
+                        label: Text('Update $route'),
                         onPressed: _saving
                             ? null
-                            : () => _updateTransport(assignment),
-                        icon: const Icon(Icons.edit_road_outlined),
+                            : () => _updateRouteBatchStatus(route),
                       ),
                     ),
-                  );
-                },
-              ),
-      ),
-    ],
-  );
+                  )
+                  .toList(),
+            ),
+          ),
+        Expanded(
+          child: _transportAssignments.isEmpty
+              ? const Center(
+                  child: AppEmptyCard(
+                    message: 'No students have a transport assignment.',
+                    icon: Icons.directions_bus_outlined,
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: _transportAssignments.length,
+                  itemBuilder: (context, index) {
+                    final assignment = _transportAssignments[index];
+                    final student = asMap(assignment['studentId']);
+                    return Card(
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      child: ListTile(
+                        title: Text(
+                          '${student['name'] ?? 'Student'} · ${assignment['routeName'] ?? 'Route'}',
+                        ),
+                        subtitle: Text(
+                          '${assignment['vehicleNumber'] ?? ''} · '
+                          '${assignment['status'] ?? 'SCHEDULED'} · '
+                          '${assignment['pickupTime'] ?? ''} → ${assignment['dropoffTime'] ?? ''}',
+                        ),
+                        isThreeLine: true,
+                        trailing: IconButton(
+                          tooltip: 'Update status and ETA',
+                          onPressed: _saving
+                              ? null
+                              : () => _updateTransport(assignment),
+                          icon: const Icon(Icons.edit_road_outlined),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
 }

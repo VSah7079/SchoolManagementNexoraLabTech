@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../config/palette.dart';
 import '../../config/role_style.dart';
 import '../../models/user_model.dart';
 import '../../services/api_service.dart';
@@ -14,6 +13,7 @@ import '../notices_screen.dart';
 import '../progress_reports_screen.dart';
 import '../school_calendar_screen.dart';
 import '../school_messages_screen.dart';
+import '../student_transport_screen.dart';
 import '../timetable_screen.dart';
 
 class ParentHome extends StatefulWidget {
@@ -35,6 +35,7 @@ class _ParentHomeState extends State<ParentHome> {
   List<Map<String, dynamic>> _results = [];
   List<Map<String, dynamic>> _homework = [];
   List<Map<String, dynamic>> _notices = [];
+  Map<String, dynamic> _transport = {};
 
   String get _token => widget.user.token!;
 
@@ -79,6 +80,13 @@ class _ParentHomeState extends State<ParentHome> {
         ).catchError((_) => []),
         ApiService.get('/academics/homework', token: _token).catchError((_) => []),
         ApiService.get('/communication/notices', token: _token).catchError((_) => []),
+        ApiService.get(
+          '/transport/me',
+          token: _token,
+          queryParameters: activeChildId != null && activeChildId.isNotEmpty
+              ? {'studentId': activeChildId}
+              : null,
+        ).catchError((_) => null),
       ]);
       if (!mounted) return;
       setState(() {
@@ -87,6 +95,7 @@ class _ParentHomeState extends State<ParentHome> {
         _results = asList(results[1]);
         _homework = asList(results[2]);
         _notices = asList(results[3]);
+        _transport = asMap(results[4]);
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -236,6 +245,24 @@ class _ParentHomeState extends State<ParentHome> {
               ),
             ],
           ),
+          if (_transport.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            AppCampusRowTile(
+              icon: Icons.directions_bus_filled_rounded,
+              color: const Color(0xFF0891B2),
+              title: _transport['routeName']?.toString() ?? 'School bus route',
+              subtitle:
+                  '${_transport['vehicleNumber'] ?? 'Bus'} • Pickup ${_transport['pickupStop'] ?? 'Stop'} (${_transport['pickupTime'] ?? ''})${(_transport['estimatedArrival']?.toString() ?? '').isNotEmpty ? ' • ETA ${_transport['estimatedArrival']}' : ''}',
+              badgeText:
+                  (_transport['status'] ?? 'SCHEDULED').toString().replaceAll('_', ' '),
+              badgeColor: const Color(0xFF0891B2),
+              onTap: () => _open(
+                StudentTransportScreen(
+                  initialStudentId: idOf(activeChild),
+                ),
+              ),
+            ),
+          ],
         ],
         if (_homework.isNotEmpty) ...[
           const SizedBox(height: 20),
@@ -303,6 +330,17 @@ class _ParentHomeState extends State<ParentHome> {
               icon: Icons.chat_bubble_outline,
               color: const Color(0xFF0891B2),
               onTap: () => _open(const SchoolMessagesScreen()),
+            ),
+            AppQuickAction(
+              title: 'School bus',
+              subtitle: 'Live route & stops',
+              icon: Icons.directions_bus_outlined,
+              color: const Color(0xFF0891B2),
+              onTap: () => _open(
+                StudentTransportScreen(
+                  initialStudentId: activeChild == null ? null : idOf(activeChild),
+                ),
+              ),
             ),
             AppQuickAction(
               title: 'Leave',

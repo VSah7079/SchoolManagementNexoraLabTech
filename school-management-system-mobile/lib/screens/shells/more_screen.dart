@@ -280,14 +280,14 @@ class MoreScreen extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 6),
                 Text(
-                  'Admissions, attendance, report cards, fees & live transport by NexoraLab Technologies.',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
+                  'Engineered by NexoraLab Technologies to deliver admissions, attendance, digital report cards, UPI fee management, and live parent sync in one unified cloud platform.',
+                  textAlign: TextAlign.justify,
+                  style: GoogleFonts.plusJakartaSans(
                     color: appTextMuted,
-                    fontSize: 10.5,
-                    height: 1.35,
+                    fontSize: 11,
+                    height: 1.5,
                   ),
                 ),
               ],
