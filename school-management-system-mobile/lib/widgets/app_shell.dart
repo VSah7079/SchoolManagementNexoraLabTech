@@ -8,6 +8,7 @@ import '../models/user_model.dart';
 import '../screens/global_search_screen.dart';
 import '../screens/notifications_screen.dart';
 import '../services/auth_service.dart';
+import 'nexora_brand.dart';
 
 class ShellTab {
   final String label;
@@ -111,18 +112,10 @@ class _AppShellState extends State<AppShell> {
         shape: Border(bottom: BorderSide(color: appCardBorder, width: 1)),
         title: Row(
           children: [
-            Container(
-              height: 36,
-              width: 36,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [const Color(0xFF0F2147), widget.role.color],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(widget.role.icon, color: Colors.white, size: 19),
+            NexoraBrandMark(
+              size: 38,
+              accentColor: widget.role.color,
+              borderRadius: 11,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -141,6 +134,12 @@ class _AppShellState extends State<AppShell> {
                   ),
                   Row(
                     children: [
+                      Icon(
+                        widget.role.icon,
+                        size: 11,
+                        color: widget.role.color,
+                      ),
+                      const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           '${widget.user.name} • ${widget.role.label}',

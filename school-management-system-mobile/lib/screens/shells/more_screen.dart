@@ -8,6 +8,7 @@ import '../../services/auth_service.dart';
 import '../../utils/json_utils.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/dashboard_kit.dart';
+import '../../widgets/nexora_brand.dart';
 import '../global_search_screen.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -260,10 +261,36 @@ class MoreScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Center(
-            child: Text(
-              'Nexora School Platform • v1.0.0',
-              style: GoogleFonts.outfit(color: appTextFaint, fontSize: 10),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: appSurface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: appCardBorder),
+            ),
+            child: Column(
+              children: [
+                const NexoraBrandLogo(height: 36),
+                const SizedBox(height: 10),
+                Text(
+                  'Flagship Cloud School ERP • v1.0.0',
+                  style: GoogleFonts.outfit(
+                    color: appTextStrong,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Admissions, attendance, report cards, fees & live transport by NexoraLab Technologies.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.outfit(
+                    color: appTextMuted,
+                    fontSize: 10.5,
+                    height: 1.35,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

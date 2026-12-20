@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../config/palette.dart';
 import '../config/role_style.dart';
+import 'nexora_brand.dart';
 
 export '../config/palette.dart'
     show
@@ -115,14 +116,15 @@ class AppHeroCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            const Color(0xFF0B1C3D),
-            const Color(0xFF152E5E),
+            const Color(0xFF070D1D),
+            const Color(0xFF122758),
             role.color,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
         boxShadow: [
           BoxShadow(
             color: role.color.withValues(alpha: 0.24),
@@ -179,8 +181,8 @@ class AppHeroCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(role.icon, color: Colors.white, size: 13),
-                          const SizedBox(width: 5),
+                          const NexoraBrandMark(size: 16, framed: false),
+                          const SizedBox(width: 6),
                           Text(
                             '${role.label.toUpperCase()} PORTAL',
                             style: GoogleFonts.outfit(

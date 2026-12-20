@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:label="school_management_system_mobile"
+        android:label="Nexora School"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

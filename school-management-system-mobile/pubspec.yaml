@@ -71,6 +71,9 @@ flutter:
 
   assets:
     - assets/images/school_teacher.jpg
+    - assets/images/nexora_mark.png
+    - assets/images/nexora_logo.png
+    - assets/images/nexora_logo_dark.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:
