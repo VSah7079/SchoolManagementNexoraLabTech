@@ -122,7 +122,7 @@ class _ServerConfigModalState extends State<ServerConfigModal> {
                 ),
               ),
               ActionChip(
-                label: const Text('Localhost (Port 5000)'),
+                label: const Text('Localhost / USB (Port 5001)'),
                 onPressed: () => setState(
                   () => _urlController.text = ApiConstants.defaultLocalhostUrl,
                 ),

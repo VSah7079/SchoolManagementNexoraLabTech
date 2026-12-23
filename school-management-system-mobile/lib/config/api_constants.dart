@@ -5,8 +5,8 @@ class ApiConstants {
   static const String keyCustomBaseUrl = "custom_base_url";
 
   // Default endpoints
-  static const String defaultEmulatorUrl = "http://10.0.2.2:5000/api/v1";
-  static const String defaultLocalhostUrl = "http://localhost:5000/api/v1";
+  static const String defaultEmulatorUrl = "http://10.0.2.2:5001/api/v1";
+  static const String defaultLocalhostUrl = "http://localhost:5001/api/v1";
   static const String _buildTimeBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
   );
