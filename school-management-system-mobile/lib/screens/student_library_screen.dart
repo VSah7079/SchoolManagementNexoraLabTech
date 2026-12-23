@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
@@ -13,6 +14,7 @@ class StudentLibraryScreen extends StatefulWidget {
 }
 
 class _StudentLibraryScreenState extends State<StudentLibraryScreen> {
+  int _selectedTab = 0;
   bool _loading = true;
   String? _error;
   String? _requestingBookId;
@@ -69,9 +71,7 @@ class _StudentLibraryScreenState extends State<StudentLibraryScreen> {
         body: {'bookId': bookId},
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Book request sent to the library.')),
-      );
+      _showMessage('Book request sent to the library.');
       await _load();
     } on ApiException catch (error) {
       if (mounted) _showMessage(error.message);
@@ -98,87 +98,186 @@ class _StudentLibraryScreenState extends State<StudentLibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Library'),
-          actions: [
-            IconButton(
-              tooltip: 'Refresh',
-              onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Book catalog'),
-              Tab(text: 'My loans'),
-            ],
+    const accent = Color(0xFF0D9488);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('School Library'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: _loading ? null : _load,
+            icon: const Icon(Icons.refresh_rounded),
           ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppPageBanner(
+                      icon: Icons.local_library_rounded,
+                      title: 'Digital Library',
+                      subtitle:
+                          'Browse campus books, check copy availability, and manage loans.',
+                      accent: accent,
+                      pills: [
+                        AppBannerPill(
+                          icon: Icons.menu_book_rounded,
+                          label: '${_books.length} Titles',
+                        ),
+                        AppBannerPill(
+                          icon: Icons.bookmark_added_rounded,
+                          label: '${_loans.length} My Loans',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    AppSegmentedBar<int>(
+                      selected: _selectedTab,
+                      accent: accent,
+                      onChanged: (value) =>
+                          setState(() => _selectedTab = value),
+                      options: const [
+                        (
+                          value: 0,
+                          label: 'Book catalog',
+                          icon: Icons.menu_book_outlined,
+                        ),
+                        (
+                          value: 1,
+                          label: 'My loans',
+                          icon: Icons.bookmark_border_rounded,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppErrorView(message: _error!, onRetry: _load),
+                ),
+              )
+            else if (_selectedTab == 0)
+              _catalogSliver()
+            else
+              _myLoansSliver(),
+          ],
         ),
-        body: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-            ? AppErrorView(message: _error!, onRetry: _load)
-            : TabBarView(children: [_catalog(), _myLoans()]),
       ),
     );
   }
 
-  Widget _catalog() {
+  Widget _catalogSliver() {
     if (_books.isEmpty) {
-      return const Center(
-        child: AppEmptyCard(
-          message: 'No books are available in the school catalog yet.',
-          icon: Icons.local_library_outlined,
+      return const SliverPadding(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverToBoxAdapter(
+          child: AppEmptyCard(
+            message: 'No books are available in the school catalog yet.',
+            icon: Icons.local_library_outlined,
+          ),
         ),
       );
     }
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      sliver: SliverList.separated(
         itemCount: _books.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           final book = _books[index];
           final id = idOf(book);
           final copies = asNumber(book['availableCopies']).toInt();
           final activeLoan = _hasActiveLoan(id);
           final busy = _requestingBookId == id;
-          return Card(
-            child: ListTile(
-              leading: const CircleAvatar(
-                child: Icon(Icons.menu_book_outlined),
-              ),
-              title: Text(book['title']?.toString() ?? 'Untitled book'),
-              subtitle: Text(
-                [
-                      book['author']?.toString(),
-                      book['category']?.toString(),
-                      '$copies available',
-                    ]
-                    .whereType<String>()
-                    .where((text) => text.isNotEmpty)
-                    .join(' • '),
-              ),
-              isThreeLine: true,
-              trailing: activeLoan
-                  ? const Chip(label: Text('Requested / issued'))
-                  : FilledButton.tonal(
-                      onPressed: copies == 0 || busy
-                          ? null
-                          : () => _requestBook(book),
-                      child: busy
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(copies == 0 ? 'Unavailable' : 'Request'),
-                    ),
+          final accent = copies > 0
+              ? const Color(0xFF0D9488)
+              : const Color(0xFF64748B);
+
+          return AppCard(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.menu_book_rounded, color: accent, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        book['title']?.toString() ?? 'Untitled book',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          color: appTextStrong,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        [
+                              book['author']?.toString(),
+                              book['category']?.toString(),
+                              '$copies available',
+                            ]
+                            .whereType<String>()
+                            .where((text) => text.isNotEmpty)
+                            .join(' • '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: appTextMuted,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (activeLoan)
+                  const AppStatusPill(
+                    label: 'REQUESTED',
+                    color: Color(0xFF2563EB),
+                  )
+                else
+                  FilledButton.tonal(
+                    onPressed: copies == 0 || busy
+                        ? null
+                        : () => _requestBook(book),
+                    child: busy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(copies == 0 ? 'Out' : 'Request'),
+                  ),
+              ],
             ),
           );
         },
@@ -186,38 +285,43 @@ class _StudentLibraryScreenState extends State<StudentLibraryScreen> {
     );
   }
 
-  Widget _myLoans() {
+  Widget _myLoansSliver() {
     if (_loans.isEmpty) {
-      return const Center(
-        child: AppEmptyCard(
-          message: 'You do not have any book requests or loans.',
-          icon: Icons.bookmark_border,
+      return const SliverPadding(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverToBoxAdapter(
+          child: AppEmptyCard(
+            message: 'You do not have any book requests or loans.',
+            icon: Icons.bookmark_border_rounded,
+          ),
         ),
       );
     }
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      sliver: SliverList.separated(
         itemCount: _loans.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           final loan = _loans[index];
           final book = asMap(loan['bookId']);
-          final status = loan['status']?.toString() ?? 'REQUESTED';
-          return Card(
-            child: ListTile(
-              leading: const Icon(Icons.bookmark_added_outlined),
-              title: Text(book['title']?.toString() ?? 'Library book'),
-              subtitle: Text(
-                [
-                  'Status: $status',
-                  if (asDate(loan['dueAt']).isNotEmpty)
-                    'Due ${asDate(loan['dueAt'])}',
-                ].join(' • '),
-              ),
-            ),
+          final status = (loan['status']?.toString() ?? 'REQUESTED')
+              .toUpperCase();
+          final color = status == 'ISSUED'
+              ? const Color(0xFF2563EB)
+              : status == 'RETURNED'
+              ? const Color(0xFF059669)
+              : const Color(0xFFD97706);
+
+          return AppCampusRowTile(
+            icon: Icons.bookmark_added_rounded,
+            color: color,
+            title: book['title']?.toString() ?? 'Library book',
+            subtitle: asDate(loan['dueAt']).isNotEmpty
+                ? 'Due ${asDate(loan['dueAt'])}'
+                : 'Awaiting librarian confirmation',
+            badgeText: status,
+            badgeColor: color,
           );
         },
       ),

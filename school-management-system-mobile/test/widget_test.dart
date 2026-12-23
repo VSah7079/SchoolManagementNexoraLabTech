@@ -90,6 +90,49 @@ void main() {
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                const AppPageBanner(
+                  icon: Icons.school_rounded,
+                  title: 'Executive School Module Banner',
+                  subtitle: 'Testing responsive header layout on very narrow screens.',
+                  pills: [
+                    AppBannerPill(icon: Icons.layers_rounded, label: '24 Entries'),
+                    AppBannerPill(icon: Icons.verified_rounded, label: 'Synced'),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                AppSegmentedBar<int>(
+                  selected: 0,
+                  onChanged: (_) {},
+                  options: const [
+                    (value: 0, label: 'Students (120)', icon: Icons.person_outline_rounded),
+                    (value: 1, label: 'Teachers (18)', icon: Icons.school_outlined),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                AppFilterChipBar<String>(
+                  selected: 'ALL',
+                  onSelected: (_) {},
+                  items: const [
+                    (value: 'ALL', label: 'All'),
+                    (value: 'PENDING', label: 'Pending'),
+                    (value: 'APPROVED', label: 'Approved'),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                AppSearchField(
+                  hintText: 'Search directory or records',
+                  onChanged: (_) {},
+                ),
+                const SizedBox(height: 10),
+                const AppCampusRowTile(
+                  icon: Icons.how_to_reg_rounded,
+                  color: Color(0xFF059669),
+                  title: 'Aarav Sharma',
+                  subtitle: 'Class 8 • Section A',
+                  badgeText: 'ACTIVE',
+                  badgeColor: Color(0xFF059669),
+                ),
               ],
             ),
           ),
@@ -98,6 +141,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Approval center'), findsOneWidget);
+    expect(find.text('Executive School Module Banner'), findsOneWidget);
 
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.pumpAndSettle();

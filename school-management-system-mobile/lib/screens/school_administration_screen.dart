@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../models/user_model.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../utils/json_utils.dart';
+import '../widgets/dashboard_kit.dart';
 
 class SchoolAdministrationScreen extends StatefulWidget {
   const SchoolAdministrationScreen({super.key});
@@ -47,6 +50,22 @@ class _SchoolAdministrationScreenState
     _ => '/school/academic-years',
   };
 
+  IconData get _sectionIcon => switch (_selectedSection) {
+    0 => Icons.account_balance_rounded,
+    1 => Icons.class_rounded,
+    2 => Icons.meeting_room_rounded,
+    3 => Icons.menu_book_rounded,
+    _ => Icons.event_available_rounded,
+  };
+
+  Color get _sectionAccent => switch (_selectedSection) {
+    0 => const Color(0xFF2563EB),
+    1 => const Color(0xFF0D9488),
+    2 => const Color(0xFF7C3AED),
+    3 => const Color(0xFFD97706),
+    _ => const Color(0xFF059669),
+  };
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -57,10 +76,10 @@ class _SchoolAdministrationScreenState
       if (!mounted) return;
       setState(() {
         if (_selectedSection == 0) {
-          _profile = _asMap(response);
+          _profile = asMap(response);
           _records = [];
         } else {
-          _records = _asList(response);
+          _records = asList(response);
         }
         _loading = false;
       });
@@ -77,19 +96,6 @@ class _SchoolAdministrationScreenState
         _loading = false;
       });
     }
-  }
-
-  Map<String, dynamic> _asMap(dynamic value) {
-    if (value is Map) return Map<String, dynamic>.from(value);
-    return {};
-  }
-
-  List<Map<String, dynamic>> _asList(dynamic value) {
-    if (value is! List) return [];
-    return value
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
   }
 
   Future<Map<String, String>?> _showForm({
@@ -477,12 +483,13 @@ class _SchoolAdministrationScreenState
     if (!_canManage) {
       return Scaffold(
         appBar: AppBar(title: const Text('School administration')),
-        body: const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Only a director or principal can manage school settings.',
-              textAlign: TextAlign.center,
+        body: const Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(
+            child: AppEmptyCard(
+              icon: Icons.lock_outline_rounded,
+              message:
+                  'Only a director or principal can manage school settings.',
             ),
           ),
         ),
@@ -490,46 +497,100 @@ class _SchoolAdministrationScreenState
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('School administration'),
-            Text(
-              'Manage your campus setup',
-              style: TextStyle(fontSize: 11, color: Color(0xFF718096)),
-            ),
-          ],
-        ),
-      ),
-      body: Column(
-        children: [
-          SizedBox(
-            height: 54,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              itemCount: _sections.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) => ChoiceChip(
-                label: Text(_sections[index]),
-                selected: _selectedSection == index,
-                onSelected: (_) {
-                  setState(() => _selectedSection = index);
-                  _load();
-                },
+      appBar: AppBar(title: const Text('School Administration')),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppPageBanner(
+                      icon: _sectionIcon,
+                      title: 'Campus Setup',
+                      subtitle:
+                          'Configure institutional profile, classes, sections, subjects, and terms.',
+                      accent: _sectionAccent,
+                      pills: [
+                        AppBannerPill(
+                          icon: _sectionIcon,
+                          label: _sections[_selectedSection],
+                        ),
+                        if (_selectedSection > 0)
+                          AppBannerPill(
+                            icon: Icons.layers_rounded,
+                            label: '${_records.length} Configured',
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    AppFilterChipBar<int>(
+                      selected: _selectedSection,
+                      accent: _sectionAccent,
+                      onSelected: (index) {
+                        setState(() => _selectedSection = index);
+                        _load();
+                      },
+                      items: List.generate(
+                        _sections.length,
+                        (index) => (value: index, label: _sections[index]),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          Expanded(child: _buildBody()),
-        ],
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppErrorView(message: _error!, onRetry: _load),
+                ),
+              )
+            else if (_selectedSection == 0)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+                sliver: SliverToBoxAdapter(child: _buildProfile()),
+              )
+            else if (_records.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppEmptyCard(
+                    icon: _sectionIcon,
+                    message:
+                        'No ${_sections[_selectedSection].toLowerCase()} configured yet.',
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+                sliver: SliverList.separated(
+                  itemCount: _records.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) =>
+                      _buildRecordCard(_records[index]),
+                ),
+              ),
+          ],
+        ),
       ),
       floatingActionButton: _selectedSection == 0
           ? FloatingActionButton.extended(
               heroTag: null,
               onPressed: _saving ? null : _editProfile,
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('Edit profile'),
+              label: Text(_saving ? 'Saving...' : 'Edit profile'),
             )
           : FloatingActionButton.extended(
               heroTag: null,
@@ -540,133 +601,127 @@ class _SchoolAdministrationScreenState
     );
   }
 
-  Widget _buildBody() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _load,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Try again'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (_selectedSection == 0) return _buildProfile();
-    return _buildRecords();
-  }
-
   Widget _buildProfile() {
-    final fields = <(String, String)>[
-      ('School name', _value('name')),
-      ('Email', _value('email')),
-      ('Phone', _value('phone')),
-      ('Address', _value('address')),
+    final fields = <(String, String, IconData)>[
+      ('School name', _value('name'), Icons.account_balance_outlined),
+      ('Official email', _value('email'), Icons.email_outlined),
+      ('Phone number', _value('phone'), Icons.phone_outlined),
+      ('Campus address', _value('address'), Icons.location_on_outlined),
       (
         'City / State',
         [
           _value('city'),
           _value('state'),
         ].where((value) => value.isNotEmpty).join(', '),
+        Icons.map_outlined,
       ),
-      ('Affiliation board', _value('affiliationBoard')),
-      ('Principal', _value('principalName')),
-    ];
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF10213D), Color(0xFF2563EB)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+      ('Affiliation board', _value('affiliationBoard'), Icons.verified_outlined),
+      ('Principal', _value('principalName'), Icons.person_outline_rounded),
+      ('About school', _value('description'), Icons.info_outline_rounded),
+    ].where((field) => field.$2.isNotEmpty).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppCard(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.account_balance_rounded,
+                  color: Color(0xFF2563EB),
+                  size: 24,
+                ),
               ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  backgroundColor: Colors.white24,
-                  child: Icon(
-                    Icons.account_balance_rounded,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    _value('name').isEmpty ? 'School profile' : _value('name'),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _value('name').isEmpty ? 'School profile' : _value('name'),
+                      style: GoogleFonts.outfit(
+                        color: appTextStrong,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
+                    if (_value('affiliationBoard').isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      AppStatusPill(
+                        label: _value('affiliationBoard'),
+                        color: const Color(0xFF2563EB),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (fields.isEmpty)
+          const AppEmptyCard(
+            icon: Icons.account_balance_outlined,
+            message: 'Tap Edit profile to configure campus identity details.',
+          )
+        else
+          ...fields.map(
+            (field) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: AppCard(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: appSurfaceMuted,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: appCardBorder),
+                      ),
+                      child: Icon(field.$3, size: 18, color: appTextMuted),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            field.$1,
+                            style: GoogleFonts.plusJakartaSans(
+                              color: appTextFaint,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            field.$2,
+                            style: GoogleFonts.plusJakartaSans(
+                              color: appTextStrong,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 14),
-          ...fields
-              .where((field) => field.$2.isNotEmpty)
-              .map(
-                (field) => Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.chevron_right_rounded),
-                    title: Text(field.$1),
-                    subtitle: Text(field.$2),
-                  ),
-                ),
-              ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRecords() {
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: _records.isEmpty
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(28),
-              children: [
-                const SizedBox(height: 90),
-                const Icon(Icons.settings_suggest_outlined, size: 52),
-                const SizedBox(height: 12),
-                Text(
-                  'No ${_sections[_selectedSection].toLowerCase()} yet.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Add your first record to set up this school section.',
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            )
-          : ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
-              itemCount: _records.length,
-              itemBuilder: (context, index) =>
-                  _buildRecordCard(_records[index]),
-            ),
+      ],
     );
   }
 
@@ -700,47 +755,86 @@ class _SchoolAdministrationScreenState
       _ => [
         if (item['startDate'] != null) _date(item['startDate']),
         if (item['endDate'] != null) _date(item['endDate']),
-        item['status']?.toString() ?? '',
-      ].where((value) => value.isNotEmpty).join(' • '),
+      ].where((value) => value.isNotEmpty).join(' – '),
     };
     final id = item['_id']?.toString() ?? item['id']?.toString() ?? '';
     final isActive = item['status']?.toString().toUpperCase() == 'ACTIVE';
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.1),
-          child: Icon(switch (_selectedSection) {
-            1 => Icons.class_outlined,
-            2 => Icons.meeting_room_outlined,
-            3 => Icons.menu_book_outlined,
-            _ => Icons.event_available_outlined,
-          }, color: const Color(0xFF2563EB)),
-        ),
-        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: PopupMenuButton<String>(
-          onSelected: (action) {
-            if (action == 'edit') _editRecord(item);
-            if (action == 'activate' && id.isNotEmpty) _activateYear(item);
-          },
-          itemBuilder: (context) => [
-            if (!isYear)
-              const PopupMenuItem(value: 'edit', child: Text('Edit')),
-            if (isYear && !isActive)
-              const PopupMenuItem(
-                value: 'activate',
-                child: Text('Make active'),
-              ),
-            if (isYear && isActive)
-              const PopupMenuItem(
-                enabled: false,
-                value: 'active',
-                child: Text('Active academic year'),
-              ),
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: _sectionAccent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(_sectionIcon, color: _sectionAccent, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    color: appTextStrong,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      color: appTextMuted,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (isYear && item['status'] != null) ...[
+            const SizedBox(width: 8),
+            AppStatusPill(
+              label: item['status'].toString().toUpperCase(),
+              color: isActive
+                  ? const Color(0xFF059669)
+                  : const Color(0xFF64748B),
+            ),
           ],
-        ),
+          PopupMenuButton<String>(
+            tooltip: 'Options',
+            onSelected: (action) {
+              if (action == 'edit') _editRecord(item);
+              if (action == 'activate' && id.isNotEmpty) _activateYear(item);
+            },
+            itemBuilder: (context) => [
+              if (!isYear)
+                const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              if (isYear && !isActive)
+                const PopupMenuItem(
+                  value: 'activate',
+                  child: Text('Make active'),
+                ),
+              if (isYear && isActive)
+                const PopupMenuItem(
+                  enabled: false,
+                  value: 'active',
+                  child: Text('Active academic year'),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

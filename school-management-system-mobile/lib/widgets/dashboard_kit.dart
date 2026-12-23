@@ -1042,3 +1042,263 @@ class AppPageBanner extends StatelessWidget {
     );
   }
 }
+
+/// Translucent status pill designed for dark gradients in [AppPageBanner].
+class AppBannerPill extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final Color tint;
+
+  const AppBannerPill({
+    super.key,
+    required this.label,
+    this.icon,
+    this.tint = Colors.white,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: tint.withValues(alpha: 0.24)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: Colors.white),
+            const SizedBox(width: 5),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.plusJakartaSans(
+                color: Colors.white,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sleek, compact search input bar matching the Nexora Executive theme.
+class AppSearchField extends StatelessWidget {
+  final String hintText;
+  final ValueChanged<String> onChanged;
+  final TextEditingController? controller;
+  final VoidCallback? onClear;
+
+  const AppSearchField({
+    super.key,
+    required this.hintText,
+    required this.onChanged,
+    this.controller,
+    this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      decoration: BoxDecoration(
+        color: appSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: appCardBorder),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F2147).withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+      ),
+      child: TextField(
+        controller: controller,
+        onChanged: onChanged,
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: appTextStrong,
+        ),
+        decoration: InputDecoration(
+          isDense: true,
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
+          prefixIcon: Icon(Icons.search_rounded, size: 19, color: appTextMuted),
+          suffixIcon: onClear != null
+              ? IconButton(
+                  tooltip: 'Clear search',
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 18,
+                    color: appTextMuted,
+                  ),
+                  onPressed: onClear,
+                )
+              : null,
+          hintText: hintText,
+          hintStyle: GoogleFonts.plusJakartaSans(
+            fontSize: 12.5,
+            color: appTextFaint,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sleek segmented pill switcher used across multi-view module screens.
+class AppSegmentedBar<T> extends StatelessWidget {
+  final List<({T value, String label, IconData? icon})> options;
+  final T selected;
+  final ValueChanged<T> onChanged;
+  final Color accent;
+
+  const AppSegmentedBar({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+    this.accent = const Color(0xFF2563EB),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: appSurfaceMuted,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: appCardBorder),
+      ),
+      child: Row(
+        children: options.map((opt) {
+          final isSelected = opt.value == selected;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(opt.value),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected ? accent : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: accent.withValues(alpha: 0.22),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (opt.icon != null) ...[
+                      Icon(
+                        opt.icon,
+                        size: 15,
+                        color: isSelected ? Colors.white : appTextMuted,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        opt.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected ? Colors.white : appTextMuted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+/// Horizontal scrollable pill filter bar for stages, statuses, or categories.
+class AppFilterChipBar<T> extends StatelessWidget {
+  final List<({T value, String label})> items;
+  final T selected;
+  final ValueChanged<T> onSelected;
+  final Color accent;
+
+  const AppFilterChipBar({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.onSelected,
+    this.accent = const Color(0xFF2563EB),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 36,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final item = items[index];
+          final active = item.value == selected;
+          return Material(
+            color: active ? accent : appSurface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+              side: BorderSide(color: active ? accent : appCardBorder),
+            ),
+            child: InkWell(
+              onTap: () => onSelected(item.value),
+              borderRadius: BorderRadius.circular(999),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 13),
+                child: Center(
+                  child: Text(
+                    item.label,
+                    style: GoogleFonts.outfit(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: active ? Colors.white : appTextMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

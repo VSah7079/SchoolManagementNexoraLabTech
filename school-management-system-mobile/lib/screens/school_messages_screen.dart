@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../models/user_model.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../utils/json_utils.dart';
+import '../widgets/dashboard_kit.dart';
 
 class SchoolMessagesScreen extends StatefulWidget {
   const SchoolMessagesScreen({super.key});
@@ -13,7 +16,9 @@ class SchoolMessagesScreen extends StatefulWidget {
 }
 
 class _SchoolMessagesScreenState extends State<SchoolMessagesScreen> {
+  final TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> _contacts = [];
+  String _search = '';
   bool _loading = true;
   String? _error;
 
@@ -24,6 +29,12 @@ class _SchoolMessagesScreenState extends State<SchoolMessagesScreen> {
   void initState() {
     super.initState();
     _loadContacts();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadContacts() async {
@@ -38,7 +49,7 @@ class _SchoolMessagesScreenState extends State<SchoolMessagesScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _contacts = _asList(response);
+        _contacts = asList(response);
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -56,87 +67,191 @@ class _SchoolMessagesScreenState extends State<SchoolMessagesScreen> {
     }
   }
 
-  List<Map<String, dynamic>> _asList(dynamic value) {
-    if (value is! List) return [];
-    return value
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
+  List<Map<String, dynamic>> get _visibleContacts {
+    final term = _search.trim().toLowerCase();
+    if (term.isEmpty) return _contacts;
+    return _contacts.where((c) {
+      return [
+        c['name'],
+        c['role'],
+        c['email'],
+      ].join(' ').toLowerCase().contains(term);
+    }).toList();
   }
+
+  Color _roleColor(String role) => switch (role.toUpperCase()) {
+    'DIRECTOR' || 'PRINCIPAL' => const Color(0xFF4F46E5),
+    'TEACHER' => const Color(0xFF0D9488),
+    'PARENT' => const Color(0xFFD97706),
+    _ => const Color(0xFF2563EB),
+  };
 
   @override
   Widget build(BuildContext context) {
+    final contacts = _visibleContacts;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('School messages'),
+        title: const Text('School Messages'),
         actions: [
           IconButton(
             tooltip: 'Refresh contacts',
             onPressed: _loading ? null : _loadContacts,
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
+      body: RefreshIndicator(
+        onRefresh: _loadContacts,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              sliver: SliverToBoxAdapter(
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(_error!, textAlign: TextAlign.center),
+                    AppPageBanner(
+                      icon: Icons.chat_bubble_rounded,
+                      title: 'Campus Messaging',
+                      subtitle:
+                          'Direct communication with faculty, administration, and parents.',
+                      accent: const Color(0xFF0284C7),
+                      pills: [
+                        AppBannerPill(
+                          icon: Icons.people_outline_rounded,
+                          label: '${_contacts.length} Contacts',
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: _loadContacts,
-                      child: const Text('Retry'),
+                    AppSearchField(
+                      controller: _searchController,
+                      hintText: 'Search name or role',
+                      onChanged: (value) => setState(() => _search = value),
+                      onClear: _search.isEmpty
+                          ? null
+                          : () {
+                              _searchController.clear();
+                              setState(() => _search = '');
+                            },
                     ),
                   ],
                 ),
               ),
-            )
-          : _contacts.isEmpty
-          ? const Center(child: Text('No school contacts are available.'))
-          : RefreshIndicator(
-              onRefresh: _loadContacts,
-              child: ListView.builder(
-                physics: const AlwaysScrollableScrollPhysics(),
-                itemCount: _contacts.length,
-                itemBuilder: (context, index) {
-                  final contact = _contacts[index];
-                  final id = contact['_id']?.toString() ?? '';
-                  if (id.isEmpty) return const SizedBox.shrink();
-                  return ListTile(
-                    leading: CircleAvatar(
-                      child: Icon(
-                        contact['role'] == 'TEACHER' ||
-                                contact['role'] == 'DIRECTOR' ||
-                                contact['role'] == 'PRINCIPAL'
-                            ? Icons.school_outlined
-                            : Icons.person_outline,
-                      ),
-                    ),
-                    title: Text(
-                      contact['name']?.toString() ?? 'School contact',
-                    ),
-                    subtitle: Text(contact['role']?.toString() ?? ''),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => _ConversationScreen(
-                            contact: contact,
-                            currentUserId: _user.id,
-                            token: _token,
+            ),
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppErrorView(message: _error!, onRetry: _loadContacts),
+                ),
+              )
+            else if (contacts.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppEmptyCard(
+                    icon: Icons.forum_outlined,
+                    message: _search.isEmpty
+                        ? 'No school contacts are available right now.'
+                        : 'No contacts match "$_search".',
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                sliver: SliverList.separated(
+                  itemCount: contacts.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final contact = contacts[index];
+                    final id = contact['_id']?.toString() ?? '';
+                    if (id.isEmpty) return const SizedBox.shrink();
+                    final name =
+                        contact['name']?.toString() ?? 'School contact';
+                    final role = (contact['role']?.toString() ?? 'MEMBER')
+                        .toUpperCase();
+                    final accent = _roleColor(role);
+                    return Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => _ConversationScreen(
+                                contact: contact,
+                                currentUserId: _user.id,
+                                token: _token,
+                                accent: accent,
+                              ),
+                            ),
+                          );
+                        },
+                        child: AppCard(
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  initialOf(name),
+                                  style: GoogleFonts.outfit(
+                                    color: accent,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.outfit(
+                                        color: appTextStrong,
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    AppStatusPill(label: role, color: accent),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: appTextFaint,
+                              ),
+                            ],
                           ),
                         ),
-                      );
-                    },
-                  );
-                },
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -146,11 +261,13 @@ class _ConversationScreen extends StatefulWidget {
     required this.contact,
     required this.currentUserId,
     required this.token,
+    required this.accent,
   });
 
   final Map<String, dynamic> contact;
   final String currentUserId;
   final String token;
+  final Color accent;
 
   @override
   State<_ConversationScreen> createState() => _ConversationScreenState();
@@ -189,7 +306,7 @@ class _ConversationScreenState extends State<_ConversationScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _messages = _asList(response);
+        _messages = asList(response);
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -207,15 +324,7 @@ class _ConversationScreenState extends State<_ConversationScreen> {
     }
   }
 
-  List<Map<String, dynamic>> _asList(dynamic value) {
-    if (value is! List) return [];
-    return value
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
-  }
-
-  String _idOf(dynamic value) {
+  String _idOfValue(dynamic value) {
     if (value is Map) {
       return value['_id']?.toString() ?? value['id']?.toString() ?? '';
     }
@@ -255,15 +364,50 @@ class _ConversationScreenState extends State<_ConversationScreen> {
   @override
   Widget build(BuildContext context) {
     final contactName = widget.contact['name']?.toString() ?? 'School contact';
+    final role = widget.contact['role']?.toString() ?? '';
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        titleSpacing: 0,
+        title: Row(
           children: [
-            Text(contactName),
-            Text(
-              widget.contact['role']?.toString() ?? '',
-              style: Theme.of(context).textTheme.labelSmall,
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: widget.accent.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                initialOf(contactName),
+                style: GoogleFonts.outfit(
+                  color: widget.accent,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    contactName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (role.isNotEmpty)
+                    Text(
+                      role,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: appTextFaint,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ],
         ),
@@ -271,45 +415,55 @@ class _ConversationScreenState extends State<_ConversationScreen> {
           IconButton(
             tooltip: 'Refresh conversation',
             onPressed: _loading ? null : _loadMessages,
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
       body: Column(
         children: [
           Expanded(child: _buildMessages()),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _messageController,
-                      minLines: 1,
-                      maxLines: 4,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText: 'Write a message',
-                        border: OutlineInputBorder(),
+          Container(
+            decoration: BoxDecoration(
+              color: appSurface,
+              border: Border(top: BorderSide(color: appCardBorder)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _messageController,
+                        minLines: 1,
+                        maxLines: 4,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          hintText: 'Message $contactName...',
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 11,
+                          ),
+                        ),
+                        onSubmitted: (_) => _send(),
                       ),
-                      onSubmitted: (_) => _send(),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    tooltip: 'Send message',
-                    onPressed: _sending ? null : _send,
-                    icon: _sending
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.send),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      tooltip: 'Send message',
+                      onPressed: _sending ? null : _send,
+                      icon: _sending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.send_rounded, size: 19),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -321,32 +475,32 @@ class _ConversationScreenState extends State<_ConversationScreen> {
   Widget _buildMessages() {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(_error!, textAlign: TextAlign.center),
-            ),
-            OutlinedButton(
-              onPressed: _loadMessages,
-              child: const Text('Retry'),
-            ),
-          ],
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Center(
+          child: AppErrorView(message: _error!, onRetry: _loadMessages),
         ),
       );
     }
     if (_messages.isEmpty) {
-      return const Center(child: Text('Start the conversation.'));
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(
+          child: AppEmptyCard(
+            icon: Icons.chat_bubble_outline_rounded,
+            message: 'No messages yet. Say hello to start this thread.',
+          ),
+        ),
+      );
     }
-    return ListView.builder(
+    return ListView.separated(
       reverse: true,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       itemCount: _messages.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final message = _messages[_messages.length - 1 - index];
-        final isMine = _idOf(message['senderId']) == widget.currentUserId;
+        final isMine = _idOfValue(message['senderId']) == widget.currentUserId;
         final createdAt = DateTime.tryParse(
           message['createdAt']?.toString() ?? '',
         );
@@ -356,31 +510,46 @@ class _ConversationScreenState extends State<_ConversationScreen> {
             constraints: BoxConstraints(
               maxWidth: MediaQuery.sizeOf(context).width * 0.78,
             ),
-            child: Card(
-              color: isMine
-                  ? Theme.of(context).colorScheme.primaryContainer
-                  : Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: isMine ? const Color(0xFF2563EB) : appSurface,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(18),
+                  topRight: const Radius.circular(18),
+                  bottomLeft: Radius.circular(isMine ? 18 : 5),
+                  bottomRight: Radius.circular(isMine ? 5 : 18),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(message['text']?.toString() ?? ''),
-                    ),
-                    if (createdAt != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        DateFormat('h:mm a').format(createdAt),
-                        style: Theme.of(context).textTheme.labelSmall,
+                border: isMine ? null : Border.all(color: appCardBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      message['text']?.toString() ?? '',
+                      style: GoogleFonts.plusJakartaSans(
+                        color: isMine ? Colors.white : appTextStrong,
+                        fontSize: 13.5,
+                        height: 1.4,
                       ),
-                    ],
+                    ),
+                  ),
+                  if (createdAt != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      DateFormat('h:mm a').format(createdAt),
+                      style: GoogleFonts.plusJakartaSans(
+                        color: isMine
+                            ? Colors.white.withValues(alpha: 0.78)
+                            : appTextFaint,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
           ),

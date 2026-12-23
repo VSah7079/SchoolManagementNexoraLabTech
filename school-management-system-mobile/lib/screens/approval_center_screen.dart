@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../models/user_model.dart';
 import '../services/api_service.dart';
@@ -14,6 +15,7 @@ class ApprovalCenterScreen extends StatefulWidget {
 }
 
 class _ApprovalCenterScreenState extends State<ApprovalCenterScreen> {
+  int _tabIndex = 0;
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -125,12 +127,15 @@ class _ApprovalCenterScreenState extends State<ApprovalCenterScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('${status == 'APPROVED' ? 'Approve' : 'Reject'} leave?'),
-        content: TextField(
-          controller: remarksController,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Remarks (optional)',
-            alignLabelWithHint: true,
+        content: SizedBox(
+          width: 400,
+          child: TextField(
+            controller: remarksController,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Remarks (optional)',
+              alignLabelWithHint: true,
+            ),
           ),
         ),
         actions: [
@@ -190,229 +195,347 @@ class _ApprovalCenterScreenState extends State<ApprovalCenterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Approval center'),
-          actions: [
-            IconButton(
-              tooltip: 'Refresh approvals',
-              onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'All'),
-              Tab(text: 'Admissions'),
-              Tab(text: 'Leave'),
-            ],
+    final visibleAdmissions = _tabIndex == 2
+        ? const <Map<String, dynamic>>[]
+        : _admissions;
+    final visibleLeaves = _tabIndex == 1
+        ? const <Map<String, dynamic>>[]
+        : _leaveRequests;
+    final totalPending = _admissions.length + _leaveRequests.length;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Approval Center'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh approvals',
+            onPressed: _loading ? null : _load,
+            icon: const Icon(Icons.refresh_rounded),
           ),
-        ),
-        body: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-            ? AppErrorView(message: _error!, onRetry: _load)
-            : TabBarView(
-                children: [
-                  _approvalList(
-                    admissions: _admissions,
-                    leaves: _leaveRequests,
-                    showEmpty: true,
-                  ),
-                  _approvalList(admissions: _admissions),
-                  _approvalList(leaves: _leaveRequests),
-                ],
-              ),
+        ],
       ),
-    );
-  }
-
-  Widget _approvalList({
-    List<Map<String, dynamic>> admissions = const [],
-    List<Map<String, dynamic>> leaves = const [],
-    bool showEmpty = false,
-  }) {
-    if (admissions.isEmpty && leaves.isEmpty) {
-      return const Center(
-        child: AppEmptyCard(
-          message: 'There are no pending approvals.',
-          icon: Icons.task_alt_outlined,
-        ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (showEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: _ApprovalCount(
-                        label: 'Admissions',
-                        count: admissions.length,
-                      ),
+                    AppPageBanner(
+                      icon: Icons.verified_user_rounded,
+                      title: 'Pending Sign-offs',
+                      subtitle:
+                          'Review verified student admissions and staff/student leave requests.',
+                      accent: const Color(0xFF7C3AED),
+                      pills: [
+                        AppBannerPill(
+                          icon: Icons.pending_actions_rounded,
+                          label: '$totalPending Pending',
+                        ),
+                        AppBannerPill(
+                          icon: Icons.how_to_reg_rounded,
+                          label: '${_admissions.length} Admissions',
+                        ),
+                        AppBannerPill(
+                          icon: Icons.event_busy_rounded,
+                          label: '${_leaveRequests.length} Leaves',
+                        ),
+                      ],
                     ),
-                    Expanded(
-                      child: _ApprovalCount(
-                        label: 'Leave requests',
-                        count: leaves.length,
-                      ),
+                    const SizedBox(height: 12),
+                    AppSegmentedBar<int>(
+                      selected: _tabIndex,
+                      accent: const Color(0xFF7C3AED),
+                      onChanged: (value) => setState(() => _tabIndex = value),
+                      options: [
+                        (value: 0, label: 'All ($totalPending)', icon: null),
+                        (
+                          value: 1,
+                          label: 'Admissions (${_admissions.length})',
+                          icon: null,
+                        ),
+                        (
+                          value: 2,
+                          label: 'Leaves (${_leaveRequests.length})',
+                          icon: null,
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
-          for (final admission in admissions) _admissionCard(admission),
-          for (final request in leaves) _leaveCard(request),
-        ],
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppErrorView(message: _error!, onRetry: _load),
+                ),
+              )
+            else if (visibleAdmissions.isEmpty && visibleLeaves.isEmpty)
+              const SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppEmptyCard(
+                    icon: Icons.task_alt_rounded,
+                    message: 'All clear! No pending approvals in this queue.',
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    if (_tabIndex == 0) ...[
+                      AppMetricGrid(
+                        children: [
+                          AppMetricTile(
+                            label: 'Verified Admissions',
+                            value: '${_admissions.length}',
+                            icon: Icons.how_to_reg_rounded,
+                            color: const Color(0xFF2563EB),
+                          ),
+                          AppMetricTile(
+                            label: 'Leave Requests',
+                            value: '${_leaveRequests.length}',
+                            icon: Icons.event_busy_rounded,
+                            color: const Color(0xFFD97706),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    for (final admission in visibleAdmissions)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _admissionCard(admission),
+                      ),
+                    for (final request in visibleLeaves)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _leaveCard(request),
+                      ),
+                  ]),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _admissionCard(Map<String, dynamic> admission) {
-    final canReview = _canReviewAdmissions;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.how_to_reg_outlined),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    admission['studentName']?.toString() ?? 'Admission request',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+    const accent = Color(0xFF2563EB);
+    final name = admission['studentName']?.toString() ?? 'Admission request';
+    return AppCard(
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const Chip(label: Text('VERIFIED')),
+                child: const Icon(
+                  Icons.how_to_reg_rounded,
+                  color: accent,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        color: appTextStrong,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                            admission['applicationNumber']?.toString(),
+                            admission['interestedClass']?.toString(),
+                            admission['parentName']?.toString(),
+                            admission['phone']?.toString(),
+                          ]
+                          .whereType<String>()
+                          .where((text) => text.isNotEmpty)
+                          .join(' • '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: appTextMuted,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const AppStatusPill(label: 'VERIFIED', color: accent),
+            ],
+          ),
+          if (_canReviewAdmissions) ...[
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton(
+                  onPressed: _saving
+                      ? null
+                      : () => _updateAdmission(admission, 'REJECTED'),
+                  child: const Text('Reject'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _saving
+                      ? null
+                      : () => _updateAdmission(admission, 'APPROVED'),
+                  child: const Text('Approve'),
+                ),
               ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              [
-                    admission['applicationNumber']?.toString(),
-                    admission['interestedClass']?.toString(),
-                    admission['parentName']?.toString(),
-                    admission['phone']?.toString(),
-                  ]
-                  .whereType<String>()
-                  .where((text) => text.isNotEmpty)
-                  .join(' • '),
-            ),
-            if (canReview) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                children: [
-                  OutlinedButton(
-                    onPressed: _saving
-                        ? null
-                        : () => _updateAdmission(admission, 'REJECTED'),
-                    child: const Text('Reject'),
-                  ),
-                  FilledButton(
-                    onPressed: _saving
-                        ? null
-                        : () => _updateAdmission(admission, 'APPROVED'),
-                    child: const Text('Approve'),
-                  ),
-                ],
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
 
   Widget _leaveCard(Map<String, dynamic> request) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.event_busy_outlined),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    request['applicantName']?.toString() ??
-                        request['teacherName']?.toString() ??
-                        request['studentName']?.toString() ??
-                        'Leave request',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+    const accent = Color(0xFFD97706);
+    final name =
+        request['applicantName']?.toString() ??
+        request['teacherName']?.toString() ??
+        request['studentName']?.toString() ??
+        'Leave request';
+
+    return AppCard(
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const Chip(label: Text('PENDING')),
+                child: const Icon(
+                  Icons.event_busy_rounded,
+                  color: accent,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        color: appTextStrong,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                            request['leaveType']?.toString(),
+                            request['classSection']?.toString(),
+                            '${asDate(request['startDate'])} – ${asDate(request['endDate'])}',
+                            '${request['durationDays'] ?? 1} day(s)',
+                          ]
+                          .whereType<String>()
+                          .where((text) => text.trim().isNotEmpty)
+                          .join(' • '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: appTextMuted,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const AppStatusPill(label: 'PENDING', color: accent),
+            ],
+          ),
+          if ((request['reason']?.toString() ?? '').isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: appSurfaceMuted,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: appCardBorder),
+              ),
+              child: Text(
+                request['reason'].toString(),
+                style: GoogleFonts.plusJakartaSans(
+                  color: appTextMuted,
+                  fontSize: 12.5,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+          if (_canReviewLeaves) ...[
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton(
+                  onPressed: _saving
+                      ? null
+                      : () => _updateLeave(request, 'REJECTED'),
+                  child: const Text('Reject'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _saving
+                      ? null
+                      : () => _updateLeave(request, 'APPROVED'),
+                  child: const Text('Approve'),
+                ),
               ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              [
-                request['leaveType']?.toString(),
-                request['classSection']?.toString(),
-                '${asDate(request['startDate'])} – ${asDate(request['endDate'])}',
-                '${request['durationDays'] ?? 1} day(s)',
-              ].whereType<String>().where((text) => text.trim().isNotEmpty).join(' • '),
-            ),
-            if ((request['reason']?.toString() ?? '').isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(request['reason'].toString()),
-            ],
-            if (_canReviewLeaves) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                children: [
-                  OutlinedButton(
-                    onPressed: _saving
-                        ? null
-                        : () => _updateLeave(request, 'REJECTED'),
-                    child: const Text('Reject'),
-                  ),
-                  FilledButton(
-                    onPressed: _saving
-                        ? null
-                        : () => _updateLeave(request, 'APPROVED'),
-                    child: const Text('Approve'),
-                  ),
-                ],
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
-}
-
-class _ApprovalCount extends StatelessWidget {
-  final String label;
-  final int count;
-
-  const _ApprovalCount({required this.label, required this.count});
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Text('$count', style: Theme.of(context).textTheme.titleLarge),
-      Text(label, textAlign: TextAlign.center),
-    ],
-  );
 }

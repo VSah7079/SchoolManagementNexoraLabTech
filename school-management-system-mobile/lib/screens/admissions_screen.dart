@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../models/user_model.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../utils/json_utils.dart';
+import '../widgets/dashboard_kit.dart';
 
 class AdmissionsScreen extends StatefulWidget {
   const AdmissionsScreen({super.key});
@@ -22,10 +25,12 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
     'REJECTED',
   ];
 
+  final TextEditingController _searchController = TextEditingController();
   bool _loading = true;
   bool _saving = false;
   String? _error;
   String _search = '';
+  String _stageFilter = 'ALL';
   List<Map<String, dynamic>> _admissions = [];
 
   UserModel get _user => AuthService().currentUser!;
@@ -38,6 +43,12 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -47,7 +58,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
       final response = await ApiService.get('/admissions', token: _token);
       if (!mounted) return;
       setState(() {
-        _admissions = _asList(response);
+        _admissions = asList(response);
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -65,25 +76,21 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
     }
   }
 
-  List<Map<String, dynamic>> _asList(dynamic value) {
-    if (value is! List) return [];
-    return value
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
-  }
-
   List<Map<String, dynamic>> get _visibleAdmissions {
     final term = _search.trim().toLowerCase();
-    if (term.isEmpty) return _admissions;
     return _admissions.where((admission) {
+      final status = (admission['status'] ?? 'ENQUIRY')
+          .toString()
+          .toUpperCase();
+      if (_stageFilter != 'ALL' && status != _stageFilter) return false;
+      if (term.isEmpty) return true;
       return [
         admission['studentName'],
         admission['parentName'],
         admission['phone'],
         admission['applicationNumber'],
         admission['interestedClass'],
-        admission['status'],
+        status,
       ].join(' ').toLowerCase().contains(term);
     }).toList();
   }
@@ -133,7 +140,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
               for (final field in fields) {
                 final value = controllers[field.key]!.text.trim();
                 if (value.isEmpty) return;
-                if (value.isNotEmpty) values[field.key] = value;
+                values[field.key] = value;
               }
               Navigator.pop(context, values);
             },
@@ -213,7 +220,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
       title: 'Complete student registration',
       submitLabel: 'Register student',
       fields: [
-        _AdmissionField(
+        const _AdmissionField(
           'section',
           'Section',
           textCapitalization: TextCapitalization.characters,
@@ -231,7 +238,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
           ).format(DateTime(DateTime.now().year - 10, DateTime.now().month, 1)),
           keyboardType: TextInputType.datetime,
         ),
-        _AdmissionField(
+        const _AdmissionField(
           'motherName',
           'Mother / guardian name',
           textCapitalization: TextCapitalization.words,
@@ -309,33 +316,114 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
   @override
   Widget build(BuildContext context) {
     final admissions = _visibleAdmissions;
+    final confirmedCount = _admissions
+        .where((e) => (e['status'] ?? '').toString().toUpperCase() == 'CONFIRMED')
+        .length;
+    final openCount = _admissions
+        .where((e) {
+          final s = (e['status'] ?? '').toString().toUpperCase();
+          return s != 'CONFIRMED' && s != 'REJECTED';
+        })
+        .length;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Admissions'),
-            Text(
-              'Enquiries and application stages',
-              style: TextStyle(fontSize: 11, color: Color(0xFF718096)),
-            ),
-          ],
-        ),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: TextField(
-              onChanged: (value) => setState(() => _search = value),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search_rounded),
-                hintText: 'Search student, parent, phone or class',
+      appBar: AppBar(title: const Text('Admissions CRM')),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppPageBanner(
+                      icon: Icons.how_to_reg_rounded,
+                      title: 'Admissions Pipeline',
+                      subtitle:
+                          'Track walk-in enquiries, document verification, and student conversion.',
+                      accent: const Color(0xFF0D9488),
+                      pills: [
+                        AppBannerPill(
+                          icon: Icons.layers_rounded,
+                          label: '${_admissions.length} Total',
+                        ),
+                        AppBannerPill(
+                          icon: Icons.pending_actions_rounded,
+                          label: '$openCount Active',
+                        ),
+                        AppBannerPill(
+                          icon: Icons.verified_rounded,
+                          label: '$confirmedCount Enrolled',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    AppFilterChipBar<String>(
+                      selected: _stageFilter,
+                      accent: const Color(0xFF0D9488),
+                      onSelected: (value) =>
+                          setState(() => _stageFilter = value),
+                      items: [
+                        (value: 'ALL', label: 'All (${_admissions.length})'),
+                        for (final stage in _stages)
+                          (value: stage, label: _label(stage)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    AppSearchField(
+                      controller: _searchController,
+                      hintText: 'Search student, parent, phone, or class',
+                      onChanged: (value) => setState(() => _search = value),
+                      onClear: _search.isEmpty
+                          ? null
+                          : () {
+                              _searchController.clear();
+                              setState(() => _search = '');
+                            },
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          Expanded(child: _buildBody(admissions)),
-        ],
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppErrorView(message: _error!, onRetry: _load),
+                ),
+              )
+            else if (admissions.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppEmptyCard(
+                    icon: Icons.how_to_reg_outlined,
+                    message: _search.isEmpty && _stageFilter == 'ALL'
+                        ? 'No admission enquiries recorded yet.'
+                        : 'No enquiries match your current filter.',
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+                sliver: SliverList.separated(
+                  itemCount: admissions.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) =>
+                      _buildAdmissionCard(admissions[index]),
+                ),
+              ),
+          ],
+        ),
       ),
       floatingActionButton: _canManage
           ? FloatingActionButton.extended(
@@ -348,70 +436,6 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
     );
   }
 
-  Widget _buildBody(List<Map<String, dynamic>> admissions) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.cloud_off_outlined, size: 40),
-              const SizedBox(height: 12),
-              Text(_error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _load,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Try again'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (admissions.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(28),
-          children: [
-            const SizedBox(height: 90),
-            Icon(
-              Icons.how_to_reg_outlined,
-              size: 54,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              _search.isEmpty
-                  ? 'No admission enquiries yet.'
-                  : 'No matching enquiries.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'New family enquiries will appear here.',
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      );
-    }
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 88),
-        itemCount: admissions.length,
-        itemBuilder: (context, index) => _buildAdmissionCard(admissions[index]),
-      ),
-    );
-  }
-
   Widget _buildAdmissionCard(Map<String, dynamic> admission) {
     final status = admission['status']?.toString().toUpperCase() ?? 'ENQUIRY';
     final statusColor = _statusColor(status);
@@ -420,90 +444,129 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
     final createdAt = DateTime.tryParse(
       admission['createdAt']?.toString() ?? '',
     );
+    final studentName = admission['studentName']?.toString() ?? 'Student enquiry';
+    final appNumber = admission['applicationNumber']?.toString();
+    final interestedClass = admission['interestedClass']?.toString();
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 8, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    admission['studentName']?.toString() ?? 'Student enquiry',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
+    return AppCard(
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  initialOf(studentName),
+                  style: GoogleFonts.outfit(
+                    color: statusColor,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      studentName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        color: appTextStrong,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        if (appNumber != null && appNumber.isNotEmpty) appNumber,
+                        if (interestedClass != null && interestedClass.isNotEmpty)
+                          'Class $interestedClass',
+                        if (createdAt != null)
+                          DateFormat('d MMM yyyy').format(createdAt),
+                      ].join(' • '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: appTextFaint,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              AppStatusPill(label: _label(status), color: statusColor),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            decoration: BoxDecoration(
+              color: appSurfaceMuted,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: appCardBorder),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.family_restroom_rounded,
+                  size: 16,
+                  color: appTextMuted,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    _label(status),
-                    style: TextStyle(
-                      color: statusColor,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
+                    '${admission['parentName'] ?? 'Parent / guardian'}  •  ${admission['phone'] ?? 'No phone'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      color: appTextMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              [
-                if (admission['applicationNumber'] != null)
-                  admission['applicationNumber'].toString(),
-                if (admission['interestedClass'] != null)
-                  'Interested in ${admission['interestedClass']}',
-                if (createdAt != null)
-                  DateFormat('d MMM yyyy').format(createdAt),
-              ].join(' • '),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${admission['parentName'] ?? 'Parent/guardian'} • ${admission['phone'] ?? 'No phone'}',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            if (_canManage) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _saving || id.isEmpty
+          ),
+          if (_canManage) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _saving || id.isEmpty
+                      ? null
+                      : () => _showStageMenu(admission),
+                  icon: const Icon(Icons.timeline_rounded, size: 16),
+                  label: const Text('Update stage'),
+                ),
+                if (canConvert)
+                  FilledButton.tonalIcon(
+                    onPressed: _saving
                         ? null
-                        : () => _showStageMenu(admission),
-                    icon: const Icon(Icons.timeline_rounded, size: 17),
-                    label: const Text('Update stage'),
+                        : () => _convertToStudent(admission),
+                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
+                    label: const Text('Register student'),
                   ),
-                  if (canConvert)
-                    FilledButton.tonalIcon(
-                      onPressed: _saving
-                          ? null
-                          : () => _convertToStudent(admission),
-                      icon: const Icon(
-                        Icons.person_add_alt_1_rounded,
-                        size: 17,
-                      ),
-                      label: const Text('Register student'),
-                    ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -514,27 +577,46 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const ListTile(
-              title: Text('Update application stage'),
-              subtitle: Text('Choose the latest admission progress'),
-            ),
-            ..._stages
-                .where((stage) => stage != status)
-                .map(
-                  (stage) => ListTile(
-                    leading: Icon(
-                      Icons.circle,
-                      color: _statusColor(stage),
-                      size: 14,
-                    ),
-                    title: Text(_label(stage)),
-                    onTap: () => Navigator.pop(context, stage),
-                  ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Update admission stage',
+                style: GoogleFonts.outfit(
+                  color: appTextStrong,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
                 ),
-          ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Choose the latest progress for ${admission['studentName'] ?? 'student'}',
+                style: GoogleFonts.plusJakartaSans(
+                  color: appTextMuted,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ..._stages
+                  .where((stage) => stage != status)
+                  .map((stage) {
+                    final color = _statusColor(stage);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: AppCampusRowTile(
+                        icon: Icons.circle,
+                        color: color,
+                        title: _label(stage),
+                        subtitle: 'Move application to ${_label(stage)}',
+                        onTap: () => Navigator.pop(context, stage),
+                      ),
+                    );
+                  }),
+            ],
+          ),
         ),
       ),
     );

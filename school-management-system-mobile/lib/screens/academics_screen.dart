@@ -1,14 +1,17 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/user_model.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../utils/json_utils.dart';
+import '../widgets/dashboard_kit.dart';
 
 class AcademicsScreen extends StatefulWidget {
   final bool embedded;
@@ -29,6 +32,7 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
     'Lesson plans',
     'Submissions',
   ];
+
   int _selectedSection = 0;
   bool _loading = true;
   bool _saving = false;
@@ -43,6 +47,26 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
       _user.role == 'PRINCIPAL' ||
       _user.role == 'TEACHER';
   bool get _canGrade => _canPublish;
+
+  Color get _sectionAccent => switch (_selectedSection) {
+    0 => const Color(0xFF2563EB),
+    1 => const Color(0xFF7C3AED),
+    2 => const Color(0xFFD97706),
+    3 => const Color(0xFF059669),
+    4 => const Color(0xFF0D9488),
+    5 => const Color(0xFF4F46E5),
+    _ => const Color(0xFF0284C7),
+  };
+
+  IconData get _sectionIcon => switch (_selectedSection) {
+    0 => Icons.edit_note_rounded,
+    1 => Icons.assignment_rounded,
+    2 => Icons.fact_check_rounded,
+    3 => Icons.emoji_events_rounded,
+    4 => Icons.menu_book_rounded,
+    5 => Icons.view_timeline_rounded,
+    _ => Icons.inbox_rounded,
+  };
 
   @override
   void initState() {
@@ -69,7 +93,7 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
       };
       if (!mounted) return;
       setState(() {
-        _items = _asList(response);
+        _items = asList(response);
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -87,24 +111,16 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
     }
   }
 
-  List<Map<String, dynamic>> _asList(dynamic value) {
-    if (value is! List) return [];
-    return value
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
-  }
-
   Future<List<Map<String, dynamic>>> _loadSubmissions() async {
     final responses = await Future.wait([
       ApiService.get('/academics/homework/submissions', token: _token),
       ApiService.get('/academics/assignments/submissions', token: _token),
     ]);
     return [
-      ..._asList(
+      ...asList(
         responses[0],
       ).map((submission) => {...submission, 'submissionType': 'homework'}),
-      ..._asList(
+      ...asList(
         responses[1],
       ).map((submission) => {...submission, 'submissionType': 'assignments'}),
     ];
@@ -178,21 +194,24 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Create ${_sections[_selectedSection].toLowerCase()}'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: fields
-                .map(
-                  (field) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: TextField(
-                      controller: controllers[field.key],
-                      maxLines: field.key == 'description' ? 3 : 1,
-                      decoration: InputDecoration(labelText: field.label),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: fields
+                  .map(
+                    (field) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: TextField(
+                        controller: controllers[field.key],
+                        maxLines: field.key == 'description' ? 3 : 1,
+                        decoration: InputDecoration(labelText: field.label),
+                      ),
                     ),
-                  ),
-                )
-                .toList(),
+                  )
+                  .toList(),
+            ),
           ),
         ),
         actions: [
@@ -276,21 +295,25 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Submit your work'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: urlController,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'File link (https://...)',
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: urlController,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(
+                  labelText: 'File link (https://...)',
+                ),
               ),
-            ),
-            TextField(
-              controller: nameController,
-              decoration: const InputDecoration(labelText: 'File name'),
-            ),
-          ],
+              const SizedBox(height: 12),
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(labelText: 'File name'),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -348,23 +371,27 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Grade submission'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: marksController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: marksController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(labelText: 'Marks'),
               ),
-              decoration: const InputDecoration(labelText: 'Marks'),
-            ),
-            TextField(
-              controller: feedbackController,
-              minLines: 2,
-              maxLines: 4,
-              decoration: const InputDecoration(labelText: 'Feedback'),
-            ),
-          ],
+              const SizedBox(height: 12),
+              TextField(
+                controller: feedbackController,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(labelText: 'Feedback'),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -545,41 +572,103 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
     final visibleSectionCount = _canGrade
         ? _sections.length
         : _sections.length - 1;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: widget.embedded ? null : AppBar(title: const Text('Academics')),
-      body: Column(
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: List.generate(visibleSectionCount, (index) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(_sections[index]),
-                    selected: _selectedSection == index,
-                    onSelected: (_) {
-                      setState(() => _selectedSection = index);
-                      _load();
-                    },
-                  ),
-                );
-              }),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppPageBanner(
+                      icon: _sectionIcon,
+                      title: 'Academics Hub',
+                      subtitle:
+                          'Daily homework, exams, grades, and classroom resources.',
+                      accent: _sectionAccent,
+                      pills: [
+                        AppBannerPill(
+                          icon: _sectionIcon,
+                          label: _sections[_selectedSection],
+                        ),
+                        AppBannerPill(
+                          icon: Icons.layers_rounded,
+                          label: '${_items.length} Records',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    AppFilterChipBar<int>(
+                      selected: _selectedSection,
+                      accent: _sectionAccent,
+                      onSelected: (index) {
+                        setState(() => _selectedSection = index);
+                        _load();
+                      },
+                      items: List.generate(
+                        visibleSectionCount,
+                        (index) => (value: index, label: _sections[index]),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-          Expanded(child: _buildBody(canSubmit, canGrade)),
-        ],
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppErrorView(message: _error!, onRetry: _load),
+                ),
+              )
+            else if (_items.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppEmptyCard(
+                    icon: _sectionIcon,
+                    message:
+                        'No ${_sections[_selectedSection].toLowerCase()} available right now.',
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+                sliver: SliverList.separated(
+                  itemCount: _items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) =>
+                      _buildItem(_items[index], canSubmit, canGrade),
+                ),
+              ),
+          ],
+        ),
       ),
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
               heroTag: null,
               onPressed: _saving ? null : _createRecord,
-              icon: Icon(_selectedSection == 4 ? Icons.upload_file : Icons.add),
+              icon: Icon(
+                _selectedSection == 4
+                    ? Icons.upload_file_rounded
+                    : Icons.add_rounded,
+              ),
               label: Text(
                 _saving
-                    ? 'Saving'
+                    ? 'Saving...'
                     : _selectedSection == 4
                     ? 'Add material'
                     : 'Create',
@@ -589,50 +678,12 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
     );
   }
 
-  Widget _buildBody(bool canSubmit, bool canGrade) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _load,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (_items.isEmpty) {
-      return Center(
-        child: Text(
-          'No ${_sections[_selectedSection].toLowerCase()} available.',
-        ),
-      );
-    }
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        children: _items
-            .map((item) => _buildItem(item, canSubmit, canGrade))
-            .toList(),
-      ),
-    );
-  }
-
   Widget _buildItem(Map<String, dynamic> item, bool canSubmit, bool canGrade) {
-    final homework = _asMap(item['homeworkId']);
-    final assignment = _asMap(item['assignmentId']);
-    final student = _asMap(item['studentId']);
+    final homework = asMap(item['homeworkId']);
+    final assignment = asMap(item['assignmentId']);
+    final student = asMap(item['studentId']);
+    final accent = _sectionAccent;
+
     final title = switch (_selectedSection) {
       0 || 1 => item['title']?.toString() ?? 'Academic task',
       2 => item['name']?.toString() ?? 'Exam',
@@ -649,15 +700,15 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
     };
     final subtitle = switch (_selectedSection) {
       0 || 1 =>
-        '${item['subject'] ?? ''} • ${item['className'] ?? ''} ${item['section'] ?? ''}',
+        '${item['subject'] ?? ''} • ${item['className'] ?? ''} ${item['section'] ?? ''}'
+            .trim(),
       2 => item['type']?.toString() ?? '',
       3 => 'Exam ${item['examId'] ?? ''}',
       4 =>
-        '${item['subject'] ?? ''} • ${item['fileType'] ?? ''} • ${item['className'] ?? 'All classes'}',
-      5 =>
-        '${item['subject'] ?? ''} • ${item['className'] ?? ''} • ${item['status'] ?? 'PLANNED'}',
+        '${item['subject'] ?? ''} • ${item['className'] ?? 'All classes'}',
+      5 => '${item['subject'] ?? ''} • ${item['className'] ?? ''}',
       6 =>
-        '${student['name'] ?? 'Student'} • ${item['submissionType'] ?? ''} • ${item['status'] ?? 'SUBMITTED'}',
+        '${student['name'] ?? 'Student'} • ${item['submissionType'] ?? ''}',
       _ => '',
     };
     final description = switch (_selectedSection) {
@@ -667,94 +718,143 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
       3 =>
         '${item['marksObtained'] ?? 0} / ${item['maximumMarks'] ?? 100} marks',
       4 => item['description']?.toString() ?? item['url']?.toString() ?? '',
-      5 => '${item['progressPercentage'] ?? 0}% complete',
+      5 => '${item['progressPercentage'] ?? 0}% completed',
       6 =>
         item['feedback']?.toString() ??
             'Submitted ${_formatDate(item['submittedAt'])}',
       _ => '',
     };
+    final badgeText = switch (_selectedSection) {
+      4 => (item['fileType'] ?? 'RESOURCE').toString().toUpperCase(),
+      5 => (item['status'] ?? 'PLANNED').toString().toUpperCase(),
+      6 => (item['status'] ?? 'SUBMITTED').toString().toUpperCase(),
+      _ => item['dueDate'] != null ? 'Due ${_formatDate(item['dueDate'])}' : '',
+    };
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(subtitle, style: Theme.of(context).textTheme.labelMedium),
-            if (description.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(description),
-            ],
-            if (item['dueDate'] != null) ...[
-              const SizedBox(height: 8),
-              Text('Due ${_formatDate(item['dueDate'])}'),
-            ],
-            if (canSubmit ||
-                canGrade ||
-                (_selectedSection == 4 && (_canPublish || _user.isStudent)))
-              Align(
-                alignment: Alignment.centerRight,
-                child: Wrap(
-                  spacing: 8,
+    return AppCard(
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(_sectionIcon, color: accent, size: 20),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (canSubmit)
-                      TextButton.icon(
-                        onPressed: _saving ? null : () => _submitLink(item),
-                        icon: const Icon(Icons.upload_file_outlined),
-                        label: const Text('Submit link'),
+                    Text(
+                      title,
+                      style: GoogleFonts.outfit(
+                        color: appTextStrong,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
                       ),
-                    if (canGrade)
-                      TextButton.icon(
-                        onPressed: _saving
-                            ? null
-                            : () => _gradeSubmission(item),
-                        icon: const Icon(Icons.fact_check_outlined),
-                        label: const Text('Grade'),
-                      ),
-                    if (_selectedSection == 4 && _canPublish)
-                      TextButton.icon(
-                        onPressed: _saving
-                            ? null
-                            : () => _archiveMaterial(item),
-                        icon: const Icon(Icons.archive_outlined),
-                        label: const Text('Archive'),
-                      ),
-                    if (_selectedSection == 4 && _user.isStudent)
-                      TextButton.icon(
-                        onPressed:
-                            _downloadingMaterialId == item['_id']?.toString()
-                            ? null
-                            : () => _saveMaterialOffline(item),
-                        icon: _downloadingMaterialId == item['_id']?.toString()
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.download_for_offline_outlined),
-                        label: Text(
-                          _downloadingMaterialId == item['_id']?.toString()
-                              ? 'Saving'
-                              : 'Open / save offline',
+                    ),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: appTextMuted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),
+              if (badgeText.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                AppStatusPill(label: badgeText, color: accent),
+              ],
+            ],
+          ),
+          if (description.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: appSurfaceMuted,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: appCardBorder),
+              ),
+              child: Text(
+                description,
+                style: GoogleFonts.plusJakartaSans(
+                  color: appTextMuted,
+                  fontSize: 12.5,
+                  height: 1.4,
+                ),
+              ),
+            ),
           ],
-        ),
+          if (canSubmit ||
+              canGrade ||
+              (_selectedSection == 4 && (_canPublish || _user.isStudent))) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (canSubmit)
+                  FilledButton.tonalIcon(
+                    onPressed: _saving ? null : () => _submitLink(item),
+                    icon: const Icon(Icons.upload_file_rounded, size: 16),
+                    label: const Text('Submit link'),
+                  ),
+                if (canGrade)
+                  FilledButton.tonalIcon(
+                    onPressed: _saving ? null : () => _gradeSubmission(item),
+                    icon: const Icon(Icons.fact_check_rounded, size: 16),
+                    label: const Text('Grade'),
+                  ),
+                if (_selectedSection == 4 && _canPublish)
+                  OutlinedButton.icon(
+                    onPressed: _saving ? null : () => _archiveMaterial(item),
+                    icon: const Icon(Icons.archive_outlined, size: 16),
+                    label: const Text('Archive'),
+                  ),
+                if (_selectedSection == 4 && _user.isStudent)
+                  OutlinedButton.icon(
+                    onPressed:
+                        _downloadingMaterialId == item['_id']?.toString()
+                        ? null
+                        : () => _saveMaterialOffline(item),
+                    icon: _downloadingMaterialId == item['_id']?.toString()
+                        ? const SizedBox(
+                            width: 15,
+                            height: 15,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(
+                            Icons.download_for_offline_outlined,
+                            size: 16,
+                          ),
+                    label: Text(
+                      _downloadingMaterialId == item['_id']?.toString()
+                          ? 'Saving...'
+                          : 'Open / save offline',
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
-  }
-
-  Map<String, dynamic> _asMap(dynamic value) {
-    if (value is Map) return Map<String, dynamic>.from(value);
-    return {};
   }
 
   String _formatDate(dynamic value) {

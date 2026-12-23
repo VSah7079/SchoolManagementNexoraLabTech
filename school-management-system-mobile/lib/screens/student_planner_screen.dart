@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
@@ -127,59 +128,106 @@ class _StudentPlannerScreenState extends State<StudentPlannerScreen> {
               !DateUtils.dateOnly(item.date!).isBefore(today),
         )
         .firstOrNull;
+    final pendingCount = _entries
+        .where((e) => e.type != 'Exam' && e.status == 'PENDING')
+        .length;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Study planner'),
+        title: const Text('Study Planner'),
         actions: [
           IconButton(
             tooltip: 'Refresh',
             onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-          ? AppErrorView(message: _error!, onRetry: _load)
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (nextExam != null) _nextExamCard(nextExam),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Deadlines & reminders',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children:
-                        ['All', 'Upcoming', 'Overdue', 'Submitted', 'Exams']
-                            .map(
-                              (filter) => ChoiceChip(
-                                label: Text(filter),
-                                selected: _filter == filter,
-                                onSelected: (_) =>
-                                    setState(() => _filter = filter),
-                              ),
-                            )
-                            .toList(),
-                  ),
-                  const SizedBox(height: 12),
-                  if (_visibleEntries.isEmpty)
-                    const AppEmptyCard(
-                      message: 'Nothing is scheduled for this filter.',
-                      icon: Icons.event_available_outlined,
-                    )
-                  else
-                    ..._visibleEntries.map(_entryCard),
-                ],
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppPageBanner(
+                      icon: Icons.view_timeline_rounded,
+                      title: 'Study Timeline',
+                      subtitle:
+                          'Upcoming homework deadlines, assignments, and exam countdowns.',
+                      accent: const Color(0xFF7C3AED),
+                      pills: [
+                        AppBannerPill(
+                          icon: Icons.checklist_rounded,
+                          label: '$pendingCount To Do',
+                        ),
+                        AppBannerPill(
+                          icon: Icons.school_rounded,
+                          label:
+                              '${_entries.where((e) => e.type == 'Exam').length} Exams',
+                        ),
+                      ],
+                    ),
+                    if (nextExam != null) ...[
+                      const SizedBox(height: 12),
+                      _nextExamCard(nextExam),
+                    ],
+                    const SizedBox(height: 12),
+                    AppFilterChipBar<String>(
+                      selected: _filter,
+                      accent: const Color(0xFF7C3AED),
+                      onSelected: (value) => setState(() => _filter = value),
+                      items: const [
+                        (value: 'All', label: 'All'),
+                        (value: 'Upcoming', label: 'Upcoming'),
+                        (value: 'Overdue', label: 'Overdue'),
+                        (value: 'Submitted', label: 'Submitted'),
+                        (value: 'Exams', label: 'Exams'),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppErrorView(message: _error!, onRetry: _load),
+                ),
+              )
+            else if (_visibleEntries.isEmpty)
+              const SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppEmptyCard(
+                    message: 'Nothing is scheduled for this filter.',
+                    icon: Icons.event_available_rounded,
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                sliver: SliverList.separated(
+                  itemCount: _visibleEntries.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) =>
+                      _entryCard(_visibleEntries[index]),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -189,19 +237,15 @@ class _StudentPlannerScreenState extends State<StudentPlannerScreen> {
         : DateUtils.dateOnly(
             exam.date!,
           ).difference(DateUtils.dateOnly(DateTime.now())).inDays;
-    return Card(
-      color: Theme.of(context).colorScheme.primaryContainer,
-      child: ListTile(
-        leading: const Icon(Icons.school_outlined),
-        title: Text('Next exam: ${exam.title}'),
-        subtitle: Text(
-          exam.date == null
-              ? 'Date not announced'
-              : days != null && days >= 0
-              ? 'In $days day${days == 1 ? '' : 's'} • ${asDate(exam.date)}'
-              : asDate(exam.date),
-        ),
-      ),
+    return AppInfoCard(
+      title: 'Next exam: ${exam.title}',
+      subtitle: exam.date == null
+          ? 'Date not announced'
+          : days != null && days >= 0
+          ? 'In $days day${days == 1 ? '' : 's'} • ${asDate(exam.date)}'
+          : asDate(exam.date),
+      icon: Icons.school_rounded,
+      color: const Color(0xFF4F46E5),
     );
   }
 
@@ -211,36 +255,76 @@ class _StudentPlannerScreenState extends State<StudentPlannerScreen> {
         entry.type != 'Exam' &&
         entry.date != null &&
         entry.date!.isBefore(DateTime.now());
-    return Card(
-      child: ListTile(
-        leading: Icon(
-          entry.type == 'Exam'
-              ? Icons.school_outlined
-              : entry.type == 'Homework'
-              ? Icons.menu_book_outlined
-              : Icons.assignment_outlined,
-        ),
-        title: Text(entry.title),
-        subtitle: Text(
-          [
-            entry.type,
-            if (entry.subject.isNotEmpty) entry.subject,
-            if (entry.date != null)
-              '${entry.type == 'Exam' ? 'Starts' : 'Due'} ${asDate(entry.date)}',
-          ].join(' • '),
-        ),
-        trailing: Chip(
-          label: Text(switch (entry.status) {
-            'GRADED' => 'Graded',
-            'SUBMITTED' => 'Submitted',
-            _ =>
-              isOverdue
-                  ? 'Overdue'
-                  : entry.type == 'Exam'
-                  ? 'Exam'
-                  : 'To do',
-          }),
-        ),
+    final badgeLabel = switch (entry.status) {
+      'GRADED' => 'GRADED',
+      'SUBMITTED' => 'SUBMITTED',
+      _ => isOverdue
+          ? 'OVERDUE'
+          : entry.type == 'Exam'
+          ? 'EXAM'
+          : 'TO DO',
+    };
+    final badgeColor = switch (badgeLabel) {
+      'GRADED' || 'SUBMITTED' => const Color(0xFF059669),
+      'OVERDUE' => const Color(0xFFDC2626),
+      'EXAM' => const Color(0xFF4F46E5),
+      _ => const Color(0xFFD97706),
+    };
+    final icon = entry.type == 'Exam'
+        ? Icons.school_outlined
+        : entry.type == 'Homework'
+        ? Icons.menu_book_outlined
+        : Icons.assignment_outlined;
+
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: badgeColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icon, color: badgeColor, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    color: appTextStrong,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    entry.type,
+                    if (entry.subject.isNotEmpty) entry.subject,
+                    if (entry.date != null)
+                      '${entry.type == 'Exam' ? 'Starts' : 'Due'} ${asDate(entry.date)}',
+                  ].join(' • '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: appTextMuted,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          AppStatusPill(label: badgeLabel, color: badgeColor),
+        ],
       ),
     );
   }

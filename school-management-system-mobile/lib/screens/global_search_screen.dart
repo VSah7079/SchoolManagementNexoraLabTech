@@ -447,47 +447,12 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     required Color color,
     required VoidCallback onTap,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: AppCard(
-        padding: EdgeInsets.zero,
-        child: Material(
-          type: MaterialType.transparency,
-          child: ListTile(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-            ),
-            leading: CircleAvatar(
-              radius: 19,
-              backgroundColor: color.withValues(alpha: 0.1),
-              child: Icon(icon, color: color, size: 19),
-            ),
-            title: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.outfit(
-                color: appTextStrong,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            subtitle: subtitle.isEmpty
-                ? null
-                : Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
-                      color: appTextMuted,
-                      fontSize: 10,
-                    ),
-                  ),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: onTap,
-          ),
-        ),
-      ),
+    return AppCampusRowTile(
+      icon: icon,
+      color: color,
+      title: name,
+      subtitle: subtitle,
+      onTap: onTap,
     );
   }
 

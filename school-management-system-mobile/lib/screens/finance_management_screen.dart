@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../models/user_model.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../utils/json_utils.dart';
+import '../widgets/dashboard_kit.dart';
 
 class FinanceManagementScreen extends StatefulWidget {
   final bool embedded;
@@ -34,6 +37,18 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
     _ => '/finance/expenses',
   };
 
+  Color get _sectionAccent => switch (_selectedSection) {
+    0 => const Color(0xFF2563EB),
+    1 => const Color(0xFF059669),
+    _ => const Color(0xFFD97706),
+  };
+
+  IconData get _sectionIcon => switch (_selectedSection) {
+    0 => Icons.account_balance_wallet_rounded,
+    1 => Icons.receipt_long_rounded,
+    _ => Icons.payments_rounded,
+  };
+
   @override
   void initState() {
     super.initState();
@@ -49,7 +64,7 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
       final response = await ApiService.get(_path, token: _token);
       if (!mounted) return;
       setState(() {
-        _records = _asList(response);
+        _records = asList(response);
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -67,32 +82,10 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
     }
   }
 
-  List<Map<String, dynamic>> _asList(dynamic value) {
-    if (value is! List) return [];
-    return value
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
-  }
-
-  Map<String, dynamic> _asMap(dynamic value) {
-    if (value is Map) return Map<String, dynamic>.from(value);
-    return {};
-  }
-
-  double _number(dynamic value) =>
-      value is num ? value.toDouble() : double.tryParse('$value') ?? 0;
-
-  String _currency(dynamic value) => NumberFormat.currency(
-    locale: 'en_IN',
-    symbol: '₹',
-    decimalDigits: 0,
-  ).format(_number(value));
-
   Future<void> _createFee() async {
     List<Map<String, dynamic>> students;
     try {
-      students = _asList(await ApiService.get('/students', token: _token));
+      students = asList(await ApiService.get('/students', token: _token));
     } on ApiException catch (error) {
       _showMessage(error.message);
       return;
@@ -217,10 +210,10 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
 
   Future<void> _recordPayment(Map<String, dynamic> fee) async {
     final feeId = fee['_id']?.toString() ?? '';
-    final student = _asMap(fee['studentId']);
+    final student = asMap(fee['studentId']);
     final studentId = student['_id']?.toString() ?? student['id']?.toString();
-    final balance = (_number(fee['amount']) - _number(fee['paidAmount']))
-        .clamp(0, _number(fee['amount']))
+    final balance = (asNumber(fee['amount']) - asNumber(fee['paidAmount']))
+        .clamp(0, asNumber(fee['amount']))
         .toDouble();
     if (feeId.isEmpty || studentId == null || balance <= 0) {
       _showMessage('This fee has no payable balance or valid student.');
@@ -235,45 +228,62 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('Record fee payment'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Outstanding balance: ${_currency(balance)}'),
-              const SizedBox(height: 12),
-              TextField(
-                controller: amountController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(labelText: 'Amount received'),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: paymentMethod,
-                decoration: const InputDecoration(labelText: 'Payment method'),
-                items: const [
-                  DropdownMenuItem(value: 'CASH', child: Text('Cash')),
-                  DropdownMenuItem(value: 'UPI', child: Text('UPI')),
-                  DropdownMenuItem(
-                    value: 'BANK_TRANSFER',
-                    child: Text('Bank transfer'),
+          content: SizedBox(
+            width: 400,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Outstanding balance: ${asCurrency(balance)}',
+                    style: GoogleFonts.outfit(
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFFB45309),
+                    ),
                   ),
-                  DropdownMenuItem(value: 'CARD', child: Text('Card')),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setDialogState(() => paymentMethod = value);
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: transactionController,
-                decoration: const InputDecoration(
-                  labelText: 'Transaction / reference ID (optional)',
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                TextField(
+                  controller: amountController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Amount received',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: paymentMethod,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Payment method',
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'CASH', child: Text('Cash')),
+                    DropdownMenuItem(value: 'UPI', child: Text('UPI')),
+                    DropdownMenuItem(
+                      value: 'BANK_TRANSFER',
+                      child: Text('Bank transfer'),
+                    ),
+                    DropdownMenuItem(value: 'CARD', child: Text('Card')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => paymentMethod = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: transactionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Transaction / reference ID (optional)',
+                  ),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -339,15 +349,19 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
                 children: [
                   TextField(
                     controller: titleController,
-                    decoration: const InputDecoration(labelText: 'Expense title'),
+                    decoration: const InputDecoration(
+                      labelText: 'Expense title',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: selectedCategory,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Category'),
                     items: categories
                         .map(
-                          (cat) => DropdownMenuItem(value: cat, child: Text(cat)),
+                          (cat) =>
+                              DropdownMenuItem(value: cat, child: Text(cat)),
                         )
                         .toList(),
                     onChanged: (value) {
@@ -453,18 +467,24 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  double get _sectionTotal => _records.fold<double>(
+    0,
+    (sum, item) => sum + asNumber(item['amount']),
+  );
+
   @override
   Widget build(BuildContext context) {
     if (!_canManage) {
       return Scaffold(
         backgroundColor: Colors.transparent,
         appBar: widget.embedded ? null : AppBar(title: const Text('Finance')),
-        body: const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Only a director or principal can manage school finance records.',
-              textAlign: TextAlign.center,
+        body: const Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(
+            child: AppEmptyCard(
+              icon: Icons.lock_outline_rounded,
+              message:
+                  'Only a director or principal can manage school finance records.',
             ),
           ),
         ),
@@ -475,39 +495,107 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
       backgroundColor: Colors.transparent,
       appBar: widget.embedded
           ? null
-          : AppBar(
-              title: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Finance'),
-                  Text(
-                    'Fees, receipts and school expenses',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF718096)),
+          : AppBar(title: const Text('Finance & Ledger')),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppPageBanner(
+                      icon: _sectionIcon,
+                      title: 'Campus Finance',
+                      subtitle:
+                          'Student fee ledgers, payment receipts, and institutional expenses.',
+                      accent: _sectionAccent,
+                      pills: [
+                        AppBannerPill(
+                          icon: _sectionIcon,
+                          label: _sections[_selectedSection],
+                        ),
+                        AppBannerPill(
+                          icon: Icons.currency_rupee_rounded,
+                          label: asCurrency(_sectionTotal),
+                        ),
+                        AppBannerPill(
+                          icon: Icons.receipt_rounded,
+                          label: '${_records.length} Entries',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    AppSegmentedBar<int>(
+                      selected: _selectedSection,
+                      accent: _sectionAccent,
+                      onChanged: (index) {
+                        setState(() => _selectedSection = index);
+                        _load();
+                      },
+                      options: const [
+                        (
+                          value: 0,
+                          label: 'Fee ledger',
+                          icon: Icons.account_balance_wallet_outlined,
+                        ),
+                        (
+                          value: 1,
+                          label: 'Payments',
+                          icon: Icons.receipt_long_outlined,
+                        ),
+                        (
+                          value: 2,
+                          label: 'Expenses',
+                          icon: Icons.payments_outlined,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppErrorView(message: _error!, onRetry: _load),
+                ),
+              )
+            else if (_records.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: AppEmptyCard(
+                    icon: _sectionIcon,
+                    message:
+                        'No ${_sections[_selectedSection].toLowerCase()} records found yet.',
                   ),
-                ],
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+                sliver: SliverList.separated(
+                  itemCount: _records.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) => switch (_selectedSection) {
+                    0 => _buildFeeCard(_records[index]),
+                    1 => _buildPaymentCard(_records[index]),
+                    _ => _buildExpenseCard(_records[index]),
+                  },
+                ),
               ),
-            ),
-      body: Column(
-        children: [
-          SizedBox(
-            height: 54,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              itemCount: _sections.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) => ChoiceChip(
-                label: Text(_sections[index]),
-                selected: _selectedSection == index,
-                onSelected: (_) {
-                  setState(() => _selectedSection = index);
-                  _load();
-                },
-              ),
-            ),
-          ),
-          Expanded(child: _buildBody()),
-        ],
+          ],
+        ),
       ),
       floatingActionButton: _selectedSection == 0
           ? FloatingActionButton.extended(
@@ -527,190 +615,302 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
     );
   }
 
-  Widget _buildBody() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+  Widget _buildFeeCard(Map<String, dynamic> fee) {
+    final student = asMap(fee['studentId']);
+    final amount = asNumber(fee['amount']);
+    final paid = asNumber(fee['paidAmount']);
+    final due = (amount - paid).clamp(0, amount).toDouble();
+    final progress = amount > 0 ? (paid / amount).clamp(0.0, 1.0) : 0.0;
+    final dueDate = DateTime.tryParse(fee['dueDate']?.toString() ?? '');
+    final status = (fee['status'] ?? 'UNPAID').toString().toUpperCase();
+    final statusColor = status == 'PAID'
+        ? const Color(0xFF059669)
+        : status == 'PARTIAL'
+        ? const Color(0xFF2563EB)
+        : const Color(0xFFD97706);
+
+    return AppCard(
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Text(_error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _load,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Try again'),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  Icons.account_balance_wallet_rounded,
+                  color: statusColor,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      fee['title']?.toString() ?? 'School fee',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        color: appTextStrong,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        student['name']?.toString() ?? 'Student record',
+                        if (student['className'] != null)
+                          student['className'].toString(),
+                        if (student['section'] != null)
+                          student['section'].toString(),
+                      ].join(' • '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: appTextMuted,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              AppStatusPill(
+                label: status.replaceAll('_', ' '),
+                color: statusColor,
               ),
             ],
           ),
-        ),
-      );
-    }
-    if (_records.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(28),
-          children: [
-            const SizedBox(height: 90),
-            Icon(
-              switch (_selectedSection) {
-                0 => Icons.account_balance_wallet_outlined,
-                1 => Icons.receipt_long_outlined,
-                _ => Icons.payments_outlined,
-              },
-              size: 52,
-              color: Theme.of(context).colorScheme.primary,
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: appSurfaceMuted,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: appCardBorder),
             ),
-            const SizedBox(height: 12),
-            Text(
-              'No ${_sections[_selectedSection].toLowerCase()} to show.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ],
-        ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
-        itemCount: _records.length,
-        itemBuilder: (context, index) => switch (_selectedSection) {
-          0 => _buildFeeCard(_records[index]),
-          1 => _buildPaymentCard(_records[index]),
-          _ => _buildExpenseCard(_records[index]),
-        },
-      ),
-    );
-  }
-
-  Widget _buildFeeCard(Map<String, dynamic> fee) {
-    final student = _asMap(fee['studentId']);
-    final amount = _number(fee['amount']);
-    final paid = _number(fee['paidAmount']);
-    final due = (amount - paid).clamp(0, amount).toDouble();
-    final dueDate = DateTime.tryParse(fee['dueDate']?.toString() ?? '');
-    final status = fee['status']?.toString() ?? 'UNPAID';
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+            child: Column(
               children: [
-                Expanded(
-                  child: Text(
-                    fee['title']?.toString() ?? 'School fee',
-                    style: Theme.of(context).textTheme.titleMedium,
+                Row(
+                  children: [
+                    Expanded(child: _amountLabel('Total', amount)),
+                    Expanded(child: _amountLabel('Paid', paid)),
+                    Expanded(
+                      child: _amountLabel('Due', due, emphasize: due > 0),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 5,
+                    backgroundColor: appCardBorder,
+                    color: statusColor,
                   ),
                 ),
-                _statusBadge(status),
               ],
             ),
-            const SizedBox(height: 5),
-            Text(
-              [
-                student['name']?.toString() ?? 'Student record',
-                if (student['className'] != null)
-                  student['className'].toString(),
-                if (student['section'] != null) student['section'].toString(),
-              ].join(' • '),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            Row(
+          ),
+          if (dueDate != null || due > 0) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Expanded(child: _amountLabel('Total', amount)),
-                Expanded(child: _amountLabel('Paid', paid)),
-                Expanded(child: _amountLabel('Due', due, emphasize: true)),
+                if (dueDate != null)
+                  Text(
+                    'Due ${DateFormat('d MMM yyyy').format(dueDate)}',
+                    style: GoogleFonts.plusJakartaSans(
+                      color: appTextFaint,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                else
+                  const SizedBox.shrink(),
+                if (due > 0)
+                  FilledButton.tonalIcon(
+                    onPressed: _saving ? null : () => _recordPayment(fee),
+                    icon: const Icon(Icons.add_card_rounded, size: 16),
+                    label: const Text('Record payment'),
+                  ),
               ],
             ),
-            if (dueDate != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Due ${DateFormat('d MMM yyyy').format(dueDate)}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-            if (due > 0) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.tonalIcon(
-                  onPressed: _saving ? null : () => _recordPayment(fee),
-                  icon: const Icon(Icons.add_card_rounded, size: 18),
-                  label: const Text('Record payment'),
-                ),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
 
   Widget _buildPaymentCard(Map<String, dynamic> payment) {
-    final student = _asMap(payment['studentId']);
-    final fee = _asMap(payment['feeId']);
+    final student = asMap(payment['studentId']);
+    final fee = asMap(payment['feeId']);
     final date = DateTime.tryParse(
       payment['paymentDate']?.toString() ??
           payment['createdAt']?.toString() ??
           '',
     );
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: const Color(0xFF059669).withValues(alpha: 0.1),
-          child: const Icon(
-            Icons.receipt_long_outlined,
-            color: Color(0xFF059669),
+    const accent = Color(0xFF059669);
+    final method = payment['paymentMethod']?.toString() ?? 'CASH';
+    final receipt = payment['receiptNumber']?.toString();
+
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.receipt_long_rounded, color: accent, size: 20),
           ),
-        ),
-        title: Text(_currency(payment['amount'])),
-        subtitle: Text(
-          [
-            student['name']?.toString() ?? 'Student',
-            fee['title']?.toString(),
-            payment['receiptNumber']?.toString(),
-            payment['paymentMethod']?.toString(),
-            if (date != null) DateFormat('d MMM yyyy').format(date),
-          ].whereType<String>().where((text) => text.isNotEmpty).join(' • '),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  asCurrency(payment['amount']),
+                  style: GoogleFonts.outfit(
+                    color: appTextStrong,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    student['name']?.toString() ?? 'Student',
+                    fee['title']?.toString(),
+                    if (date != null) DateFormat('d MMM yyyy').format(date),
+                  ].whereType<String>().where((t) => t.isNotEmpty).join(' • '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: appTextMuted,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              AppStatusPill(label: method, color: accent),
+              if (receipt != null && receipt.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  receipt,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: appTextFaint,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildExpenseCard(Map<String, dynamic> expense) {
     final date = DateTime.tryParse(expense['date']?.toString() ?? '');
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: const Color(0xFFD97706).withValues(alpha: 0.1),
-          child: const Icon(Icons.payments_outlined, color: Color(0xFFD97706)),
-        ),
-        title: Text(expense['title']?.toString() ?? 'School expense'),
-        subtitle: Text(
-          [
-            expense['category']?.toString(),
-            if (date != null) DateFormat('d MMM yyyy').format(date),
-            expense['description']?.toString(),
-          ].whereType<String>().where((text) => text.isNotEmpty).join(' • '),
-        ),
-        trailing: Text(
-          _currency(expense['amount']),
-          style: const TextStyle(fontWeight: FontWeight.w800),
-        ),
+    const accent = Color(0xFFD97706);
+    final category = (expense['category'] ?? 'OTHER').toString().toUpperCase();
+
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.payments_rounded, color: accent, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  expense['title']?.toString() ?? 'School expense',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    color: appTextStrong,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    AppStatusPill(label: category, color: accent),
+                    if (date != null)
+                      Text(
+                        DateFormat('d MMM yyyy').format(date),
+                        style: GoogleFonts.plusJakartaSans(
+                          color: appTextMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                ),
+                if ((expense['description']?.toString() ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    expense['description'].toString(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      color: appTextFaint,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            asCurrency(expense['amount']),
+            style: GoogleFonts.outfit(
+              color: appTextStrong,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -719,40 +919,24 @@ class _FinanceManagementScreenState extends State<FinanceManagementScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
+        Text(
+          label,
+          style: GoogleFonts.plusJakartaSans(
+            color: appTextFaint,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 2),
         Text(
-          _currency(amount),
-          style: TextStyle(
-            color: emphasize
-                ? const Color(0xFFB45309)
-                : const Color(0xFF10213D),
-            fontSize: 13,
+          asCurrency(amount),
+          style: GoogleFonts.outfit(
+            color: emphasize ? const Color(0xFFD97706) : appTextStrong,
+            fontSize: 13.5,
             fontWeight: FontWeight.w800,
           ),
         ),
       ],
-    );
-  }
-
-  Widget _statusBadge(String status) {
-    final color = status.toUpperCase() == 'PAID'
-        ? const Color(0xFF059669)
-        : const Color(0xFFD97706);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        status.replaceAll('_', ' '),
-        style: TextStyle(
-          color: color,
-          fontSize: 9,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
     );
   }
 }

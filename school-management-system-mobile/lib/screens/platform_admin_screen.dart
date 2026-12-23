@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../utils/json_utils.dart';
+import '../widgets/dashboard_kit.dart';
+import '../widgets/nexora_brand.dart';
 
 class PlatformAdminScreen extends StatefulWidget {
   const PlatformAdminScreen({super.key});
@@ -12,6 +15,7 @@ class PlatformAdminScreen extends StatefulWidget {
 }
 
 class _PlatformAdminScreenState extends State<PlatformAdminScreen> {
+  final TextEditingController _searchController = TextEditingController();
   int _selectedPage = 0;
   bool _loading = true;
   String? _error;
@@ -25,6 +29,12 @@ class _PlatformAdminScreenState extends State<PlatformAdminScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -55,19 +65,6 @@ class _PlatformAdminScreenState extends State<PlatformAdminScreen> {
         _loading = false;
       });
     }
-  }
-
-  Map<String, dynamic> _asMap(dynamic value) {
-    if (value is Map) return Map<String, dynamic>.from(value);
-    return {};
-  }
-
-  List<Map<String, dynamic>> _asList(dynamic value) {
-    if (value is! List) return [];
-    return value
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
   }
 
   void _signOut() => AuthService().logout();
@@ -123,8 +120,19 @@ class _PlatformAdminScreenState extends State<PlatformAdminScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Platform console'),
+        title: const Row(
+          children: [
+            NexoraBrandMark(size: 30),
+            SizedBox(width: 10),
+            Expanded(child: Text('Nexora Cloud Console')),
+          ],
+        ),
         actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: _loading ? null : _load,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
           IconButton(
             tooltip: 'Sign out',
             onPressed: _signOut,
@@ -135,27 +143,17 @@ class _PlatformAdminScreenState extends State<PlatformAdminScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(_error!, textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: _load,
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
+          ? Padding(
+              padding: const EdgeInsets.all(16),
+              child: Center(
+                child: AppErrorView(message: _error!, onRetry: _load),
               ),
             )
           : RefreshIndicator(
               onRefresh: _load,
               child: _selectedPage == 0
-                  ? _buildOverview(_asMap(_data))
-                  : _buildSchools(_asList(_data)),
+                  ? _buildOverview(asMap(_data))
+                  : _buildSchools(asList(_data)),
             ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedPage,
@@ -166,10 +164,12 @@ class _PlatformAdminScreenState extends State<PlatformAdminScreen> {
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.insights_outlined),
+            selectedIcon: Icon(Icons.insights_rounded),
             label: 'Overview',
           ),
           NavigationDestination(
             icon: Icon(Icons.apartment_outlined),
+            selectedIcon: Icon(Icons.apartment_rounded),
             label: 'Schools',
           ),
         ],
@@ -178,62 +178,148 @@ class _PlatformAdminScreenState extends State<PlatformAdminScreen> {
   }
 
   Widget _buildOverview(Map<String, dynamic> stats) {
-    final plans = _asMap(stats['plans']);
-    final recentSchools = _asList(stats['recentSchools']);
-    final values = <(String, dynamic, IconData)>[
-      ('Schools', stats['totalSchools'], Icons.apartment_outlined),
-      ('Active schools', stats['activeSchools'], Icons.check_circle_outline),
-      ('Expired schools', stats['expiredSchools'], Icons.timer_off_outlined),
-      ('Users', stats['totalUsers'], Icons.people_outline),
-      ('Students', stats['totalStudents'], Icons.school_outlined),
-      ('Teachers', stats['totalTeachers'], Icons.groups_outlined),
-      (
-        'Platform revenue',
-        _currency(stats['totalRevenue']),
-        Icons.payments_outlined,
-      ),
-      ('Estimated MRR', _currency(stats['estimatedMRR']), Icons.trending_up),
-    ];
+    final plans = asMap(stats['plans']);
+    final recentSchools = asList(stats['recentSchools']);
+
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
       children: [
-        Text('Platform health', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 12),
-        ...values.map(
-          (item) => Card(
-            child: ListTile(
-              leading: Icon(
-                item.$3,
-                color: Theme.of(context).colorScheme.primary,
+        AppPageBanner(
+          icon: Icons.cloud_done_rounded,
+          title: 'Multi-Tenant SaaS Health',
+          subtitle:
+              'Monitor active school tenants, subscriptions, and platform MRR.',
+          accent: const Color(0xFF4F46E5),
+          pills: [
+            AppBannerPill(
+              icon: Icons.apartment_rounded,
+              label: '${stats['totalSchools'] ?? 0} Schools',
+            ),
+            AppBannerPill(
+              icon: Icons.trending_up_rounded,
+              label: 'MRR ${asCurrency(stats['estimatedMRR'])}',
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        AppMetricGrid(
+          children: [
+            AppMetricTile(
+              label: 'Total Schools',
+              value: '${stats['totalSchools'] ?? 0}',
+              icon: Icons.apartment_rounded,
+              color: const Color(0xFF2563EB),
+            ),
+            AppMetricTile(
+              label: 'Active Tenants',
+              value: '${stats['activeSchools'] ?? 0}',
+              icon: Icons.check_circle_outline_rounded,
+              color: const Color(0xFF059669),
+            ),
+            AppMetricTile(
+              label: 'Expired',
+              value: '${stats['expiredSchools'] ?? 0}',
+              icon: Icons.timer_off_outlined,
+              color: const Color(0xFFDC2626),
+            ),
+            AppMetricTile(
+              label: 'Total Users',
+              value: '${stats['totalUsers'] ?? 0}',
+              icon: Icons.people_outline_rounded,
+              color: const Color(0xFF7C3AED),
+            ),
+            AppMetricTile(
+              label: 'Students',
+              value: '${stats['totalStudents'] ?? 0}',
+              icon: Icons.school_outlined,
+              color: const Color(0xFF0D9488),
+            ),
+            AppMetricTile(
+              label: 'Teachers',
+              value: '${stats['totalTeachers'] ?? 0}',
+              icon: Icons.groups_outlined,
+              color: const Color(0xFF4F46E5),
+            ),
+            AppMetricTile(
+              label: 'Total Revenue',
+              value: asCurrency(stats['totalRevenue']),
+              icon: Icons.payments_outlined,
+              color: const Color(0xFFD97706),
+            ),
+            AppMetricTile(
+              label: 'Estimated MRR',
+              value: asCurrency(stats['estimatedMRR']),
+              icon: Icons.trending_up_rounded,
+              color: const Color(0xFF0284C7),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        AppCard(
+          padding: const EdgeInsets.all(15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Subscription Mix',
+                style: GoogleFonts.outfit(
+                  color: appTextStrong,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-              title: Text(item.$2?.toString() ?? '0'),
-              subtitle: Text(item.$1),
-            ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  AppStatusPill(
+                    label: 'FREE: ${plans['FREE'] ?? 0}',
+                    color: const Color(0xFF64748B),
+                  ),
+                  AppStatusPill(
+                    label: 'STANDARD: ${plans['STANDARD'] ?? 0}',
+                    color: const Color(0xFF2563EB),
+                  ),
+                  AppStatusPill(
+                    label: 'PREMIUM: ${plans['PREMIUM'] ?? 0}',
+                    color: const Color(0xFF7C3AED),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        Card(
-          child: ListTile(
-            title: const Text('Subscription plans'),
-            subtitle: Text(
-              'Free ${plans['FREE'] ?? 0} • Standard ${plans['STANDARD'] ?? 0} • Premium ${plans['PREMIUM'] ?? 0}',
-            ),
-          ),
+        const SizedBox(height: 16),
+        const AppSectionHeading(
+          title: 'Recently Onboarded',
+          subtitle: 'Latest tenant institutions',
         ),
-        const SizedBox(height: 12),
-        Text(
-          'Recently added schools',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        ...recentSchools.map(
-          (school) => ListTile(
-            title: Text(school['name']?.toString() ?? 'School'),
-            subtitle: Text(
-              '${school['code'] ?? ''} • ${school['subscriptionPlan'] ?? 'FREE'}',
-            ),
-            trailing: Text(school['status']?.toString() ?? ''),
-          ),
-        ),
+        const SizedBox(height: 10),
+        if (recentSchools.isEmpty)
+          const AppEmptyCard(
+            icon: Icons.apartment_outlined,
+            message: 'No recent school onboardings yet.',
+          )
+        else
+          ...recentSchools.map((school) {
+            final status = (school['status'] ?? 'ACTIVE')
+                .toString()
+                .toUpperCase();
+            final statusColor = status == 'ACTIVE'
+                ? const Color(0xFF059669)
+                : const Color(0xFFDC2626);
+            return AppCampusRowTile(
+              icon: Icons.apartment_rounded,
+              color: const Color(0xFF2563EB),
+              title: school['name']?.toString() ?? 'School',
+              subtitle:
+                  '${school['code'] ?? ''} • ${school['subscriptionPlan'] ?? 'FREE'}',
+              badgeText: status,
+              badgeColor: statusColor,
+            );
+          }),
       ],
     );
   }
@@ -242,7 +328,7 @@ class _PlatformAdminScreenState extends State<PlatformAdminScreen> {
     final term = _schoolSearch.trim().toLowerCase();
     final visibleSchools = schools.where((school) {
       if (term.isEmpty) return true;
-      final director = _asMap(school['director']);
+      final director = asMap(school['director']);
       return [
         school['name'],
         school['code'],
@@ -251,86 +337,177 @@ class _PlatformAdminScreenState extends State<PlatformAdminScreen> {
         director['email'],
       ].join(' ').toLowerCase().contains(term);
     }).toList();
-    if (schools.isEmpty) {
-      return ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: const [
-          SizedBox(height: 180),
-          Center(child: Text('No schools are registered yet.')),
-        ],
-      );
-    }
-    return ListView(
+
+    return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(12),
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: TextField(
-            onChanged: (value) => setState(() => _schoolSearch = value),
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Search schools, subdomains, or directors',
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppPageBanner(
+                  icon: Icons.apartment_rounded,
+                  title: 'School Tenants',
+                  subtitle:
+                      'Manage tenant access, subdomains, and subscription tiers.',
+                  accent: const Color(0xFF2563EB),
+                  pills: [
+                    AppBannerPill(
+                      icon: Icons.layers_rounded,
+                      label: '${schools.length} Tenants',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                AppSearchField(
+                  controller: _searchController,
+                  hintText: 'Search schools, subdomains, or directors',
+                  onChanged: (value) => setState(() => _schoolSearch = value),
+                  onClear: _schoolSearch.isEmpty
+                      ? null
+                      : () {
+                          _searchController.clear();
+                          setState(() => _schoolSearch = '');
+                        },
+                ),
+              ],
             ),
           ),
         ),
         if (visibleSchools.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: Text('No matching schools.')),
-          ),
-        ...visibleSchools.map((school) {
-          final director = _asMap(school['director']);
-          final id = school['_id']?.toString();
-          final status = school['status']?.toString().toUpperCase() ?? '';
-          return Card(
-            child: ListTile(
-              title: Text(school['name']?.toString() ?? 'School'),
-              subtitle: Text(
-                [
-                  school['code']?.toString(),
-                  school['subdomain']?.toString(),
-                  director['name']?.toString(),
-                  '${school['studentCount'] ?? 0} students • ${school['teacherCount'] ?? 0} teachers',
-                ].whereType<String>().where((text) => text.isNotEmpty).join('\n'),
-              ),
-              isThreeLine: true,
-              trailing: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(status),
-                  Text(school['subscriptionPlan']?.toString() ?? 'FREE'),
-                  IconButton(
-                    tooltip: status == 'ACTIVE'
-                        ? 'Deactivate school'
-                        : 'Activate school',
-                    onPressed: _updatingSchoolId == id
-                        ? null
-                        : () => _toggleSchoolStatus(school),
-                    icon: _updatingSchoolId == id
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Icon(
-                            status == 'ACTIVE'
-                                ? Icons.pause_circle_outline
-                                : Icons.play_circle_outline,
-                          ),
-                  ),
-                ],
+          const SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(
+              child: AppEmptyCard(
+                icon: Icons.apartment_outlined,
+                message: 'No matching school tenants found.',
               ),
             ),
-          );
-        }),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+            sliver: SliverList.separated(
+              itemCount: visibleSchools.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final school = visibleSchools[index];
+                final director = asMap(school['director']);
+                final id = school['_id']?.toString();
+                final status =
+                    school['status']?.toString().toUpperCase() ?? 'ACTIVE';
+                final isActive = status == 'ACTIVE';
+                final statusColor = isActive
+                    ? const Color(0xFF059669)
+                    : const Color(0xFFDC2626);
+                final plan =
+                    school['subscriptionPlan']?.toString().toUpperCase() ??
+                    'FREE';
+
+                return AppCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.apartment_rounded,
+                          color: statusColor,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              school['name']?.toString() ?? 'School',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                color: appTextStrong,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              [
+                                school['code']?.toString(),
+                                school['subdomain']?.toString(),
+                                director['name']?.toString(),
+                              ]
+                                  .whereType<String>()
+                                  .where((t) => t.isNotEmpty)
+                                  .join(' • '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.plusJakartaSans(
+                                color: appTextMuted,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                AppStatusPill(
+                                  label: status,
+                                  color: statusColor,
+                                ),
+                                AppStatusPill(
+                                  label: plan,
+                                  color: const Color(0xFF4F46E5),
+                                ),
+                                AppStatusPill(
+                                  label:
+                                      '${school['studentCount'] ?? 0} Students • ${school['teacherCount'] ?? 0} Staff',
+                                  color: const Color(0xFF64748B),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      IconButton.filledTonal(
+                        tooltip: isActive
+                            ? 'Deactivate school'
+                            : 'Activate school',
+                        onPressed: _updatingSchoolId == id
+                            ? null
+                            : () => _toggleSchoolStatus(school),
+                        icon: _updatingSchoolId == id
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Icon(
+                                isActive
+                                    ? Icons.pause_circle_outline_rounded
+                                    : Icons.play_circle_outline_rounded,
+                                color: statusColor,
+                              ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
       ],
     );
   }
-
-  String _currency(dynamic amount) => NumberFormat.currency(
-    locale: 'en_IN',
-    symbol: '₹',
-    decimalDigits: 0,
-  ).format(amount is num ? amount : 0);
 }
