@@ -1,0 +1,60 @@
+name: Nexora School ERP CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-check:
+    name: Backend Syntax Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: school-management-system-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: school-management-system-backend/package-lock.json
+      - run: npm ci
+      - run: |
+          for f in $(find src -name '*.js'); do
+            node --check "$f"
+          done
+
+  web-build:
+    name: Website Lint & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: school-management-system
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: school-management-system/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  mobile-test:
+    name: Flutter Analyze & Widget Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: school-management-system-mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub

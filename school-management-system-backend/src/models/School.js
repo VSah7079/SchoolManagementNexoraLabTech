@@ -35,6 +35,19 @@ const schoolSchema = new mongoose.Schema({
         themeColor: { type: String, default: "#3b82f6" }, // Tailwind blue-500
         logoUrl: { type: String, default: "" },
         customName: { type: String }
+    },
+    automationSettings: {
+        absenteeAlertsEnabled: { type: Boolean, default: true },
+        absenteeWhatsAppEnabled: { type: Boolean, default: false },
+        feeReminderEnabled: { type: Boolean, default: true },
+        feeReminderDaysBefore: { type: Number, default: 3 },
+        libraryOverdueAlertEnabled: { type: Boolean, default: true },
+        dailyDigestEnabled: { type: Boolean, default: true },
+        subscriptionWatchdogEnabled: { type: Boolean, default: true },
+        lastFeeReminderDate: { type: String, default: "" },
+        lastLibraryAlertDate: { type: String, default: "" },
+        lastDigestDate: { type: String, default: "" },
+        lastRunSummary: { type: mongoose.Schema.Types.Mixed, default: null }
     }
 }, { timestamps: true });
 

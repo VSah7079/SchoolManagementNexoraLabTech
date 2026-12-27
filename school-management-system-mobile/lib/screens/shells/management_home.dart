@@ -13,6 +13,7 @@ import '../approval_center_screen.dart';
 import '../at_risk_insights_screen.dart';
 import '../attendance_screen.dart';
 import '../audit_logs_screen.dart';
+import '../automation_center_screen.dart';
 import '../directory_screen.dart';
 import '../fee_defaulters_screen.dart';
 import '../finance_management_screen.dart';
@@ -435,6 +436,13 @@ class _ManagementHomeState extends State<ManagementHome> {
               icon: Icons.verified_user_outlined,
               color: const Color(0xFF7C3AED),
               onTap: () => _open(const AuditLogsScreen()),
+            ),
+            AppQuickAction(
+              title: 'Auto-Pilot',
+              subtitle: 'Alerts & daily cron',
+              icon: Icons.auto_awesome_rounded,
+              color: const Color(0xFF2563EB),
+              onTap: () => _open(const AutomationCenterScreen()),
             ),
             AppQuickAction(
               title: 'School setup',

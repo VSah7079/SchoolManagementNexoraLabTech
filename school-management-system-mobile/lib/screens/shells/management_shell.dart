@@ -10,6 +10,7 @@ import '../admissions_screen.dart';
 import '../analytics_screen.dart';
 import '../at_risk_insights_screen.dart';
 import '../audit_logs_screen.dart';
+import '../automation_center_screen.dart';
 import '../certificates_screen.dart';
 import '../directory_screen.dart';
 import '../fee_defaulters_screen.dart';
@@ -70,6 +71,12 @@ class ManagementShell extends StatelessWidget {
         subtitle: 'Staff actions, compliance & IP activity',
         icon: Icons.verified_user_outlined,
         builder: (_) => const AuditLogsScreen(),
+      ),
+      ShellModule(
+        label: 'School Auto-Pilot',
+        subtitle: 'Automated absentee, fee & daily digest rules',
+        icon: Icons.auto_awesome_rounded,
+        builder: (_) => const AutomationCenterScreen(),
       ),
       ShellModule(
         label: 'Fee follow-ups',

@@ -8,6 +8,7 @@ import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { provisionOrResetPortalUser, dispatchPortalCredentials } from "../utils/credentialHelpers.js";
+import { dispatchAbsenteeAlertsForEntries } from "../services/automation.service.js";
 
 const router = Router();
 router.use(verifyJWT);
@@ -359,9 +360,21 @@ router.post("/attendance-bulk", checkRole(["DIRECTOR", "PRINCIPAL", "ADMIN", "TE
 
     await recalculateAttendancePercentage(req.user.schoolId, cleanEntries.map((e) => e.studentId));
 
+    let absenteeAlertResult = { alertsSent: 0, whatsappSent: 0 };
+    try {
+        absenteeAlertResult = await dispatchAbsenteeAlertsForEntries({
+            schoolId: req.user.schoolId,
+            dateStr: parsedDay.dateStr,
+            entries: cleanEntries
+        });
+    } catch (alertErr) {
+        console.warn("Absentee alert automation failed:", alertErr.message);
+    }
+
     res.status(200).json(new ApiResponse(200, {
         date: parsedDay.dateStr,
         savedCount: saved.length,
+        absenteeAlertsSent: absenteeAlertResult.alertsSent,
         records: saved
     }, `Attendance saved for ${saved.length} student(s)`));
 }));
@@ -415,7 +428,27 @@ router.post("/:studentId/attendance", asyncHandler(async (req, res) => {
         { new: true, upsert: true }
     );
 
-    res.status(200).json(new ApiResponse(200, attendance, "Attendance logged successfully"));
+    await recalculateAttendancePercentage(req.user.schoolId, [studentId]);
+
+    let absenteeAlertsSent = 0;
+    if (status === "ABSENT") {
+        try {
+            const dateStr = new Date(date).toISOString().split("T")[0];
+            const resAlert = await dispatchAbsenteeAlertsForEntries({
+                schoolId: req.user.schoolId,
+                dateStr,
+                entries: [{ studentId, status }]
+            });
+            absenteeAlertsSent = resAlert.alertsSent;
+        } catch (alertErr) {
+            console.warn("Single absentee alert automation failed:", alertErr.message);
+        }
+    }
+
+    res.status(200).json(new ApiResponse(200, {
+        ...attendance.toObject(),
+        absenteeAlertsSent
+    }, "Attendance logged successfully"));
 }));
 
 // Simulate RFID/Biometric smart gate checks and issue parent alerts

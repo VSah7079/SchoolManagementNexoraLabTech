@@ -11,6 +11,7 @@ import 'add_teacher_screen.dart';
 import 'admissions_screen.dart';
 import 'analytics_screen.dart';
 import 'attendance_screen.dart';
+import 'automation_center_screen.dart';
 import 'directory_screen.dart';
 import 'fee_defaulters_screen.dart';
 import 'fees_screen.dart';
@@ -208,6 +209,14 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           icon: Icons.how_to_reg_outlined,
           color: const Color(0xFF0891B2),
           builder: (_) => const AdmissionsScreen(),
+        ),
+      if (management)
+        _SearchScreen(
+          label: 'School Auto-Pilot',
+          subtitle: 'Automated absentee alerts, fee reminders & daily digest',
+          icon: Icons.auto_awesome_rounded,
+          color: const Color(0xFF2563EB),
+          builder: (_) => const AutomationCenterScreen(),
         ),
       if (management)
         _SearchScreen(

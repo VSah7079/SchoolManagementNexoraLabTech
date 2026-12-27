@@ -21,6 +21,7 @@ import uploadRouter from "./routes/upload.routes.js";
 import libraryRouter from "./routes/library.routes.js";
 import transportRouter from "./routes/transport.routes.js";
 import certificatesRouter from "./routes/certificates.routes.js";
+import automationRouter from "./routes/automation.routes.js";
 
 // Global Error Handler
 import errorHandler from "./middlewares/error.middleware.js";
@@ -86,6 +87,7 @@ app.use("/api/v1/upload", uploadRouter);
 app.use("/api/v1/library", libraryRouter);
 app.use("/api/v1/transport", transportRouter);
 app.use("/api/v1/certificates", certificatesRouter);
+app.use("/api/v1/automation", automationRouter);
 
 // Global Error Middleware
 app.use(errorHandler);
