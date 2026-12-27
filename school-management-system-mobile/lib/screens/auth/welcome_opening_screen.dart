@@ -2,28 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../config/palette.dart';
+import '../../config/theme_controller.dart';
 import '../../widgets/nexora_brand.dart';
 import 'server_config_modal.dart';
 
-class _OpeningSlide {
-  final String badge;
-  final String title;
-  final String description;
-  final IconData icon;
+class _ShowcaseStory {
+  final String eyebrow;
+  final String headline;
+  final String accentWord;
+  final String body;
   final Color accent;
-  final List<String> tags;
+  final List<String> pills;
 
-  const _OpeningSlide({
-    required this.badge,
-    required this.title,
-    required this.description,
-    required this.icon,
+  const _ShowcaseStory({
+    required this.eyebrow,
+    required this.headline,
+    required this.accentWord,
+    required this.body,
     required this.accent,
-    required this.tags,
+    required this.pills,
   });
 }
 
-/// Flagship product introduction screen shown on launch before sign-in.
+/// Sleek editorial full-screen onboarding showcase for Nexora School Cloud.
 class WelcomeOpeningScreen extends StatefulWidget {
   final VoidCallback onContinue;
 
@@ -33,42 +34,60 @@ class WelcomeOpeningScreen extends StatefulWidget {
   State<WelcomeOpeningScreen> createState() => _WelcomeOpeningScreenState();
 }
 
-class _WelcomeOpeningScreenState extends State<WelcomeOpeningScreen> {
+class _WelcomeOpeningScreenState extends State<WelcomeOpeningScreen>
+    with SingleTickerProviderStateMixin {
   final PageController _pageController = PageController();
-  int _activeSlide = 0;
+  late final AnimationController _introController;
+  late final Animation<double> _fadeAnim;
+  int _activeIndex = 0;
 
-  static const List<_OpeningSlide> _slides = [
-    _OpeningSlide(
-      badge: 'MANAGEMENT & PRINCIPAL',
-      title: 'Live Campus Command Center',
-      description:
-          'Monitor school-wide attendance trends, wing-wise student strength, admissions pipeline velocity, and fee collection metrics in real time—all synced continuously with your school web ERP.',
-      icon: Icons.analytics_rounded,
-      accent: Color(0xFF2563EB),
-      tags: ['Live KPIs', 'Admissions CRM', 'Leave Approvals'],
+  static const List<_ShowcaseStory> _stories = [
+    _ShowcaseStory(
+      eyebrow: 'NEXORA CLOUD ERP • EDITION 2.6',
+      headline: 'Every Classroom,\nOne Command Center.',
+      accentWord: 'One Command Center.',
+      body:
+          'Unite attendance registers, CBSE/ICSE report cards, UPI fee receipts, smart gate QR, and parent messaging in one synchronized campus OS.',
+      accent: Color(0xFF38BDF8),
+      pills: ['6 Role Portals', 'Real-Time Sync', 'Smart Gate QR'],
     ),
-    _OpeningSlide(
-      badge: 'TEACHERS & ACADEMICS',
-      title: 'Zero-Paperwork Classroom Flow',
-      description:
-          'Record class attendance in seconds, assign homework, track pending grading queues, manage period timetables, and publish CBSE/ICSE progress report cards with effortless accuracy.',
-      icon: Icons.auto_stories_rounded,
-      accent: Color(0xFF059669),
-      tags: ['Smart Attendance', 'Report Cards', 'Timetables'],
+    _ShowcaseStory(
+      eyebrow: 'CLASSROOM & ACADEMICS',
+      headline: 'Attendance to Grades\nin Seconds.',
+      accentWord: 'in Seconds.',
+      body:
+          'Teachers mark assigned class registers effortlessly while principals track at-risk insights, leave approvals, and 1-tap official PDF report cards.',
+      accent: Color(0xFF34D399),
+      pills: ['Class Registers', '1-Tap Report PDF', 'QR Certificates'],
     ),
-    _OpeningSlide(
-      badge: 'PARENTS & FINANCE',
-      title: 'Instant UPI Fees & Parent Sync',
-      description:
-          'Deliver instant fee invoices, digital Razorpay/UPI receipts, verified notice circulars, homework alerts, and bus route updates straight to parents with complete transparency.',
-      icon: Icons.verified_user_rounded,
-      accent: Color(0xFF0891B2),
-      tags: ['UPI Receipts', 'Fee Defaulters', 'Transport Sync'],
+    _ShowcaseStory(
+      eyebrow: 'FINANCE & PARENT SYNC',
+      headline: 'Instant UPI Receipts\n& Live Bus ETA.',
+      accentWord: '& Live Bus ETA.',
+      body:
+          'Eliminate fee queues with digital UPI checkouts, automated defaulter reminders, instant verified receipts, and live transport route tracking.',
+      accent: Color(0xFFA78BFA),
+      pills: ['UPI Fee Ledger', 'WhatsApp Alerts', 'Live Bus Status'],
     ),
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _introController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 450),
+    );
+    _fadeAnim = CurvedAnimation(
+      parent: _introController,
+      curve: Curves.easeOut,
+    );
+    _introController.forward();
+  }
+
+  @override
   void dispose() {
+    _introController.dispose();
     _pageController.dispose();
     super.dispose();
   }
@@ -78,509 +97,336 @@ class _WelcomeOpeningScreenState extends State<WelcomeOpeningScreen> {
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (_) => const ServerConfigModal(),
     );
   }
 
+  void _nextOrContinue() {
+    if (_activeIndex < _stories.length - 1) {
+      _pageController.animateToPage(
+        _activeIndex + 1,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      widget.onContinue();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeStory = _stories[_activeIndex];
+
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF091020)
-          : const Color(0xFFF1F5FB),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 780;
-            final horizontalPad = constraints.maxWidth < 360 ? 14.0 : 20.0;
-            final maxWidth = isWide ? 1020.0 : 520.0;
-
-            return Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxWidth),
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        horizontalPad,
-                        10,
-                        horizontalPad,
-                        6,
-                      ),
-                      child: _buildHeader(isDark),
-                    ),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.fromLTRB(
-                          horizontalPad,
-                          10,
-                          horizontalPad,
-                          18,
-                        ),
-                        child: isWide
-                            ? Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    flex: 11,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        _buildHeroShowcase(constraints.maxWidth),
-                                        const SizedBox(height: 14),
-                                        _buildStatsStrip(isDark),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 18),
-                                  Expanded(
-                                    flex: 10,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        _buildOverviewCard(isDark),
-                                        const SizedBox(height: 14),
-                                        _buildFeatureCarousel(isDark),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _buildHeroShowcase(constraints.maxWidth),
-                                  const SizedBox(height: 14),
-                                  _buildOverviewCard(isDark),
-                                  const SizedBox(height: 14),
-                                  _buildFeatureCarousel(isDark),
-                                  const SizedBox(height: 14),
-                                  _buildStatsStrip(isDark),
-                                ],
-                              ),
-                      ),
-                    ),
-                    _buildBottomBar(horizontalPad, isDark),
+      backgroundColor: const Color(0xFF040916),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    const Color(0xFF040916),
+                    const Color(0xFF0B1938),
+                    activeStory.accent.withValues(alpha: 0.24),
+                    const Color(0xFF050B18),
                   ],
+                  stops: const [0.0, 0.35, 0.72, 1.0],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
               ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF111C33) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark ? const Color(0xFF22314F) : const Color(0xFFE3ECF8),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: NexoraBrandLogo(height: 42, onDark: isDark),
-              ),
             ),
           ),
-          IconButton(
-            onPressed: _openServerConfig,
-            tooltip: 'Server Connection Settings',
-            icon: const Icon(Icons.settings_ethernet_rounded, size: 19),
-            style: IconButton.styleFrom(
-              foregroundColor: isDark
-                  ? const Color(0xFF93C5FD)
-                  : const Color(0xFF1E3A8A),
-              backgroundColor: isDark
-                  ? const Color(0xFF192847)
-                  : const Color(0xFFF1F5FB),
-              minimumSize: const Size(36, 36),
-              padding: EdgeInsets.zero,
-            ),
-          ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: widget.onContinue,
-            style: TextButton.styleFrom(
-              foregroundColor: isDark
-                  ? const Color(0xFF93C5FD)
-                  : const Color(0xFF1D4ED8),
-              backgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.1),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-            child: Text(
-              'Sign In',
-              style: GoogleFonts.outfit(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroShowcase(double availableWidth) {
-    final compact = availableWidth < 370;
-    return Container(
-      constraints: BoxConstraints(minHeight: compact ? 210 : 230),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF070D1D),
-            Color(0xFF102452),
-            Color(0xFF1D4ED8),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: const Color(0xFF38BDF8).withValues(alpha: 0.3),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0B1C3D).withValues(alpha: 0.25),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
           Positioned(
-            top: 0,
-            right: 0,
-            bottom: 0,
-            width: compact ? 115 : 155,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  'assets/images/school_teacher.jpg',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.center,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Color(0xFF102452),
-                        Color(0xAA102452),
-                        Colors.transparent,
-                      ],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              18,
-              18,
-              compact ? 96 : 136,
-              18,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const NexoraBrandMark(size: 16, framed: false),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'FLAGSHIP SCHOOL CLOUD ERP',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.outfit(
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.9,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
+            top: -110,
+            right: -60,
+            child: IgnorePointer(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 350),
+                width: 300,
+                height: 300,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      activeStory.accent.withValues(alpha: 0.28),
+                      Colors.transparent,
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                Text(
-                  'Next-Gen Operating System for Smart Schools.',
-                  style: GoogleFonts.outfit(
-                    fontSize: compact ? 20 : 24,
-                    height: 1.12,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Built by NexoraLab Technologies to automate academics, finances, communication, and daily campus operations.',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11.5,
-                    height: 1.45,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: const [
-                    _HeroPill('CBSE / ICSE'),
-                    _HeroPill('WhatsApp & UPI'),
-                    _HeroPill('Multi-Campus'),
-                  ],
-                ),
-              ],
+              ),
             ),
           ),
-        ],
-      ),
-    );
-  }
+          SafeArea(
+            child: FadeTransition(
+              opacity: _fadeAnim,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth >= 820;
+                  final compact = constraints.maxWidth < 360;
+                  final horizontalPad = compact ? 14.0 : 20.0;
 
-  Widget _buildOverviewCard(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF111C33) : Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isDark ? const Color(0xFF22314F) : const Color(0xFFE3ECF8),
-        ),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: const Color(0xFF0F2147).withValues(alpha: 0.05),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const NexoraBrandMark(size: 32, borderRadius: 9),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Why Schools Choose Nexora',
-                      style: GoogleFonts.outfit(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w800,
-                        color: appTextStrong,
-                      ),
-                    ),
-                    Text(
-                      'INNOVATE • BUILD • ELEVATE',
-                      style: GoogleFonts.outfit(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.0,
-                        color: const Color(0xFF2563EB),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 11),
-          Text(
-            'Every student record, fee ledger, exam marksheet, timetable, and notice stays synchronized across web and mobile. Designed for effortless adoption by principals, teachers, parents, and administrators without complex training.',
-            textAlign: TextAlign.justify,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 12,
-              height: 1.55,
-              color: appTextMuted,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFeatureCarousel(bool isDark) {
-    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.35);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF111C33) : Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isDark ? const Color(0xFF22314F) : const Color(0xFFE3ECF8),
-        ),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: const Color(0xFF0F2147).withValues(alpha: 0.05),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                'PLATFORM HIGHLIGHTS',
-                style: GoogleFonts.outfit(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.0,
-                  color: appTextMuted,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '${_activeSlide + 1} / ${_slides.length}',
-                style: GoogleFonts.outfit(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: _slides[_activeSlide].accent,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 204 * textScale,
-            child: PageView.builder(
-              controller: _pageController,
-              itemCount: _slides.length,
-              onPageChanged: (index) => setState(() => _activeSlide = index),
-              itemBuilder: (_, index) {
-                final slide = _slides[index];
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          height: 40,
-                          width: 40,
-                          decoration: BoxDecoration(
-                            color: slide.accent.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
+                  if (isWide) {
+                    return Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1100),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 16,
                           ),
-                          child: Icon(slide.icon, color: slide.accent, size: 22),
-                        ),
-                        const SizedBox(width: 11),
-                        Expanded(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                slide.badge,
-                                style: GoogleFonts.outfit(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.9,
-                                  color: slide.accent,
-                                ),
-                              ),
-                              Text(
-                                slide.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.outfit(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: appTextStrong,
+                              _buildTopBar(isDark, compact),
+                              const SizedBox(height: 18),
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 11,
+                                      child: _buildStoryPageView(
+                                        compact: false,
+                                        isWide: true,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 28),
+                                    Expanded(
+                                      flex: 9,
+                                      child: Center(
+                                        child: SingleChildScrollView(
+                                          child: _buildBottomSheetCard(
+                                            isDark: isDark,
+                                            compact: false,
+                                            standalone: true,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ],
+                      ),
+                    );
+                  }
+
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          horizontalPad,
+                          8,
+                          horizontalPad,
+                          4,
+                        ),
+                        child: _buildTopBar(isDark, compact),
+                      ),
+                      Expanded(
+                        child: _buildStoryPageView(
+                          compact: compact,
+                          isWide: false,
+                        ),
+                      ),
+                      _buildBottomSheetCard(
+                        isDark: isDark,
+                        compact: compact,
+                        standalone: false,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopBar(bool isDark, bool compact) {
+    return Row(
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: NexoraBrandLogo(
+                height: compact ? 34 : 38,
+                onDark: true,
+              ),
+            ),
+          ),
+        ),
+        _glassIconBtn(
+          icon: isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+          tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
+          color: isDark ? const Color(0xFFFCD34D) : const Color(0xFFE2E8F0),
+          onPressed: () => ThemeController.instance.toggle(),
+        ),
+        const SizedBox(width: 6),
+        _glassIconBtn(
+          icon: Icons.settings_ethernet_rounded,
+          tooltip: 'Server Connection Settings',
+          color: const Color(0xFF93C5FD),
+          onPressed: _openServerConfig,
+        ),
+        const SizedBox(width: 6),
+        TextButton(
+          onPressed: widget.onContinue,
+          style: TextButton.styleFrom(
+            foregroundColor: Colors.white,
+            backgroundColor: Colors.white.withValues(alpha: 0.12),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 10 : 14,
+              vertical: 8,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+              side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+            ),
+          ),
+          child: Text(
+            'Skip',
+            style: GoogleFonts.outfit(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _glassIconBtn({
+    required IconData icon,
+    required String tooltip,
+    required Color color,
+    required VoidCallback onPressed,
+  }) {
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: tooltip,
+      icon: Icon(icon, size: 18, color: color),
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.white.withValues(alpha: 0.1),
+        minimumSize: const Size(36, 36),
+        padding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(11),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStoryPageView({required bool compact, required bool isWide}) {
+    return PageView.builder(
+      controller: _pageController,
+      itemCount: _stories.length,
+      onPageChanged: (index) => setState(() => _activeIndex = index),
+      itemBuilder: (context, index) {
+        final story = _stories[index];
+        return LayoutBuilder(
+          builder: (context, box) {
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 16 : 22,
+                vertical: 8,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (box.maxHeight - 16).clamp(0, double.infinity),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: _buildVisualStage(
+                        index: index,
+                        accent: story.accent,
+                        compact: compact,
+                        maxWidth: box.maxWidth,
+                      ),
                     ),
-                    const SizedBox(height: 10),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        physics: const ClampingScrollPhysics(),
-                        child: Text(
-                          slide.description,
-                          textAlign: TextAlign.justify,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12,
-                            height: 1.5,
-                            color: appTextMuted,
-                            fontWeight: FontWeight.w500,
-                          ),
+                    SizedBox(height: isWide ? 24 : (compact ? 14 : 20)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: story.accent.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: story.accent.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Text(
+                        story.eyebrow,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          color: story.accent,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.0,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
+                    Text(
+                      story.headline,
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: isWide ? 34 : (compact ? 24 : 29),
+                        height: 1.08,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      story.body,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        fontSize: compact ? 12 : 13,
+                        height: 1.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
                     Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: slide.tags
+                      spacing: 7,
+                      runSpacing: 7,
+                      children: story.pills
                           .map(
-                            (tag) => Container(
+                            (pill) => Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 4,
+                                horizontal: 10,
+                                vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: slide.accent.withValues(alpha: 0.09),
-                                borderRadius: BorderRadius.circular(12),
+                                color: Colors.white.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                ),
                               ),
                               child: Text(
-                                tag,
+                                pill,
                                 style: GoogleFonts.outfit(
-                                  fontSize: 10,
+                                  color: Colors.white.withValues(alpha: 0.92),
+                                  fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
-                                  color: slide.accent,
                                 ),
                               ),
                             ),
@@ -588,122 +434,317 @@ class _WelcomeOpeningScreenState extends State<WelcomeOpeningScreen> {
                           .toList(),
                     ),
                   ],
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(_slides.length, (index) {
-              final active = index == _activeSlide;
-              return GestureDetector(
-                onTap: () => _pageController.animateToPage(
-                  index,
-                  duration: const Duration(milliseconds: 280),
-                  curve: Curves.easeOutCubic,
-                ),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  height: 7,
-                  width: active ? 24 : 8,
-                  decoration: BoxDecoration(
-                    color: active
-                        ? _slides[_activeSlide].accent
-                        : appCardBorder,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              );
-            }),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatsStrip(bool isDark) {
-    final items = const [
-      ('6 Portals', 'Role-based views', Icons.groups_rounded, Color(0xFF2563EB)),
-      ('Live Sync', 'Web + Mobile API', Icons.sync_rounded, Color(0xFF059669)),
-      ('Cloud Safe', 'Encrypted JWT', Icons.shield_rounded, Color(0xFF7C3AED)),
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final stack = constraints.maxWidth < 330;
-        if (stack) {
-          return Column(
-            children: items
-                .map(
-                  (item) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _statTile(item.$1, item.$2, item.$3, item.$4, isDark),
-                  ),
-                )
-                .toList(),
-          );
-        }
-        return Row(
-          children: [
-            for (var i = 0; i < items.length; i++) ...[
-              Expanded(
-                child: _statTile(
-                  items[i].$1,
-                  items[i].$2,
-                  items[i].$3,
-                  items[i].$4,
-                  isDark,
                 ),
               ),
-              if (i < items.length - 1) const SizedBox(width: 9),
-            ],
-          ],
+            );
+          },
         );
       },
     );
   }
 
-  Widget _statTile(
-    String title,
-    String subtitle,
-    IconData icon,
-    Color color,
-    bool isDark,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF111C33) : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark ? const Color(0xFF22314F) : const Color(0xFFE3ECF8),
+  Widget _buildVisualStage({
+    required int index,
+    required Color accent,
+    required bool compact,
+    required double maxWidth,
+  }) {
+    final stageHeight = compact ? 150.0 : 190.0;
+    final cardWidth = (maxWidth - 32).clamp(220.0, 360.0);
+
+    if (index == 0) {
+      return SizedBox(
+        width: cardWidth,
+        height: stageHeight,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: cardWidth,
+              height: stageHeight,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: accent.withValues(alpha: 0.35)),
+                boxShadow: [
+                  BoxShadow(
+                    color: accent.withValues(alpha: 0.25),
+                    blurRadius: 28,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    'assets/images/school_teacher.jpg',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    errorBuilder: (_, _, _) => Container(
+                      color: const Color(0xFF0E204A),
+                    ),
+                  ),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Color(0x22040916),
+                          Color(0xCC040916),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF07122B).withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.16),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const NexoraBrandMark(size: 26, borderRadius: 8),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Live Campus Sync',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            'Web Portal & Mobile App Connected',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.plusJakartaSans(
+                              color: Colors.white.withValues(alpha: 0.72),
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'ACTIVE',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFF34D399),
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
+      );
+    }
+
+    if (index == 1) {
+      return Container(
+        width: cardWidth,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF0E2046), Color(0xFF09132A)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: accent.withValues(alpha: 0.36)),
+          boxShadow: [
+            BoxShadow(
+              color: accent.withValues(alpha: 0.2),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(Icons.fact_check_rounded, color: accent, size: 19),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Class 8-A Register & Reports',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _stageStatBox('96.4%', 'Attendance', accent),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _stageStatBox(
+                    'CBSE / ICSE',
+                    'PDF Cards',
+                    const Color(0xFF38BDF8),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      width: cardWidth,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF17184B), Color(0xFF0A122E)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: accent.withValues(alpha: 0.36)),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.2),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 19),
-          const SizedBox(height: 5),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  Icons.directions_bus_rounded,
+                  color: accent,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Parent Wallet & Route Sync',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _stageStatBox(
+                  '₹ Instant',
+                  'UPI Receipts',
+                  const Color(0xFF34D399),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _stageStatBox('Route #04', 'On Time ETA', accent),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stageStatBox(String value, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Text(
-            title,
+            value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.outfit(
-              fontSize: 12.5,
+              color: color,
+              fontSize: 14,
               fontWeight: FontWeight.w800,
-              color: appTextStrong,
             ),
           ),
+          const SizedBox(height: 2),
           Text(
-            subtitle,
+            label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 9.5,
+              color: Colors.white.withValues(alpha: 0.72),
+              fontSize: 10,
               fontWeight: FontWeight.w600,
-              color: appTextMuted,
             ),
           ),
         ],
@@ -711,21 +752,100 @@ class _WelcomeOpeningScreenState extends State<WelcomeOpeningScreen> {
     );
   }
 
-  Widget _buildBottomBar(double horizontalPad, bool isDark) {
+  Widget _buildBottomSheetCard({
+    required bool isDark,
+    required bool compact,
+    required bool standalone,
+  }) {
+    final activeStory = _stories[_activeIndex];
+    final isLast = _activeIndex == _stories.length - 1;
+    final bgColor = isDark ? const Color(0xFF0D172E) : Colors.white;
+    final borderColor = isDark
+        ? const Color(0xFF1F3054)
+        : const Color(0xFFDCE6F4);
+
     return Container(
-      padding: EdgeInsets.fromLTRB(horizontalPad, 10, horizontalPad, 14),
+      padding: EdgeInsets.fromLTRB(
+        compact ? 14 : 20,
+        compact ? 14 : 18,
+        compact ? 14 : 20,
+        compact ? 14 : 18,
+      ),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0E172A) : Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: isDark ? const Color(0xFF1F2D49) : const Color(0xFFE3ECF8),
+        color: bgColor,
+        borderRadius: standalone
+            ? BorderRadius.circular(28)
+            : const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border.all(color: borderColor),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 28,
+            offset: const Offset(0, -6),
           ),
-        ),
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List.generate(_stories.length, (index) {
+                  final active = index == _activeIndex;
+                  return GestureDetector(
+                    onTap: () => _pageController.animateToPage(
+                      index,
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                    ),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      margin: const EdgeInsets.only(right: 6),
+                      height: 7,
+                      width: active ? 26 : 7,
+                      decoration: BoxDecoration(
+                        color: active ? const Color(0xFF2563EB) : appCardBorder,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+              const Spacer(),
+              Text(
+                '${_activeIndex + 1} of ${_stories.length}',
+                style: GoogleFonts.outfit(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: appTextMuted,
+                ),
+              ),
+            ],
+          ),
+          if (standalone) ...[
+            const SizedBox(height: 16),
+            Text(
+              'Built for Entire School Ecosystems',
+              style: GoogleFonts.outfit(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: appTextStrong,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Role-dedicated workspaces for Directors, Principals, Teachers, Students, Parents, and Super Admins.',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12.5,
+                height: 1.45,
+                color: appTextMuted,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
@@ -736,7 +856,7 @@ class _WelcomeOpeningScreenState extends State<WelcomeOpeningScreen> {
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF1D4ED8).withValues(alpha: 0.28),
+                  color: const Color(0xFF1D4ED8).withValues(alpha: 0.3),
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),
@@ -754,13 +874,15 @@ class _WelcomeOpeningScreenState extends State<WelcomeOpeningScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        const NexoraBrandMark(size: 24, framed: false),
+                        const SizedBox(width: 10),
                         Flexible(
                           child: Text(
                             'Enter School Portal',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.outfit(
-                              fontSize: 14.5,
+                              fontSize: 15,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
                             ),
@@ -779,47 +901,51 @@ class _WelcomeOpeningScreenState extends State<WelcomeOpeningScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Center(
-            child: Text(
-              'NexoraLab Technologies • Flagship Education Platform',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: appTextFaint,
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'NexoraLab Technologies',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: appTextFaint,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              if (!isLast)
+                TextButton(
+                  onPressed: _nextOrContinue,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: activeStory.accent == const Color(0xFF38BDF8)
+                        ? const Color(0xFF2563EB)
+                        : activeStory.accent,
+                  ),
+                  child: Text(
+                    'Next highlight →',
+                    style: GoogleFonts.outfit(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  'CBSE • ICSE • Cloud ERP',
+                  style: GoogleFonts.outfit(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF2563EB),
+                  ),
+                ),
+            ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _HeroPill extends StatelessWidget {
-  final String label;
-
-  const _HeroPill(this.label);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFF06B6D4).withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: const Color(0xFF67E8F9).withValues(alpha: 0.35),
-        ),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.outfit(
-          fontSize: 9.5,
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFFE0F2FE),
-        ),
       ),
     );
   }

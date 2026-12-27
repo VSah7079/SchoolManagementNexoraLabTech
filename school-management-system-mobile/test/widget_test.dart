@@ -23,13 +23,25 @@ void main() {
     tester,
   ) async {
     var continued = false;
-    await tester.binding.setSurfaceSize(const Size(340, 720));
+    await tester.binding.setSurfaceSize(const Size(320, 680));
     await tester.pumpWidget(
       MaterialApp(
-        home: WelcomeOpeningScreen(onContinue: () => continued = true),
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 680),
+            textScaler: TextScaler.linear(1.25),
+          ),
+          child: WelcomeOpeningScreen(onContinue: () => continued = true),
+        ),
       ),
     );
-    expect(find.text('Why Schools Choose Nexora'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('One Command Center.'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Next highlight →'));
+    await tester.tap(find.text('Next highlight →'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Attendance to Grades'), findsOneWidget);
 
     await tester.binding.setSurfaceSize(const Size(860, 900));
     await tester.pumpAndSettle();
