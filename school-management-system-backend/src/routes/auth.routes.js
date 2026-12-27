@@ -16,6 +16,49 @@ import asyncHandler from "../utils/asyncHandler.js";
 
 const router = Router();
 
+const serializeSchoolBranding = (school) => {
+    if (!school) return null;
+    const logoUrl = school.logo || school.settings?.logoUrl || "";
+    const tagline = school.tagline || school.settings?.tagline || "";
+    return {
+        _id: school._id,
+        id: school._id,
+        name: school.settings?.customName || school.name,
+        code: school.code || "",
+        subdomain: school.subdomain || "",
+        logo: logoUrl,
+        tagline,
+        email: school.email || "",
+        phone: school.phone || "",
+        address: school.address || "",
+        city: school.city || "",
+        state: school.state || "",
+        pinCode: school.pinCode || "",
+        country: school.country || "India",
+        website: school.website || "",
+        affiliationBoard: school.affiliationBoard || "",
+        affiliationNo: school.affiliationNo || "",
+        accreditation: school.accreditation || "",
+        establishedYear: school.establishedYear || null,
+        principalName: school.principalName || "",
+        directorName: school.directorName || "",
+        principalSignatureUrl: school.principalSignatureUrl || "",
+        directorSignatureUrl: school.directorSignatureUrl || "",
+        description: school.description || "",
+        themeColor: school.settings?.themeColor || "#3b82f6",
+        settings: {
+            ...(school.settings?.toObject ? school.settings.toObject() : (school.settings || {})),
+            themeColor: school.settings?.themeColor || "#3b82f6",
+            logoUrl,
+            customName: school.settings?.customName || school.name,
+            tagline
+        },
+        subscriptionPlan: school.subscriptionPlan,
+        subscriptionStatus: school.subscriptionStatus || "ACTIVE",
+        subscriptionExpiresAt: school.subscriptionExpiresAt
+    };
+};
+
 // Public SaaS Plans & Payment Coordinates for Onboarding / Purchase
 router.get("/plans", asyncHandler(async (req, res) => {
     const [plans, paymentConfig] = await Promise.all([
@@ -222,12 +265,7 @@ router.post("/login", asyncHandler(async (req, res) => {
             throw new ApiError(402, "Your school's subscription has expired. Please contact your administrator to renew.");
         }
 
-        schoolDetails = {
-            id: school._id,
-            name: school.name,
-            subdomain: school.subdomain,
-            themeColor: school.settings?.themeColor || "#3b82f6"
-        };
+        schoolDetails = serializeSchoolBranding(school);
     }
 
     // Generate JWT
@@ -293,18 +331,7 @@ router.get("/school-profile", asyncHandler(async (req, res) => {
         throw new ApiError(400, "No school subdomain resolved. Please check the URL.");
     }
 
-    res.status(200).json(new ApiResponse(200, {
-        _id: school._id,
-        id: school._id,
-        name: school.name,
-        code: school.code,
-        subdomain: school.subdomain,
-        logo: school.logo,
-        settings: school.settings,
-        subscriptionPlan: school.subscriptionPlan,
-        subscriptionStatus: school.subscriptionStatus || "ACTIVE",
-        subscriptionExpiresAt: school.subscriptionExpiresAt
-    }, "School profile retrieved successfully"));
+    res.status(200).json(new ApiResponse(200, serializeSchoolBranding(school), "School profile retrieved successfully"));
 }));
 
 export default router;

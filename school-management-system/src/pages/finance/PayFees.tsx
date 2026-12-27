@@ -253,7 +253,11 @@ const PayFees = () => {
                     amount: payableAmt,
                     paymentMethod: "ONLINE",
                     transactionId: paymentResponse.razorpay_payment_id,
-                    schoolName: tenant?.name || ""
+                    schoolName: tenant?.name || "",
+                    schoolAddress: [tenant?.address, tenant?.city, tenant?.state, tenant?.pinCode].filter(Boolean).join(", "),
+                    schoolPhone: tenant?.phone || "",
+                    schoolCode: tenant?.affiliationNo || tenant?.code || "",
+                    schoolLogo: tenant?.logo || tenant?.settings?.logoUrl || ""
                 };
             }
 

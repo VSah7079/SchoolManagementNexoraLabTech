@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../utils/json_utils.dart';
 import '../widgets/dashboard_kit.dart';
+import 'admission_form_screen.dart';
 
 class AdmissionsScreen extends StatefulWidget {
   const AdmissionsScreen({super.key});
@@ -156,38 +157,13 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
   }
 
   Future<void> _createEnquiry() async {
-    final values = await _showFieldsDialog(
-      title: 'New admission enquiry',
-      submitLabel: 'Save enquiry',
-      fields: const [
-        _AdmissionField(
-          'studentName',
-          'Student name',
-          textCapitalization: TextCapitalization.words,
-        ),
-        _AdmissionField(
-          'parentName',
-          'Parent / guardian name',
-          textCapitalization: TextCapitalization.words,
-        ),
-        _AdmissionField(
-          'phone',
-          'Contact phone',
-          keyboardType: TextInputType.phone,
-        ),
-        _AdmissionField(
-          'interestedClass',
-          'Interested class',
-          textCapitalization: TextCapitalization.words,
-        ),
-      ],
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => const AdmissionFormScreen()),
     );
-    if (values == null) return;
-
-    await _runMutation(
-      () => ApiService.post('/admissions', token: _token, body: values),
-      successMessage: 'Admission enquiry saved.',
-    );
+    if (created == true && mounted) {
+      _showMessage('Complete admission application saved.');
+      await _load();
+    }
   }
 
   Future<void> _updateStage(
@@ -216,6 +192,12 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
       return;
     }
 
+    final existingDob = DateTime.tryParse(
+      admission['dateOfBirth']?.toString() ?? '',
+    );
+    final existingGender = (admission['gender']?.toString() ?? 'OTHER')
+        .toUpperCase();
+
     final values = await _showFieldsDialog(
       title: 'Complete student registration',
       submitLabel: 'Register student',
@@ -225,22 +207,26 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
           'Section',
           textCapitalization: TextCapitalization.characters,
         ),
-        const _AdmissionField(
+        _AdmissionField(
           'gender',
           'Gender (MALE / FEMALE / OTHER)',
-          initial: 'OTHER',
+          initial: const ['MALE', 'FEMALE', 'OTHER'].contains(existingGender)
+              ? existingGender
+              : 'OTHER',
         ),
         _AdmissionField(
           'dateOfBirth',
           'Date of birth (YYYY-MM-DD)',
-          initial: DateFormat(
-            'yyyy-MM-dd',
-          ).format(DateTime(DateTime.now().year - 10, DateTime.now().month, 1)),
+          initial: DateFormat('yyyy-MM-dd').format(
+            existingDob ??
+                DateTime(DateTime.now().year - 10, DateTime.now().month, 1),
+          ),
           keyboardType: TextInputType.datetime,
         ),
-        const _AdmissionField(
+        _AdmissionField(
           'motherName',
           'Mother / guardian name',
+          initial: admission['motherName']?.toString() ?? '',
           textCapitalization: TextCapitalization.words,
         ),
       ],
@@ -447,6 +433,16 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
     final studentName = admission['studentName']?.toString() ?? 'Student enquiry';
     final appNumber = admission['applicationNumber']?.toString();
     final interestedClass = admission['interestedClass']?.toString();
+    final photoUrl = ApiService.resolveUrl(
+      admission['studentPhotoUrl']?.toString(),
+    );
+    final aadharNo = admission['aadharNumber']?.toString() ?? '';
+    final guardianAadharNo = admission['guardianAadharNumber']?.toString() ?? '';
+    final hasDocs =
+        aadharNo.isNotEmpty ||
+        guardianAadharNo.isNotEmpty ||
+        (admission['studentAadharUrl']?.toString().isNotEmpty == true) ||
+        (admission['guardianAadharUrl']?.toString().isNotEmpty == true);
 
     return AppCard(
       padding: const EdgeInsets.all(15),
@@ -456,21 +452,37 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
+                clipBehavior: Clip.antiAlias,
                 alignment: Alignment.center,
-                child: Text(
-                  initialOf(studentName),
-                  style: GoogleFonts.outfit(
-                    color: statusColor,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                child: photoUrl.isNotEmpty
+                    ? Image.network(
+                        photoUrl,
+                        fit: BoxFit.cover,
+                        width: 44,
+                        height: 44,
+                        errorBuilder: (_, _, _) => Text(
+                          initialOf(studentName),
+                          style: GoogleFonts.outfit(
+                            color: statusColor,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      )
+                    : Text(
+                        initialOf(studentName),
+                        style: GoogleFonts.outfit(
+                          color: statusColor,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -529,7 +541,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${admission['parentName'] ?? 'Parent / guardian'}  •  ${admission['phone'] ?? 'No phone'}',
+                    '${admission['guardianName'] ?? admission['parentName'] ?? 'Parent / guardian'}  •  ${admission['phone'] ?? 'No phone'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(
@@ -539,6 +551,13 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
                     ),
                   ),
                 ),
+                if (hasDocs) ...[
+                  const SizedBox(width: 8),
+                  const AppStatusPill(
+                    label: 'KYC / AADHAR',
+                    color: Color(0xFF059669),
+                  ),
+                ],
               ],
             ),
           ),
@@ -576,46 +595,97 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
     final selected = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Update admission stage',
-                style: GoogleFonts.outfit(
-                  color: appTextStrong,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Update admission stage',
+                  style: GoogleFonts.outfit(
+                    color: appTextStrong,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Choose the latest progress for ${admission['studentName'] ?? 'student'}',
-                style: GoogleFonts.plusJakartaSans(
-                  color: appTextMuted,
-                  fontSize: 12,
+                const SizedBox(height: 2),
+                Text(
+                  'Choose the latest progress for ${admission['studentName'] ?? 'student'}',
+                  style: GoogleFonts.plusJakartaSans(
+                    color: appTextMuted,
+                    fontSize: 12,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              ..._stages
-                  .where((stage) => stage != status)
-                  .map((stage) {
-                    final color = _statusColor(stage);
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: AppCampusRowTile(
-                        icon: Icons.circle,
-                        color: color,
-                        title: _label(stage),
-                        subtitle: 'Move application to ${_label(stage)}',
-                        onTap: () => Navigator.pop(context, stage),
-                      ),
-                    );
-                  }),
-            ],
+                const SizedBox(height: 10),
+                ..._stages
+                    .where((stage) => stage != status)
+                    .map((stage) {
+                      final color = _statusColor(stage);
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 7),
+                        child: Material(
+                          color: appSurface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(color: appCardBorder),
+                          ),
+                          child: InkWell(
+                            onTap: () => Navigator.pop(context, stage),
+                            borderRadius: BorderRadius.circular(14),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 13,
+                                vertical: 11,
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 30,
+                                    height: 30,
+                                    decoration: BoxDecoration(
+                                      color: color.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                    child: Icon(
+                                      Icons.circle,
+                                      color: color,
+                                      size: 11,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 11),
+                                  Expanded(
+                                    child: Text(
+                                      _label(stage),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.outfit(
+                                        color: appTextStrong,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: appTextFaint,
+                                    size: 18,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+              ],
+            ),
           ),
         ),
       ),

@@ -35,11 +35,25 @@ router.get("/profile", asyncHandler(async (req, res) => {
         throw new ApiError(404, "School organization not found");
     }
 
-    res.status(200).json(new ApiResponse(200, school, "School profile retrieved successfully"));
+    const logoUrl = school.logo || school.settings?.logoUrl || "";
+    const tagline = school.tagline || school.settings?.tagline || "";
+
+    res.status(200).json(new ApiResponse(200, {
+        ...school,
+        logo: logoUrl,
+        tagline,
+        settings: {
+            ...(school.settings || {}),
+            themeColor: school.settings?.themeColor || "#3b82f6",
+            logoUrl,
+            customName: school.settings?.customName || school.name,
+            tagline
+        }
+    }, "School profile retrieved successfully"));
 }));
 
-// Update school profile & branding (Director / Principal only)
-router.put("/profile", checkRole(["DIRECTOR", "PRINCIPAL"]), asyncHandler(async (req, res) => {
+// Update school profile & branding (Director / Principal / Super Admin impersonation)
+router.put("/profile", checkRole(["DIRECTOR", "PRINCIPAL", "SUPER_ADMIN"]), asyncHandler(async (req, res) => {
     const schoolId = getSchoolId(req);
     if (!schoolId) {
         throw new ApiError(400, "No school tenant associated with this session");
@@ -69,40 +83,74 @@ router.put("/profile", checkRole(["DIRECTOR", "PRINCIPAL"]), asyncHandler(async 
         principalSignatureUrl,
         directorSignatureUrl,
         logo,
+        tagline,
         description,
         settings
     } = req.body;
 
-    if (name) school.name = name.trim();
-    if (email) school.email = email.trim();
-    if (phone) school.phone = phone.trim();
-    if (address) school.address = address.trim();
-    if (city !== undefined) school.city = city.trim();
-    if (state !== undefined) school.state = state.trim();
-    if (pinCode !== undefined) school.pinCode = pinCode.trim();
-    if (country !== undefined) school.country = country.trim();
-    if (website !== undefined) school.website = website.trim();
-    if (affiliationBoard !== undefined) school.affiliationBoard = affiliationBoard.trim();
-    if (affiliationNo !== undefined) school.affiliationNo = affiliationNo.trim();
-    if (accreditation !== undefined) school.accreditation = accreditation.trim();
-    if (establishedYear !== undefined) school.establishedYear = Number(establishedYear);
-    if (principalName !== undefined) school.principalName = principalName.trim();
-    if (directorName !== undefined) school.directorName = directorName.trim();
-    if (principalSignatureUrl !== undefined) school.principalSignatureUrl = principalSignatureUrl;
-    if (directorSignatureUrl !== undefined) school.directorSignatureUrl = directorSignatureUrl;
-    if (logo !== undefined) school.logo = logo;
-    if (description !== undefined) school.description = description;
+    if (typeof name === "string" && name.trim()) {
+        school.name = name.trim();
+        school.settings.customName = name.trim();
+    }
+    if (typeof email === "string" && email.trim()) school.email = email.trim();
+    if (typeof phone === "string" && phone.trim()) school.phone = phone.trim();
+    if (typeof address === "string" && address.trim()) school.address = address.trim();
+    if (city !== undefined) school.city = String(city).trim();
+    if (state !== undefined) school.state = String(state).trim();
+    if (pinCode !== undefined) school.pinCode = String(pinCode).trim();
+    if (country !== undefined) school.country = String(country).trim();
+    if (website !== undefined) school.website = String(website).trim();
+    if (affiliationBoard !== undefined) school.affiliationBoard = String(affiliationBoard).trim();
+    if (affiliationNo !== undefined) school.affiliationNo = String(affiliationNo).trim();
+    if (accreditation !== undefined) school.accreditation = String(accreditation).trim();
+    if (establishedYear !== undefined && establishedYear !== "" && establishedYear !== null) {
+        const parsedYear = Number(establishedYear);
+        if (Number.isFinite(parsedYear) && parsedYear > 1800) {
+            school.establishedYear = parsedYear;
+        }
+    }
+    if (principalName !== undefined) school.principalName = String(principalName).trim();
+    if (directorName !== undefined) school.directorName = String(directorName).trim();
+    if (principalSignatureUrl !== undefined) school.principalSignatureUrl = String(principalSignatureUrl);
+    if (directorSignatureUrl !== undefined) school.directorSignatureUrl = String(directorSignatureUrl);
+    if (logo !== undefined) {
+        school.logo = String(logo);
+        school.settings.logoUrl = String(logo);
+    }
+    if (tagline !== undefined) {
+        school.tagline = String(tagline).trim();
+        school.settings.tagline = String(tagline).trim();
+    }
+    if (description !== undefined) school.description = String(description);
 
-    if (settings) {
-        school.settings = {
-            ...school.settings,
+    if (settings && typeof settings === "object") {
+        const existingSettings = school.settings?.toObject ? school.settings.toObject() : (school.settings || {});
+        const nextSettings = {
+            ...existingSettings,
             ...settings
         };
+        if (typeof settings.logoUrl === "string" && logo === undefined) {
+            school.logo = settings.logoUrl;
+        }
+        if (typeof settings.tagline === "string" && tagline === undefined) {
+            school.tagline = settings.tagline.trim();
+        }
+        if (typeof settings.customName === "string" && settings.customName.trim() && !name) {
+            school.name = settings.customName.trim();
+        }
+        school.settings = nextSettings;
     }
 
     await school.save();
 
-    res.status(200).json(new ApiResponse(200, school, "School profile and branding updated successfully"));
+    const updatedLogo = school.logo || school.settings?.logoUrl || "";
+    const updatedTagline = school.tagline || school.settings?.tagline || "";
+
+    res.status(200).json(new ApiResponse(200, {
+        ...school.toObject(),
+        logo: updatedLogo,
+        tagline: updatedTagline
+    }, "School profile and branding updated successfully"));
 }));
 
 // ============================================================================

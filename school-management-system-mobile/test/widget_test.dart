@@ -7,6 +7,7 @@ import 'package:school_management_system_mobile/main.dart';
 import 'package:school_management_system_mobile/config/api_constants.dart';
 import 'package:school_management_system_mobile/config/role_style.dart';
 import 'package:school_management_system_mobile/models/user_model.dart';
+import 'package:school_management_system_mobile/screens/admission_form_screen.dart';
 import 'package:school_management_system_mobile/screens/auth/login_screen.dart';
 import 'package:school_management_system_mobile/screens/auth/welcome_opening_screen.dart';
 import 'package:school_management_system_mobile/services/auth_service.dart';
@@ -155,6 +156,20 @@ void main() {
     expect(find.text('Approval center'), findsOneWidget);
     expect(find.text('Executive School Module Banner'), findsOneWidget);
 
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 680),
+            textScaler: TextScaler.linear(1.25),
+          ),
+          child: const AdmissionFormScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1. Student Profile & Photo'), findsOneWidget);
+
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.pumpAndSettle();
     expect(find.text('Campus Sign In'), findsOneWidget);
@@ -236,6 +251,105 @@ void main() {
     expect(deferredMounts, 1);
   });
 
+  testWidgets('Admission stage bottom sheet has zero overflow on 320x568', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    const stages = [
+      'Enquiry',
+      'Application',
+      'Verified',
+      'Approved',
+      'Rejected',
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 568),
+            textScaler: TextScaler.linear(1.25),
+          ),
+          child: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: ElevatedButton(
+                  onPressed: () {
+                    showModalBottomSheet<String>(
+                      context: context,
+                      showDragHandle: true,
+                      isScrollControlled: true,
+                      builder: (sheetContext) => SafeArea(
+                        top: false,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight:
+                                MediaQuery.sizeOf(sheetContext).height * 0.78,
+                          ),
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Update admission stage'),
+                                const SizedBox(height: 2),
+                                const Text('Choose the latest progress for Aarav Gupta'),
+                                const SizedBox(height: 10),
+                                ...stages.map(
+                                  (stage) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 7),
+                                    child: InkWell(
+                                      onTap: () => Navigator.pop(sheetContext, stage),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 13,
+                                          vertical: 11,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const SizedBox(width: 30, height: 30),
+                                            const SizedBox(width: 11),
+                                            Expanded(
+                                              child: Text(
+                                                stage,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            const Icon(Icons.chevron_right_rounded, size: 18),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('Open stage sheet'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open stage sheet'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Update admission stage'), findsOneWidget);
+    expect(find.text('Rejected'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('does not sign in as a demo user without a cached session', () async {
     SharedPreferences.setMockInitialValues({});
     await AuthService().init();
@@ -272,6 +386,88 @@ void main() {
     expect(AuthService.isTokenExpired(makeJwt(pastExp)), isTrue);
     expect(AuthService.isTokenExpired(makeJwt(futureExp)), isFalse);
     expect(AuthService.isTokenExpired('header.invalid_base64.sig'), isTrue);
+  });
+
+  test('UserModel.copyWithSchool propagates branding and formatted address', () {
+    final user = UserModel(
+      id: 'u1',
+      name: 'Rakesh Sharma',
+      email: 'director@school.com',
+      role: 'DIRECTOR',
+      schoolId: 's1',
+      schoolName: 'Old School',
+    );
+
+    final updated = user.copyWithSchool({
+      'name': 'Sunrise Public Academy',
+      'logo': '/uploads/logo.png',
+      'tagline': 'Knowledge & Character',
+      'address': 'Sector 14, Dwarka',
+      'city': 'New Delhi',
+      'state': 'Delhi',
+      'pinCode': '110078',
+      'phone': '+91 98111 22233',
+      'affiliationBoard': 'CBSE',
+      'affiliationNo': '2730999',
+      'settings': {'themeColor': '#059669'},
+    });
+
+    expect(updated.schoolName, 'Sunrise Public Academy');
+    expect(updated.schoolLogo, '/uploads/logo.png');
+    expect(updated.schoolTagline, 'Knowledge & Character');
+    expect(updated.schoolThemeColor, '#059669');
+    expect(updated.affiliationNo, '2730999');
+    expect(
+      updated.formattedSchoolAddress,
+      'Sector 14, Dwarka, New Delhi, Delhi - 110078',
+    );
+  });
+
+  testWidgets('AppHeroCard renders school identity and address without overflow', (
+    WidgetTester tester,
+  ) async {
+    final user = UserModel(
+      id: 't1',
+      name: 'Anita Verma',
+      email: 'teacher@school.com',
+      role: 'TEACHER',
+    );
+
+    await tester.binding.setSurfaceSize(const Size(320, 680));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 680),
+            textScaler: TextScaler.linear(1.25),
+          ),
+          child: Scaffold(
+            body: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                AppHeroCard(
+                  role: RoleStyle.of(user),
+                  greeting: 'Good morning',
+                  name: 'Anita',
+                  schoolName: 'Sunrise Public Academy',
+                  schoolAddress: 'Sector 14, Dwarka, New Delhi - 110078',
+                  schoolTagline: 'Empowering Young Minds',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Sunrise Public Academy'), findsOneWidget);
+    expect(
+      find.text('Sector 14, Dwarka, New Delhi - 110078'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 }
 

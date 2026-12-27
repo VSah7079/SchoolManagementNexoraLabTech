@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../config/palette.dart';
 import '../config/role_style.dart';
+import '../services/auth_service.dart';
 import 'nexora_brand.dart';
 
 export '../config/palette.dart'
@@ -110,6 +111,10 @@ class AppHeroCard extends StatelessWidget {
   final String name;
   final String schoolName;
   final String? caption;
+  final String? schoolLogo;
+  final String? schoolAddress;
+  final String? schoolTagline;
+  final Color? brandColor;
 
   const AppHeroCard({
     super.key,
@@ -118,11 +123,33 @@ class AppHeroCard extends StatelessWidget {
     required this.name,
     required this.schoolName,
     this.caption,
+    this.schoolLogo,
+    this.schoolAddress,
+    this.schoolTagline,
+    this.brandColor,
   });
 
   @override
   Widget build(BuildContext context) {
     final todayLabel = DateFormat('EEE, d MMM yyyy').format(DateTime.now());
+    final currentUser = AuthService().currentUser;
+    final resolvedLogo =
+        (schoolLogo?.trim().isNotEmpty == true ? schoolLogo : currentUser?.schoolLogo) ?? '';
+    final resolvedAddress =
+        (schoolAddress?.trim().isNotEmpty == true
+                ? schoolAddress
+                : currentUser?.formattedSchoolAddress) ??
+            '';
+    final resolvedTagline =
+        (schoolTagline?.trim().isNotEmpty == true
+                ? schoolTagline
+                : currentUser?.schoolTagline) ??
+            '';
+    final accent = brandColor ??
+        (currentUser?.schoolThemeColor?.isNotEmpty == true
+            ? parseBrandColor(currentUser!.schoolThemeColor, fallback: role.color)
+            : role.color);
+
     return Container(
       constraints: const BoxConstraints(minHeight: 174),
       clipBehavior: Clip.antiAlias,
@@ -131,7 +158,7 @@ class AppHeroCard extends StatelessWidget {
           colors: [
             const Color(0xFF070D1D),
             const Color(0xFF122758),
-            role.color,
+            accent,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -140,7 +167,7 @@ class AppHeroCard extends StatelessWidget {
         border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
         boxShadow: [
           BoxShadow(
-            color: role.color.withValues(alpha: 0.24),
+            color: accent.withValues(alpha: 0.24),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -177,61 +204,71 @@ class AppHeroCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.2),
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const NexoraBrandMark(size: 16, framed: false),
-                          const SizedBox(width: 6),
-                          Text(
-                            '${role.label.toUpperCase()} PORTAL',
-                            style: GoogleFonts.outfit(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                            ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.2),
                           ),
-                        ],
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: const Color(0xFF34D399).withValues(alpha: 0.4),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(role.icon, size: 13, color: Colors.white),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                '${role.label.toUpperCase()} PORTAL',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Text(
-                        'SESSION 2026–27',
-                        style: GoogleFonts.outfit(
-                          color: const Color(0xFFD1FAE5),
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.6,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF10B981).withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: const Color(0xFF34D399).withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Text(
+                          'SESSION 2026–27',
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFFD1FAE5),
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.6,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -245,36 +282,89 @@ class AppHeroCard extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.account_balance_rounded,
-                      size: 13,
-                      color: Colors.white.withValues(alpha: 0.85),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.14),
                     ),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        schoolName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.outfit(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                  ),
+                  child: Row(
+                    children: [
+                      SchoolBrandLogo(
+                        logoUrl: resolvedLogo,
+                        schoolName: schoolName,
+                        size: 38,
+                        accentColor: accent,
+                        borderRadius: 10,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              schoolName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            if (resolvedAddress.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.location_on_outlined,
+                                    size: 11,
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Expanded(
+                                    child: Text(
+                                      resolvedAddress,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        color: Colors.white.withValues(alpha: 0.85),
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ] else if (resolvedTagline.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                resolvedTagline,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 10.5,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
                 Text(
                   '${caption ?? role.tagline} • $todayLabel',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.outfit(
-                    color: Colors.white.withValues(alpha: 0.78),
+                    color: Colors.white.withValues(alpha: 0.8),
                     fontSize: 10.5,
                     fontWeight: FontWeight.w500,
                   ),

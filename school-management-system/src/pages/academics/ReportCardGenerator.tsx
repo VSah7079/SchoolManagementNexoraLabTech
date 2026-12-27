@@ -17,6 +17,7 @@ import {
     Flame
 } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
+import { useTenant, resolveSchoolAssetUrl, formatSchoolAddress } from "../../context/TenantProvider";
 import toast from "react-hot-toast";
 import {
     type StudentRecord,
@@ -34,6 +35,7 @@ import {
 
 export default function ReportCardGenerator() {
     const { user } = useAuth();
+    const { tenant } = useTenant();
 
     // Load initial stored students and branding
     const [students, setStudents] = useState<StudentRecord[]>(() => getStoredReportCards());
@@ -42,7 +44,7 @@ export default function ReportCardGenerator() {
         return stored[0]?.id || "st_1";
     });
 
-    const [branding, setBranding] = useState<SchoolBranding>(() => 
+    const [storedBranding, setStoredBranding] = useState<SchoolBranding>(() => 
         getStoredBranding(user?.schoolName)
     );
 
@@ -79,14 +81,36 @@ const BLANK_TEMPLATE_STUDENT: StudentRecord = {
     // Selected student reference
     const selectedStudent = students.find(s => s.id === selectedStudentId) || students[0] || BLANK_TEMPLATE_STUDENT;
 
+    // Derive merged branding from local overrides + live tenant profile
+    const [manualOverrides, setManualOverrides] = useState<Partial<SchoolBranding>>({});
+
     // Listen to updates from other tabs
     useEffect(() => {
         const unsubscribe = subscribeToReportCardUpdates(() => {
             setStudents(getStoredReportCards());
-            setBranding(getStoredBranding(user?.schoolName));
+            setStoredBranding(getStoredBranding(user?.schoolName));
         });
         return unsubscribe;
     }, [user?.schoolName]);
+
+    const branding: SchoolBranding = {
+        ...storedBranding,
+        schoolName: manualOverrides.schoolName ?? (tenant?.name || storedBranding.schoolName),
+        schoolAffiliation:
+            manualOverrides.schoolAffiliation ??
+            ([tenant?.affiliationBoard, tenant?.affiliationNo ? `Aff. No: ${tenant.affiliationNo}` : ""]
+                .filter(Boolean)
+                .join(" • ") || storedBranding.schoolAffiliation),
+        schoolAddress: manualOverrides.schoolAddress ?? (formatSchoolAddress(tenant) || storedBranding.schoolAddress),
+        customLogo:
+            manualOverrides.customLogo !== undefined
+                ? manualOverrides.customLogo
+                : resolveSchoolAssetUrl(tenant?.logo || tenant?.settings?.logoUrl) || storedBranding.customLogo,
+        customPrincipalSign:
+            manualOverrides.customPrincipalSign !== undefined
+                ? manualOverrides.customPrincipalSign
+                : resolveSchoolAssetUrl(tenant?.principalSignatureUrl) || storedBranding.customPrincipalSign,
+    };
 
     // Student Update Helper
     const handleUpdateStudent = (updatedStudent: StudentRecord) => {
@@ -97,8 +121,9 @@ const BLANK_TEMPLATE_STUDENT: StudentRecord = {
 
     // Branding Update Helper
     const handleUpdateBranding = (patch: Partial<SchoolBranding>) => {
+        setManualOverrides((prev) => ({ ...prev, ...patch }));
         const updated = { ...branding, ...patch };
-        setBranding(updated);
+        setStoredBranding(updated);
         saveStoredBranding(updated);
     };
 
@@ -284,7 +309,8 @@ const BLANK_TEMPLATE_STUDENT: StudentRecord = {
         if (window.confirm("Reset all students and report cards to system defaults?")) {
             setStudents(DEFAULT_STUDENTS);
             setSelectedStudentId(DEFAULT_STUDENTS[0].id);
-            setBranding({ ...DEFAULT_BRANDING, schoolName: user?.schoolName || DEFAULT_BRANDING.schoolName });
+            setManualOverrides({});
+            setStoredBranding({ ...DEFAULT_BRANDING, schoolName: user?.schoolName || DEFAULT_BRANDING.schoolName });
             saveStoredReportCards(DEFAULT_STUDENTS);
             saveStoredBranding({ ...DEFAULT_BRANDING, schoolName: user?.schoolName || DEFAULT_BRANDING.schoolName });
             toast.success("Reset to official default report cards and branding.");

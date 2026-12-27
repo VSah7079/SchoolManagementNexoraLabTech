@@ -6,6 +6,7 @@ const schoolSchema = new mongoose.Schema({
     subdomain: { type: String, required: true, unique: true, trim: true, lowercase: true },
     customDomain: { type: String, unique: true, sparse: true },
     logo: { type: String, default: "" },
+    tagline: { type: String, default: "", trim: true },
     email: { type: String, required: true, trim: true },
     phone: { type: String, required: true },
     address: { type: String, required: true },
@@ -34,7 +35,8 @@ const schoolSchema = new mongoose.Schema({
     settings: {
         themeColor: { type: String, default: "#3b82f6" }, // Tailwind blue-500
         logoUrl: { type: String, default: "" },
-        customName: { type: String }
+        customName: { type: String },
+        tagline: { type: String, default: "" }
     },
     automationSettings: {
         absenteeAlertsEnabled: { type: Boolean, default: true },

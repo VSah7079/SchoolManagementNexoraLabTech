@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Bell, Menu, Search, User, LogOut, Settings, HelpCircle, ChevronDown, CheckCheck } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import GlobalSearch from "../modals/GlobalSearch";
-import { useTenant } from "../../context/TenantProvider";
+import { useTenant, resolveSchoolAssetUrl, formatSchoolAddress } from "../../context/TenantProvider";
 import api from "../../services/api";
 
 interface HeaderNotification {
@@ -169,14 +169,48 @@ const Header = ({ collapsed, setCollapsed, setMobileOpen }: HeaderProps) => {
                     <Menu size={22} />
                 </button>
 
-                <div className="flex flex-col flex-1 min-w-0 sm:flex-none sm:max-w-xs md:max-w-md">
-                    <span className="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider leading-none truncate">
-                        {tenant ? tenant.name : "Nexora Lab Technologies"}
-                    </span>
-                    <span className="text-xs sm:text-sm font-bold text-slate-800 mt-0.5 truncate">
-                        {isSuperAdminViewingSchool ? "Super Admin" : (tenant ? `${user?.role?.replace("_", " ")} Portal` : "Platform Control Console")}
-                    </span>
-                </div>
+                {(() => {
+                    const headerLogo = resolveSchoolAssetUrl(tenant?.logo || tenant?.settings?.logoUrl);
+                    const headerAddr = formatSchoolAddress(tenant);
+                    const subMeta = [
+                        isSuperAdminViewingSchool
+                            ? "Super Admin Mode"
+                            : tenant
+                            ? `${user?.role?.replace("_", " ")} Portal`
+                            : "Platform Control Console",
+                        headerAddr,
+                    ]
+                        .filter(Boolean)
+                        .join(" • ");
+                    return (
+                        <div className="flex items-center gap-2.5 flex-1 min-w-0 sm:flex-none sm:max-w-md">
+                            {tenant && (
+                                headerLogo ? (
+                                    <img
+                                        src={headerLogo}
+                                        alt={tenant.name}
+                                        className="h-8 w-8 rounded-lg object-contain border border-slate-200 bg-slate-50 p-0.5 shrink-0"
+                                    />
+                                ) : (
+                                    <span
+                                        className="h-8 w-8 rounded-lg flex items-center justify-center text-white font-extrabold text-xs shrink-0"
+                                        style={{ backgroundColor: tenant.settings?.themeColor || "#2563eb" }}
+                                    >
+                                        {tenant.name.charAt(0).toUpperCase()}
+                                    </span>
+                                )
+                            )}
+                            <div className="flex flex-col min-w-0">
+                                <span className="text-xs sm:text-sm font-extrabold text-slate-800 leading-tight truncate">
+                                    {tenant ? tenant.name : "Nexora Lab Technologies"}
+                                </span>
+                                <span className="text-[10px] sm:text-xs font-medium text-slate-500 mt-0.5 truncate">
+                                    {subMeta}
+                                </span>
+                            </div>
+                        </div>
+                    );
+                })()}
 
                 {isSuperAdminViewingSchool && (
                     <div className="ml-1 sm:ml-2 flex items-center gap-1 sm:gap-1.5 px-2 py-0.5 sm:px-3 sm:py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[10px] sm:text-xs font-bold shadow-2xs shrink-0">

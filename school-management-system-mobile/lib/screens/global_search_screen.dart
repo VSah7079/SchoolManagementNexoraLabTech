@@ -21,6 +21,7 @@ import 'notices_screen.dart';
 import 'notifications_screen.dart';
 import 'progress_reports_screen.dart';
 import 'school_administration_screen.dart';
+import 'school_branding_screen.dart';
 import 'school_calendar_screen.dart';
 import 'school_messages_screen.dart';
 import 'student_profile_screen.dart';
@@ -217,6 +218,14 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           icon: Icons.auto_awesome_rounded,
           color: const Color(0xFF2563EB),
           builder: (_) => const AutomationCenterScreen(),
+        ),
+      if (management)
+        _SearchScreen(
+          label: 'School branding & logo',
+          subtitle: 'Logo, campus address, theme color & signatures',
+          icon: Icons.palette_outlined,
+          color: const Color(0xFF4F46E5),
+          builder: (_) => const SchoolBrandingScreen(),
         ),
       if (management)
         _SearchScreen(

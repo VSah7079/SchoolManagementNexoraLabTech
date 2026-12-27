@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import api from "../../services/api";
 import toast from "react-hot-toast";
-import { useTenant } from "../../context/TenantProvider";
+import { useTenant, resolveSchoolAssetUrl } from "../../context/TenantProvider";
 
 // Types
 type CardTemplate = "arch" | "wave" | "diagonal";
@@ -158,13 +158,19 @@ export default function IdCardGenerator() {
 
     // School Identity & Branding
     const [schoolName, setSchoolName] = useState(() => tenant?.name || "SCHOOL NAME");
-    const [schoolAffiliation, setSchoolAffiliation] = useState("Affiliated to CBSE");
+    const [schoolAffiliation, setSchoolAffiliation] = useState(() => tenant?.affiliationBoard || "Affiliated to CBSE");
     const [academicSession, setAcademicSession] = useState("SESSION: 2026 - 2027");
-    const [customLogo, setCustomLogo] = useState<string | null>(null);
+    const [customLogo, setCustomLogo] = useState<string | null>(() => {
+        const logoUrl = resolveSchoolAssetUrl(tenant?.logo || tenant?.settings?.logoUrl);
+        return logoUrl || null;
+    });
 
     // Authority & Signatures
     const [authorityTitle, setAuthorityTitle] = useState("PRINCIPAL SIGNATURE");
-    const [customSignature, setCustomSignature] = useState<string | null>(null);
+    const [customSignature, setCustomSignature] = useState<string | null>(() => {
+        const sigUrl = resolveSchoolAssetUrl(tenant?.principalSignatureUrl);
+        return sigUrl || null;
+    });
 
     // Custom Student Photo
     const [customAvatar, setCustomAvatar] = useState<string | null>(null);
@@ -188,6 +194,17 @@ export default function IdCardGenerator() {
                 }
                 if (tenant?.name) {
                     setSchoolName(tenant.name);
+                }
+                if (tenant?.affiliationBoard) {
+                    setSchoolAffiliation(tenant.affiliationBoard);
+                }
+                const resolvedLogo = resolveSchoolAssetUrl(tenant?.logo || tenant?.settings?.logoUrl);
+                if (resolvedLogo) {
+                    setCustomLogo((prev) => prev || resolvedLogo);
+                }
+                const resolvedSig = resolveSchoolAssetUrl(tenant?.principalSignatureUrl);
+                if (resolvedSig) {
+                    setCustomSignature((prev) => prev || resolvedSig);
                 }
             })
             .catch((err: unknown) => {

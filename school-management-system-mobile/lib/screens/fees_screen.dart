@@ -171,15 +171,67 @@ class _FeesScreenState extends State<FeesScreen> {
         (sum, fee) => sum + asNumber(fee['paidAmount']),
       );
       final totalDue = (totalAmount - totalPaid).clamp(0, totalAmount);
+      final schoolName = _user.schoolName ?? 'School fee report';
+      final schoolAddress = _user.formattedSchoolAddress;
+      final schoolPhone = _user.schoolPhone ?? '';
+      final logoBytes = await ApiService.loadAssetBytes(_user.schoolLogo);
+      final logoImage =
+          logoBytes != null && logoBytes.isNotEmpty
+              ? pw.MemoryImage(logoBytes)
+              : null;
+
       final document = pw.Document();
       document.addPage(
         pw.MultiPage(
           pageFormat: PdfPageFormat.a4,
           build: (context) => [
-            pw.Header(
-              level: 0,
-              child: pw.Text(_user.schoolName ?? 'School fee report'),
+            pw.Container(
+              padding: const pw.EdgeInsets.only(bottom: 10),
+              decoration: const pw.BoxDecoration(
+                border: pw.Border(
+                  bottom: pw.BorderSide(color: PdfColors.grey400, width: 1),
+                ),
+              ),
+              child: pw.Row(
+                children: [
+                  if (logoImage != null) ...[
+                    pw.Container(
+                      height: 40,
+                      width: 40,
+                      padding: const pw.EdgeInsets.all(4),
+                      child: pw.Image(logoImage),
+                    ),
+                    pw.SizedBox(width: 10),
+                  ],
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text(
+                          schoolName,
+                          style: pw.TextStyle(
+                            fontSize: 16,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                        if (schoolAddress.isNotEmpty || schoolPhone.isNotEmpty)
+                          pw.Text(
+                            [
+                              if (schoolAddress.isNotEmpty) schoolAddress,
+                              if (schoolPhone.isNotEmpty) 'Ph: $schoolPhone',
+                            ].join(' • '),
+                            style: const pw.TextStyle(
+                              fontSize: 9,
+                              color: PdfColors.grey700,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
+            pw.SizedBox(height: 10),
             pw.Text(
               'Fee report',
               style: pw.TextStyle(

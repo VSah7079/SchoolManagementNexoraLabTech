@@ -67,6 +67,7 @@ class AuthService extends ChangeNotifier {
         }
         if (token?.isNotEmpty == true && !isTokenExpired(token!)) {
           _currentUser = UserModel.fromJson(userMap, token: token);
+          Future<void>.microtask(refreshSchoolProfile);
         } else {
           await _secureStorage.delete(key: _authTokenKey);
           await prefs.remove(_cachedUserKey);
@@ -102,14 +103,12 @@ class AuthService extends ChangeNotifier {
       }
       final school = response['school'];
       final user = Map<String, dynamic>.from(response['user'] as Map);
-      if (school is Map<String, dynamic>) {
-        user['schoolId'] ??= school['id'];
-        user['schoolSubdomain'] = school['subdomain'];
-        user['schoolName'] = school['name'];
-      }
-      final userModel = UserModel.fromJson({
+      var userModel = UserModel.fromJson({
         'user': user,
       }, token: response['token'] as String);
+      if (school is Map<String, dynamic>) {
+        userModel = userModel.copyWithSchool(school);
+      }
       await _secureStorage.write(key: _authTokenKey, value: userModel.token);
       await _saveUserToPrefs(userModel);
       _currentUser = userModel;
@@ -147,6 +146,34 @@ class AuthService extends ChangeNotifier {
     if (_errorMessage == null) return;
     _errorMessage = null;
     notifyListeners();
+  }
+
+  Future<void> updateSchoolBranding(Map<String, dynamic> schoolJson) async {
+    final user = _currentUser;
+    if (user == null) return;
+    _currentUser = user.copyWithSchool(schoolJson);
+    await _saveUserToPrefs(_currentUser!);
+    notifyListeners();
+  }
+
+  Future<void> refreshSchoolProfile() async {
+    final user = _currentUser;
+    final token = user?.token;
+    if (user == null ||
+        token == null ||
+        token.isEmpty ||
+        user.isSuperAdmin ||
+        (user.schoolId == null || user.schoolId!.isEmpty)) {
+      return;
+    }
+    try {
+      final response = await ApiService.get('/school/profile', token: token);
+      if (response is Map<String, dynamic>) {
+        await updateSchoolBranding(response);
+      }
+    } catch (error) {
+      debugPrint('Background school profile refresh skipped: $error');
+    }
   }
 
   Future<void> logout() async {

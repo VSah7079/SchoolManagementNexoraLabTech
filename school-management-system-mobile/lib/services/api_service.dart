@@ -124,6 +124,99 @@ class ApiService {
     }
   }
 
+  static String resolveUrl(String? pathOrUrl) {
+    final raw = (pathOrUrl ?? '').trim();
+    if (raw.isEmpty) return '';
+    if (raw.startsWith('http://') ||
+        raw.startsWith('https://') ||
+        raw.startsWith('data:')) {
+      return raw;
+    }
+    final origin = ApiConstants.baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
+    return '$origin${raw.startsWith('/') ? raw : '/$raw'}';
+  }
+
+  static Future<Uint8List?> loadAssetBytes(String? pathOrUrl) async {
+    final resolved = resolveUrl(pathOrUrl);
+    if (resolved.isEmpty) return null;
+    try {
+      if (resolved.startsWith('data:')) {
+        final commaIdx = resolved.indexOf(',');
+        if (commaIdx > 0 && commaIdx + 1 < resolved.length) {
+          return base64Decode(resolved.substring(commaIdx + 1));
+        }
+        return null;
+      }
+      final uri = Uri.tryParse(resolved);
+      if (uri == null) return null;
+      final res = await http.get(uri).timeout(const Duration(seconds: 12));
+      if (res.statusCode >= 200 && res.statusCode < 300 && res.bodyBytes.isNotEmpty) {
+        return res.bodyBytes;
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  static Future<Map<String, dynamic>> uploadFileBytes({
+    required String token,
+    required Uint8List bytes,
+    required String filename,
+  }) async {
+    final uri = Uri.parse('${ApiConstants.baseUrl}/upload');
+    final request = http.MultipartRequest('POST', uri);
+    request.headers['Accept'] = 'application/json';
+    if (token.isNotEmpty) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+    final currentUser = AuthService().currentUser;
+    if (currentUser?.schoolSubdomain?.isNotEmpty == true) {
+      request.headers['X-Tenant-Subdomain'] = currentUser!.schoolSubdomain!;
+    }
+    if (currentUser?.schoolId?.isNotEmpty == true) {
+      request.headers['X-School-Id'] = currentUser!.schoolId!;
+    }
+    request.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: filename),
+    );
+
+    late final http.StreamedResponse streamed;
+    try {
+      streamed = await request.send().timeout(const Duration(seconds: 30));
+    } on Exception catch (error) {
+      throw ApiException('Could not upload document: $error');
+    }
+
+    final response = await http.Response.fromStream(streamed);
+    dynamic payload;
+    try {
+      payload = jsonDecode(response.body);
+    } on FormatException {
+      throw ApiException(
+        'Upload failed (HTTP ${response.statusCode}).',
+        statusCode: response.statusCode,
+      );
+    }
+
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        (payload is Map<String, dynamic> && payload['success'] == false)) {
+      final message = payload is Map<String, dynamic>
+          ? payload['message']?.toString()
+          : null;
+      throw ApiException(
+        message?.isNotEmpty == true ? message! : 'File upload failed.',
+        statusCode: response.statusCode,
+      );
+    }
+
+    if (payload is Map<String, dynamic> && payload['data'] is Map) {
+      return Map<String, dynamic>.from(payload['data'] as Map);
+    }
+    return const {};
+  }
+
   static Future<dynamic> _request(
     String method,
     String path, {

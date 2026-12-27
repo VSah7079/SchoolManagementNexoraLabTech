@@ -38,7 +38,10 @@ const fileFilter = (req, file, cb) => {
         "text/csv"
     ];
 
-    if (allowedMimes.includes(file.mimetype)) {
+    const ext = path.extname(file.originalname || "").toLowerCase();
+    const allowedExts = [".jpg", ".jpeg", ".png", ".webp", ".svg", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".csv"];
+
+    if (allowedMimes.includes(file.mimetype) || (file.mimetype === "application/octet-stream" && allowedExts.includes(ext))) {
         cb(null, true);
     } else {
         cb(new Error(`Unsupported file type: ${file.mimetype}. Allowed: Images, PDFs, Documents, CSV.`), false);

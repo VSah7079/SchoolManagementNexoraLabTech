@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import { Printer, X, CheckCircle2 } from "lucide-react";
+import { useTenant, resolveSchoolAssetUrl, formatSchoolAddress } from "../../context/TenantProvider";
 
 export interface OfficialReceiptData {
     receiptNumber: string;
@@ -18,6 +19,7 @@ export interface OfficialReceiptData {
     schoolAddress?: string;
     schoolCode?: string;
     schoolPhone?: string;
+    schoolLogo?: string;
 }
 
 interface Props {
@@ -50,6 +52,7 @@ function numberToWords(num: number): string {
 
 const OfficialFeeReceiptModal: React.FC<Props> = ({ receipt, onClose }) => {
     const printableRef = useRef<HTMLDivElement>(null);
+    const { tenant } = useTenant();
 
     if (!receipt) return null;
 
@@ -57,10 +60,11 @@ const OfficialFeeReceiptModal: React.FC<Props> = ({ receipt, onClose }) => {
         window.print();
     };
 
-    const schoolName = receipt.schoolName || "ABC PUBLIC SCHOOL";
-    const schoolAddress = receipt.schoolAddress || "Sector 15, Dwarka, New Delhi - 110075";
-    const schoolPhone = receipt.schoolPhone || "+91 99999 88888";
-    const schoolCode = receipt.schoolCode || "CBSE / AFF-2130892";
+    const schoolName = receipt.schoolName || tenant?.name || "ABC PUBLIC SCHOOL";
+    const schoolAddress = receipt.schoolAddress || formatSchoolAddress(tenant) || "Campus Address";
+    const schoolPhone = receipt.schoolPhone || tenant?.phone || "";
+    const schoolCode = receipt.schoolCode || tenant?.affiliationNo || tenant?.code || "";
+    const schoolLogo = resolveSchoolAssetUrl(receipt.schoolLogo || tenant?.logo || tenant?.settings?.logoUrl);
 
     const formattedDate = receipt.date
         ? new Date(receipt.date).toLocaleDateString("en-IN", {
@@ -109,21 +113,32 @@ const OfficialFeeReceiptModal: React.FC<Props> = ({ receipt, onClose }) => {
                     {/* Top Watermark / Seal Info */}
                     <div className="flex items-center justify-between border-b-2 border-slate-800 pb-4">
                         <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white font-extrabold text-xl shadow-md">
-                                    {schoolName.charAt(0)}
-                                </span>
+                            <div className="flex items-center gap-3">
+                                {schoolLogo ? (
+                                    <img
+                                        src={schoolLogo}
+                                        alt={`${schoolName} Logo`}
+                                        className="h-12 w-12 rounded-xl object-contain border border-slate-200 bg-white p-1"
+                                    />
+                                ) : (
+                                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white font-extrabold text-xl shadow-md">
+                                        {schoolName.charAt(0)}
+                                    </span>
+                                )}
                                 <div>
                                     <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight uppercase">
                                         {schoolName}
                                     </h1>
                                     <p className="text-[11px] font-semibold text-slate-500">
-                                        Affiliated to CBSE • School Code: {schoolCode}
+                                        {[
+                                            tenant?.affiliationBoard ? `Affiliated to ${tenant.affiliationBoard}` : "Recognized Institution",
+                                            schoolCode ? `Code: ${schoolCode}` : ""
+                                        ].filter(Boolean).join(" • ")}
                                     </p>
                                 </div>
                             </div>
                             <p className="text-xs text-slate-600 pt-1">
-                                {schoolAddress} • Ph: {schoolPhone}
+                                {[schoolAddress, schoolPhone ? `Ph: ${schoolPhone}` : ""].filter(Boolean).join(" • ")}
                             </p>
                         </div>
                         <div className="text-right">

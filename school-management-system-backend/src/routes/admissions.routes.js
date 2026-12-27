@@ -10,31 +10,137 @@ import { sendWhatsAppText } from "../services/whatsapp.service.js";
 const router = Router();
 router.use(verifyJWT);
 
+const cleanStr = (value, fallback = "") =>
+    value === undefined || value === null ? fallback : String(value).trim();
+
+const validateAadhar = (value, label) => {
+    const clean = cleanStr(value).replace(/\s+/g, "");
+    if (!clean) return "";
+    if (!/^\d{12}$/.test(clean)) {
+        throw new ApiError(400, `${label} must be a valid 12-digit Aadhar number`);
+    }
+    return clean;
+};
+
 // Get admissions list
 router.get("/", asyncHandler(async (req, res) => {
-    const admissions = await Admission.find({ schoolId: req.user.schoolId });
+    const admissions = await Admission.find({ schoolId: req.user.schoolId }).sort({ createdAt: -1 });
     res.status(200).json(new ApiResponse(200, admissions, "Admissions records retrieved"));
 }));
 
-// Log lead enquiry
+// Log comprehensive admission enquiry / application form
 router.post("/", checkRole(["DIRECTOR", "PRINCIPAL"]), asyncHandler(async (req, res) => {
-    const { studentName, parentName, phone, interestedClass } = req.body;
+    const body = req.body || {};
+    const studentName = cleanStr(body.studentName || body.applicantName);
+    const parentName = cleanStr(body.parentName || body.fatherName);
+    const phone = cleanStr(body.phone);
+    const interestedClass = cleanStr(body.interestedClass || body.gradeLevel);
 
     if (!studentName || !parentName || !phone || !interestedClass) {
-        throw new ApiError(400, "All contact parameters are required");
+        throw new ApiError(400, "Student name, parent/guardian name, phone, and target class are required");
     }
+
+    const genderRaw = cleanStr(body.gender, "OTHER").toUpperCase();
+    const gender = ["MALE", "FEMALE", "OTHER"].includes(genderRaw) ? genderRaw : "OTHER";
+
+    let parsedDob = null;
+    if (body.dateOfBirth) {
+        const d = new Date(body.dateOfBirth);
+        if (Number.isNaN(d.getTime())) {
+            throw new ApiError(400, "Invalid date of birth format");
+        }
+        parsedDob = d;
+    }
+
+    const aadharNumber = validateAadhar(body.aadharNumber, "Student Aadhar number");
+    const guardianAadharNumber = validateAadhar(body.guardianAadharNumber, "Guardian Aadhar number");
+
+    const requestedStatus = cleanStr(body.status, "ENQUIRY").toUpperCase();
+    const status = ["ENQUIRY", "APPLICATION", "VERIFIED", "APPROVED"].includes(requestedStatus)
+        ? requestedStatus
+        : "ENQUIRY";
 
     const applicationNumber = `ADM-APP-${Date.now()}`;
     const admission = await Admission.create({
         schoolId: req.user.schoolId,
         applicationNumber,
         studentName,
+        gender,
+        dateOfBirth: parsedDob,
+        bloodGroup: cleanStr(body.bloodGroup),
+        category: cleanStr(body.category),
+        aadharNumber,
+        previousSchool: cleanStr(body.previousSchool),
+        interestedClass,
         parentName,
+        motherName: cleanStr(body.motherName),
+        guardianName: cleanStr(body.guardianName) || parentName,
+        guardianRelation: cleanStr(body.guardianRelation, "Father"),
+        guardianOccupation: cleanStr(body.guardianOccupation),
+        guardianAadharNumber,
         phone,
-        interestedClass
+        alternatePhone: cleanStr(body.alternatePhone),
+        email: cleanStr(body.email).toLowerCase(),
+        address: cleanStr(body.address),
+        city: cleanStr(body.city),
+        state: cleanStr(body.state),
+        pinCode: cleanStr(body.pinCode),
+        studentPhotoUrl: cleanStr(body.studentPhotoUrl),
+        studentAadharUrl: cleanStr(body.studentAadharUrl),
+        guardianAadharUrl: cleanStr(body.guardianAadharUrl),
+        birthCertificateUrl: cleanStr(body.birthCertificateUrl),
+        transferCertificateUrl: cleanStr(body.transferCertificateUrl),
+        notes: cleanStr(body.notes),
+        status,
+        testScore: body.testScore !== undefined && body.testScore !== null && body.testScore !== ""
+            ? Number(body.testScore)
+            : null
     });
 
-    res.status(201).json(new ApiResponse(201, admission, "Admission inquiry logged"));
+    res.status(201).json(new ApiResponse(201, admission, "Admission application saved successfully"));
+}));
+
+// Update lead / application details
+router.put("/:admissionId", checkRole(["DIRECTOR", "PRINCIPAL"]), asyncHandler(async (req, res) => {
+    const { admissionId } = req.params;
+    const body = req.body || {};
+
+    const existing = await Admission.findOne({ _id: admissionId, schoolId: req.user.schoolId });
+    if (!existing) throw new ApiError(404, "Admission record not found");
+
+    if (body.aadharNumber !== undefined) {
+        existing.aadharNumber = validateAadhar(body.aadharNumber, "Student Aadhar number");
+    }
+    if (body.guardianAadharNumber !== undefined) {
+        existing.guardianAadharNumber = validateAadhar(body.guardianAadharNumber, "Guardian Aadhar number");
+    }
+
+    const textFields = [
+        "studentName", "bloodGroup", "category", "previousSchool", "interestedClass",
+        "parentName", "motherName", "guardianName", "guardianRelation", "guardianOccupation",
+        "phone", "alternatePhone", "address", "city", "state", "pinCode",
+        "studentPhotoUrl", "studentAadharUrl", "guardianAadharUrl",
+        "birthCertificateUrl", "transferCertificateUrl", "notes"
+    ];
+    for (const field of textFields) {
+        if (body[field] !== undefined) {
+            existing[field] = cleanStr(body[field]);
+        }
+    }
+    if (body.email !== undefined) {
+        existing.email = cleanStr(body.email).toLowerCase();
+    }
+    if (body.gender !== undefined) {
+        const g = cleanStr(body.gender).toUpperCase();
+        if (["MALE", "FEMALE", "OTHER"].includes(g)) existing.gender = g;
+    }
+    if (body.dateOfBirth) {
+        const d = new Date(body.dateOfBirth);
+        if (!Number.isNaN(d.getTime())) existing.dateOfBirth = d;
+    }
+
+    await existing.save();
+    res.status(200).json(new ApiResponse(200, existing, "Admission details updated"));
 }));
 
 // Update lead status
@@ -58,14 +164,10 @@ router.patch("/:admissionId/status", checkRole(["DIRECTOR", "PRINCIPAL"]), async
     res.status(200).json(new ApiResponse(200, admission, "Admission stage updated"));
 }));
 
-// Convert Admission to active Student
+// Convert Admission to active Student (carries over photo, Aadhar & guardian info)
 router.post("/:admissionId/convert", checkRole(["DIRECTOR", "PRINCIPAL"]), asyncHandler(async (req, res) => {
     const { admissionId } = req.params;
-    const { section, gender, dateOfBirth, motherName } = req.body;
-
-    if (!section || !gender || !dateOfBirth || !motherName) {
-        throw new ApiError(400, "Section, gender, date of birth, and mother name are required");
-    }
+    const body = req.body || {};
 
     const admission = await Admission.findOne({ _id: admissionId, schoolId: req.user.schoolId });
     if (!admission) throw new ApiError(404, "Admission record not found");
@@ -73,18 +175,44 @@ router.post("/:admissionId/convert", checkRole(["DIRECTOR", "PRINCIPAL"]), async
         throw new ApiError(400, "Admission has already been converted to student");
     }
 
-    // Create student
+    const section = cleanStr(body.section);
+    const gender = cleanStr(body.gender || admission.gender || "OTHER").toUpperCase();
+    const dob = body.dateOfBirth ? new Date(body.dateOfBirth) : admission.dateOfBirth;
+    const motherName = cleanStr(body.motherName || admission.motherName);
+
+    if (!section || !["MALE", "FEMALE", "OTHER"].includes(gender) || !dob || Number.isNaN(dob.getTime()) || !motherName) {
+        throw new ApiError(400, "Section, gender, valid date of birth, and mother name are required");
+    }
+
+    const fullAddress = [admission.address, admission.city, admission.state, admission.pinCode]
+        .filter(Boolean)
+        .join(", ");
+
     const student = await Student.create({
         schoolId: req.user.schoolId,
         admissionNumber: admission.applicationNumber,
         name: admission.studentName,
         gender,
-        dateOfBirth: new Date(dateOfBirth),
+        dateOfBirth: dob,
         className: admission.interestedClass,
         section,
         fatherName: admission.parentName,
         motherName,
-        phone: admission.phone
+        phone: admission.phone,
+        alternatePhone: admission.alternatePhone || "",
+        email: admission.email || "",
+        photoUrl: admission.studentPhotoUrl || "",
+        aadharNumber: admission.aadharNumber || "",
+        aadharDocumentUrl: admission.studentAadharUrl || "",
+        guardianName: admission.guardianName || admission.parentName,
+        guardianRelation: admission.guardianRelation || "Father",
+        guardianOccupation: admission.guardianOccupation || "",
+        guardianAadharNumber: admission.guardianAadharNumber || "",
+        guardianAadharUrl: admission.guardianAadharUrl || "",
+        address: fullAddress,
+        bloodGroup: admission.bloodGroup || "",
+        category: admission.category || "",
+        previousSchool: admission.previousSchool || ""
     });
 
     admission.status = "CONFIRMED";
@@ -126,7 +254,7 @@ router.post("/simulate-nurture-message", asyncHandler(async (req, res) => {
                 { status: statusUpdate },
                 { new: true }
             );
-        } catch (e) {
+        } catch {
             // Safe fallback for mockup IDs
         }
     }

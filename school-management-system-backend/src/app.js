@@ -29,8 +29,12 @@ import { resolveTenant } from "./middlewares/tenant.middleware.js";
 
 const app = express();
 
-// Serve uploaded static files
-app.use("/uploads", express.static(path.join(process.cwd(), "public", "uploads")));
+// Serve uploaded static files with cross-origin headers for Web & Flutter CanvasKit
+app.use("/uploads", (_req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    next();
+}, express.static(path.join(process.cwd(), "public", "uploads")));
 
 app.use(resolveTenant);
 
@@ -67,8 +71,8 @@ const limiter = rateLimit({
 app.use("/api", limiter);
 
 // Request parsing
-app.use(express.json({ limit: "16kb" }));
-app.use(express.urlencoded({ extended: true, limit: "16kb" }));
+app.use(express.json({ limit: "5mb" }));
+app.use(express.urlencoded({ extended: true, limit: "5mb" }));
 
 // Route Groups Definition
 app.use("/api/v1/auth", authRouter);

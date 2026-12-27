@@ -23,6 +23,10 @@ class _StudentIdScreenState extends State<StudentIdScreen> {
   String get _token => AuthService().currentUser?.token ?? '';
   String get _schoolName =>
       AuthService().currentUser?.schoolName ?? 'ABC Public School';
+  String? get _schoolLogo => AuthService().currentUser?.schoolLogo;
+  String get _schoolAddress =>
+      AuthService().currentUser?.formattedSchoolAddress ?? '';
+  String get _schoolPhone => AuthService().currentUser?.schoolPhone ?? '';
 
   @override
   void initState() {
@@ -136,9 +140,11 @@ class _StudentIdScreenState extends State<StudentIdScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const NexoraBrandMark(
-                                    size: 32,
-                                    borderRadius: 9,
+                                  SchoolBrandLogo(
+                                    logoUrl: _schoolLogo,
+                                    schoolName: _schoolName,
+                                    size: 38,
+                                    borderRadius: 10,
                                   ),
                                   const SizedBox(width: 10),
                                   Flexible(
@@ -155,6 +161,22 @@ class _StudentIdScreenState extends State<StudentIdScreen> {
                                   ),
                                 ],
                               ),
+                              if (_schoolAddress.isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  [
+                                    _schoolAddress,
+                                    if (_schoolPhone.isNotEmpty) _schoolPhone,
+                                  ].join(' • '),
+                                  maxLines: 2,
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(

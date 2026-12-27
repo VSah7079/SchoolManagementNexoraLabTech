@@ -10,6 +10,7 @@ import '../../widgets/app_shell.dart';
 import '../../widgets/dashboard_kit.dart';
 import '../../widgets/nexora_brand.dart';
 import '../global_search_screen.dart';
+import '../school_branding_screen.dart';
 
 class MoreScreen extends StatelessWidget {
   final UserModel user;
@@ -31,77 +32,166 @@ class MoreScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-        children: [
-          AppCard(
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: role.color.withValues(alpha: 0.12),
-                  child: Text(
-                    initialOf(user.name),
-                    style: GoogleFonts.outfit(
-                      color: role.color,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+    return ListenableBuilder(
+      listenable: AuthService(),
+      builder: (context, _) {
+        final activeUser = AuthService().currentUser ?? user;
+        final schoolName =
+            activeUser.schoolName?.trim().isNotEmpty == true
+                ? activeUser.schoolName!.trim()
+                : 'School Campus';
+        final schoolAddress = activeUser.formattedSchoolAddress;
+        final brandAccent = activeUser.schoolThemeColor?.isNotEmpty == true
+            ? parseBrandColor(activeUser.schoolThemeColor, fallback: role.color)
+            : role.color;
+
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            children: [
+              AppCard(
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: role.color.withValues(alpha: 0.12),
+                      child: Text(
+                        initialOf(activeUser.name),
                         style: GoogleFonts.outfit(
-                          color: appTextStrong,
-                          fontSize: 16,
+                          color: role.color,
+                          fontSize: 20,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        user.email,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.outfit(
-                          color: appTextMuted,
-                          fontSize: 11,
-                        ),
+                    ),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            activeUser.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              color: appTextStrong,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            activeUser.email,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              color: appTextMuted,
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: role.color.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              role.label.toUpperCase(),
+                              style: GoogleFonts.outfit(
+                                color: role.color,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: role.color.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          role.label.toUpperCase(),
-                          style: GoogleFonts.outfit(
-                            color: role.color,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.6,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppCard(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SchoolBrandLogo(
+                      logoUrl: activeUser.schoolLogo,
+                      schoolName: schoolName,
+                      size: 46,
+                      accentColor: brandAccent,
+                      borderRadius: 12,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            schoolName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              color: appTextStrong,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          if (schoolAddress.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              schoolAddress,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.plusJakartaSans(
+                                color: appTextMuted,
+                                fontSize: 11,
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
+                          if ((activeUser.schoolPhone ?? '').isNotEmpty ||
+                              (activeUser.affiliationNo ?? '').isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              [
+                                if ((activeUser.schoolPhone ?? '').isNotEmpty)
+                                  activeUser.schoolPhone!,
+                                if ((activeUser.affiliationNo ?? '').isNotEmpty)
+                                  'Aff. ${activeUser.affiliationNo!}',
+                              ].join(' • '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                color: appTextFaint,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (activeUser.isDirector)
+                      IconButton(
+                        tooltip: 'School branding & profile',
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SchoolBrandingScreen(),
                           ),
                         ),
+                        icon: Icon(Icons.edit_outlined, color: brandAccent),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
           const SizedBox(height: 20),
           const AppSectionHeading(
             title: 'School modules',
@@ -298,6 +388,8 @@ class MoreScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+      },
     );
   }
 }

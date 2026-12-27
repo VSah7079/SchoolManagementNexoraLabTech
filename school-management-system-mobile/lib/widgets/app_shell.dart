@@ -105,79 +105,99 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final schoolName = widget.user.schoolName ?? 'ABC Public School';
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 14,
-        shape: Border(bottom: BorderSide(color: appCardBorder, width: 1)),
-        title: Row(
-          children: [
-            NexoraBrandMark(
-              size: 38,
-              accentColor: widget.role.color,
-              borderRadius: 11,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    schoolName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
-                      color: appTextStrong,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Row(
+    return ListenableBuilder(
+      listenable: AuthService(),
+      builder: (context, _) {
+        final activeUser = AuthService().currentUser ?? widget.user;
+        final schoolName =
+            activeUser.schoolName?.trim().isNotEmpty == true
+                ? activeUser.schoolName!.trim()
+                : 'ABC Public School';
+        final schoolAddress = activeUser.formattedSchoolAddress;
+        final brandAccent = activeUser.schoolThemeColor?.isNotEmpty == true
+            ? parseBrandColor(
+                activeUser.schoolThemeColor,
+                fallback: widget.role.color,
+              )
+            : widget.role.color;
+
+        return Scaffold(
+          appBar: AppBar(
+            titleSpacing: 14,
+            shape: Border(bottom: BorderSide(color: appCardBorder, width: 1)),
+            title: Row(
+              children: [
+                SchoolBrandLogo(
+                  logoUrl: activeUser.schoolLogo,
+                  schoolName: schoolName,
+                  size: 38,
+                  accentColor: brandAccent,
+                  borderRadius: 11,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        widget.role.icon,
-                        size: 11,
-                        color: widget.role.color,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          '${widget.user.name} • ${widget.role.label}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.outfit(
-                            color: appTextMuted,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      Text(
+                        schoolName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          color: appTextStrong,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 1.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: widget.role.color.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '2026-27',
-                          style: GoogleFonts.outfit(
-                            color: widget.role.color,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
+                      Row(
+                        children: [
+                          Icon(
+                            widget.role.icon,
+                            size: 11,
+                            color: brandAccent,
                           ),
-                        ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              [
+                                '${activeUser.name} • ${widget.role.label}',
+                                if (schoolAddress.isNotEmpty) schoolAddress,
+                              ].join(' • '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                color: appTextMuted,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: brandAccent.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '2026-27',
+                              style: GoogleFonts.outfit(
+                                color: brandAccent,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
         actions: [
           IconButton(
             tooltip: 'Search everything',
@@ -289,5 +309,7 @@ class _AppShellState extends State<AppShell> {
         ),
       ),
     );
+  },
+  );
   }
 }

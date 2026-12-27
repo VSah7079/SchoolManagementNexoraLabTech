@@ -6,6 +6,8 @@ import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../utils/json_utils.dart';
 import '../widgets/dashboard_kit.dart';
+import '../widgets/nexora_brand.dart';
+import 'school_branding_screen.dart';
 
 class SchoolAdministrationScreen extends StatefulWidget {
   const SchoolAdministrationScreen({super.key});
@@ -74,9 +76,14 @@ class _SchoolAdministrationScreenState
     try {
       final response = await ApiService.get(_path, token: _token);
       if (!mounted) return;
+      final nextProfile = _selectedSection == 0 ? asMap(response) : _profile;
+      if (_selectedSection == 0 && nextProfile.isNotEmpty) {
+        await AuthService().updateSchoolBranding(nextProfile);
+      }
+      if (!mounted) return;
       setState(() {
         if (_selectedSection == 0) {
-          _profile = asMap(response);
+          _profile = nextProfile;
           _records = [];
         } else {
           _records = asList(response);
@@ -122,8 +129,6 @@ class _SchoolAdministrationScreenState
                       padding: const EdgeInsets.only(bottom: 12),
                       child: TextField(
                         controller: controllers[field.key],
-                        keyboardType: field.keyboardType,
-                        maxLines: field.maxLines,
                         decoration: InputDecoration(labelText: field.label),
                       ),
                     ),
@@ -159,63 +164,12 @@ class _SchoolAdministrationScreenState
   }
 
   Future<void> _editProfile() async {
-    final values = await _showForm(
-      title: 'School profile',
-      submitLabel: 'Save profile',
-      fields: [
-        _SetupField('name', 'School name', initial: _value('name')),
-        _SetupField(
-          'email',
-          'School email',
-          initial: _value('email'),
-          keyboardType: TextInputType.emailAddress,
-        ),
-        _SetupField(
-          'phone',
-          'Phone',
-          initial: _value('phone'),
-          keyboardType: TextInputType.phone,
-        ),
-        _SetupField(
-          'address',
-          'Address',
-          initial: _value('address'),
-          maxLines: 2,
-        ),
-        _SetupField('city', 'City', initial: _value('city'), optional: true),
-        _SetupField('state', 'State', initial: _value('state'), optional: true),
-        _SetupField(
-          'pinCode',
-          'PIN code',
-          initial: _value('pinCode'),
-          optional: true,
-        ),
-        _SetupField(
-          'affiliationBoard',
-          'Affiliation board',
-          initial: _value('affiliationBoard'),
-          optional: true,
-        ),
-        _SetupField(
-          'principalName',
-          'Principal name',
-          initial: _value('principalName'),
-          optional: true,
-        ),
-        _SetupField(
-          'description',
-          'About the school',
-          initial: _value('description'),
-          optional: true,
-          maxLines: 3,
-        ),
-      ],
+    final updated = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => const SchoolBrandingScreen()),
     );
-    if (values == null) return;
-    await _runMutation(
-      () => ApiService.put('/school/profile', token: _token, body: values),
-      successMessage: 'School profile updated.',
-    );
+    if (updated == true && mounted) {
+      await _load();
+    }
   }
 
   String _value(String key) => _profile[key]?.toString() ?? '';
@@ -602,21 +556,31 @@ class _SchoolAdministrationScreenState
   }
 
   Widget _buildProfile() {
+    final settings = asMap(_profile['settings']);
+    final logoUrl = _value('logo').isNotEmpty
+        ? _value('logo')
+        : (settings['logoUrl']?.toString() ?? '');
+    final brandAccent = parseBrandColor(settings['themeColor']?.toString());
+    final fullAddress = [
+      _value('address'),
+      _value('city'),
+      [
+        _value('state'),
+        _value('pinCode'),
+      ].where((v) => v.isNotEmpty).join(' - '),
+    ].where((v) => v.isNotEmpty).join(', ');
     final fields = <(String, String, IconData)>[
       ('School name', _value('name'), Icons.account_balance_outlined),
+      ('Tagline / Motto', _value('tagline'), Icons.format_quote_outlined),
+      ('School code', _value('code'), Icons.qr_code_outlined),
       ('Official email', _value('email'), Icons.email_outlined),
       ('Phone number', _value('phone'), Icons.phone_outlined),
-      ('Campus address', _value('address'), Icons.location_on_outlined),
-      (
-        'City / State',
-        [
-          _value('city'),
-          _value('state'),
-        ].where((value) => value.isNotEmpty).join(', '),
-        Icons.map_outlined,
-      ),
+      ('Campus address', fullAddress, Icons.location_on_outlined),
+      ('Website', _value('website'), Icons.language_outlined),
       ('Affiliation board', _value('affiliationBoard'), Icons.verified_outlined),
-      ('Principal', _value('principalName'), Icons.person_outline_rounded),
+      ('Affiliation no.', _value('affiliationNo'), Icons.numbers_outlined),
+      ('Director', _value('directorName'), Icons.person_outline_rounded),
+      ('Principal', _value('principalName'), Icons.badge_outlined),
       ('About school', _value('description'), Icons.info_outline_rounded),
     ].where((field) => field.$2.isNotEmpty).toList();
 
@@ -627,18 +591,12 @@ class _SchoolAdministrationScreenState
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2563EB).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.account_balance_rounded,
-                  color: Color(0xFF2563EB),
-                  size: 24,
-                ),
+              SchoolBrandLogo(
+                logoUrl: logoUrl,
+                schoolName: _value('name').isEmpty ? 'School' : _value('name'),
+                size: 54,
+                accentColor: brandAccent,
+                borderRadius: 15,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -653,11 +611,23 @@ class _SchoolAdministrationScreenState
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                    if (_value('tagline').isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        _value('tagline'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: appTextMuted,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
                     if (_value('affiliationBoard').isNotEmpty) ...[
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       AppStatusPill(
                         label: _value('affiliationBoard'),
-                        color: const Color(0xFF2563EB),
+                        color: brandAccent,
                       ),
                     ],
                   ],
@@ -851,15 +821,11 @@ class _SetupField {
   final String label;
   final String initial;
   final bool optional;
-  final int maxLines;
-  final TextInputType keyboardType;
 
   const _SetupField(
     this.key,
     this.label, {
     this.initial = '',
     this.optional = false,
-    this.maxLines = 1,
-    this.keyboardType = TextInputType.text,
   });
 }

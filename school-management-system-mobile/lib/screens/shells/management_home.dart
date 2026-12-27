@@ -4,8 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../config/role_style.dart';
 import '../../models/user_model.dart';
 import '../../services/api_service.dart';
+import '../../services/auth_service.dart';
 import '../../utils/json_utils.dart';
 import '../../widgets/dashboard_kit.dart';
+import '../../widgets/nexora_brand.dart';
 import '../add_teacher_screen.dart';
 import '../admissions_screen.dart';
 import '../analytics_screen.dart';
@@ -20,6 +22,7 @@ import '../finance_management_screen.dart';
 import '../leave_requests_screen.dart';
 import '../notices_screen.dart';
 import '../school_administration_screen.dart';
+import '../school_branding_screen.dart';
 import '../timetable_screen.dart';
 
 class ManagementHome extends StatefulWidget {
@@ -69,11 +72,16 @@ class _ManagementHomeState extends State<ManagementHome> {
       if (!mounted) return;
       final notices = results[1] as OfflineData;
       final riskPayload = asMap(results[3]);
+      final profile = asMap(results[2]);
+      if (profile.isNotEmpty) {
+        await AuthService().updateSchoolBranding(profile);
+      }
+      if (!mounted) return;
       setState(() {
         _summary = asMap(results[0]);
         _notices = asList(notices.data);
         _stale = notices.isStale;
-        _schoolProfile = asMap(results[2]);
+        _schoolProfile = profile;
         _riskSummary = asMap(riskPayload['summary']);
         _loading = false;
       });
@@ -92,10 +100,10 @@ class _ManagementHomeState extends State<ManagementHome> {
     }
   }
 
-  Future<void> _open(Widget screen) {
+  Future<T?> _open<T>(Widget screen) {
     return Navigator.of(
       context,
-    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+    ).push<T>(MaterialPageRoute<T>(builder: (_) => screen));
   }
 
   Color _parseHexColor(String? hex, Color fallback) {
@@ -154,6 +162,27 @@ class _ManagementHomeState extends State<ManagementHome> {
         : (widget.user.schoolName ?? 'ABC Public School');
     final schoolCode = _schoolProfile['code']?.toString() ?? '';
     final board = _schoolProfile['affiliationBoard']?.toString() ?? '';
+    final schoolLogo =
+        _schoolProfile['logo']?.toString().isNotEmpty == true
+        ? _schoolProfile['logo'].toString()
+        : widget.user.schoolLogo;
+    final schoolTagline =
+        _schoolProfile['tagline']?.toString().isNotEmpty == true
+        ? _schoolProfile['tagline'].toString()
+        : widget.user.schoolTagline;
+    final schoolSettings = asMap(_schoolProfile['settings']);
+    final schoolBrandColor = schoolSettings['themeColor']?.toString().isNotEmpty == true
+        ? parseBrandColor(schoolSettings['themeColor'].toString(), fallback: widget.role.color)
+        : null;
+    final schoolAddress = [
+      _schoolProfile['address']?.toString() ?? '',
+      _schoolProfile['city']?.toString() ?? '',
+      _schoolProfile['state']?.toString() ?? '',
+    ].map((s) => s.trim()).where((s) => s.isNotEmpty).join(', ');
+    final needsBrandingSetup =
+        (schoolLogo == null || schoolLogo.isEmpty) ||
+        (_schoolProfile['city']?.toString().trim().isEmpty ?? true) ||
+        (_schoolProfile['affiliationNo']?.toString().trim().isEmpty ?? true);
     final captionParts = <String>[
       widget.role.tagline,
       if (schoolCode.isNotEmpty) 'Code $schoolCode',
@@ -186,7 +215,27 @@ class _ManagementHomeState extends State<ManagementHome> {
           name: firstNameOf(widget.user.name),
           schoolName: schoolName,
           caption: captionParts.join(' • '),
+          schoolLogo: schoolLogo,
+          schoolAddress: schoolAddress,
+          schoolTagline: schoolTagline,
+          brandColor: schoolBrandColor,
         ),
+        if (needsBrandingSetup) ...[
+          const SizedBox(height: 12),
+          AppCampusRowTile(
+            icon: Icons.palette_outlined,
+            color: const Color(0xFF4F46E5),
+            title: 'Complete school branding & logo',
+            subtitle:
+                'Upload logo, campus address & affiliation to sync across all portals',
+            badgeText: 'SETUP',
+            badgeColor: const Color(0xFF4F46E5),
+            onTap: () async {
+              final updated = await _open(const SchoolBrandingScreen());
+              if (updated == true && mounted) _load();
+            },
+          ),
+        ],
         const SizedBox(height: 20),
         const AppSectionHeading(
           title: 'Campus overview',
@@ -443,6 +492,16 @@ class _ManagementHomeState extends State<ManagementHome> {
               icon: Icons.auto_awesome_rounded,
               color: const Color(0xFF2563EB),
               onTap: () => _open(const AutomationCenterScreen()),
+            ),
+            AppQuickAction(
+              title: 'School branding',
+              subtitle: 'Logo, address & setup',
+              icon: Icons.palette_outlined,
+              color: const Color(0xFF4F46E5),
+              onTap: () async {
+                final updated = await _open(const SchoolBrandingScreen());
+                if (updated == true && mounted) _load();
+              },
             ),
             AppQuickAction(
               title: 'School setup',

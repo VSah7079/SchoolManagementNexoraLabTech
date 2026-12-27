@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../services/api";
+import AdmissionFormModal from "../../components/admissions/AdmissionFormModal";
 
 interface ApplicationRecord {
     id: string;
@@ -55,9 +56,12 @@ const getAvatarColor = (name: string) => {
 interface ApiApplicationItem {
     _id: string;
     applicationNumber?: string;
+    studentName?: string;
     applicantName?: string;
     parentName?: string;
+    interestedClass?: string;
     gradeLevel?: string;
+    testScore?: number;
     entranceScore?: number;
     status?: string;
     createdAt?: string;
@@ -68,10 +72,10 @@ const mapApplications = (items: ApiApplicationItem[]): ApplicationRecord[] =>
     items.map((item) => ({
         id: item._id,
         applicationNo: item.applicationNumber || `APP-2026-${item._id.toString().slice(-3)}`,
-        studentName: item.applicantName || "Student Applicant",
+        studentName: item.studentName || item.applicantName || "Student Applicant",
         parentName: item.parentName || "Parent",
-        gradeLevel: item.gradeLevel || "Class 1",
-        testScore: item.entranceScore || 80,
+        gradeLevel: item.interestedClass || item.gradeLevel || "Class 1",
+        testScore: item.testScore ?? item.entranceScore ?? 80,
         interviewStatus: item.status === "VERIFIED" || item.status === "APPROVED" || item.status === "CONFIRMED" ? "CLEARED" : "PENDING",
         status: item.status === "APPROVED" || item.status === "CONFIRMED" ? "APPROVED" : item.status === "REJECTED" ? "REJECTED" : "UNDER_REVIEW",
         dateSubmitted: new Date(item.createdAt || Date.now()).toISOString().split("T")[0],
@@ -85,14 +89,6 @@ const Applications = () => {
     const [selectedStatus, setSelectedStatus] = useState("all");
     const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
     const [showForm, setShowForm] = useState(false);
-
-    // Form inputs
-    const [student, setStudent] = useState("");
-    const [parent, setParent] = useState("");
-    const [phone, setPhone] = useState("");
-    const [grade, setGrade] = useState("Class 1");
-    const [testScore, setTestScore] = useState<number>(80);
-    const [interview, setInterview] = useState<"PENDING" | "CLEARED" | "FAILED">("PENDING");
 
     const fetchApplications = async () => {
         try {
@@ -122,56 +118,11 @@ const Applications = () => {
     }, []);
 
     const handleFormOpen = () => {
-        setStudent("");
-        setParent("");
-        setPhone("");
-        setGrade("Class 1");
-        setTestScore(80);
-        setInterview("PENDING");
         setShowForm(true);
     };
 
     const handleFormClose = () => {
         setShowForm(false);
-    };
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!student || !parent || !phone) {
-            toast.error("Please fill in applicant and parent details.");
-            return;
-        }
-
-        try {
-            await api.post("/admissions", {
-                applicantName: student,
-                parentName: parent,
-                phone,
-                email: `${student.toLowerCase().replace(/\s+/g, "")}@example.com`,
-                gradeLevel: grade,
-                entranceScore: testScore,
-                status: "APPLICATION"
-            });
-            toast.success(`Application for ${student} registered and stored in database!`);
-            handleFormClose();
-            fetchApplications();
-        } catch {
-            const newRecord: ApplicationRecord = {
-                id: `ap${Date.now()}`,
-                applicationNo: `APP-2026-${Math.floor(100 + Math.random() * 900)}`,
-                studentName: student,
-                parentName: parent,
-                gradeLevel: grade,
-                testScore,
-                interviewStatus: interview,
-                status: "SUBMITTED",
-                dateSubmitted: new Date().toISOString().split("T")[0],
-                phone
-            };
-            setApplications(prev => [newRecord, ...prev]);
-            toast.success(`Application for ${student} registered successfully!`);
-            handleFormClose();
-        }
     };
 
     const handleApprove = async (id: string, name: string) => {
@@ -716,120 +667,14 @@ const Applications = () => {
                 </div>
             </div>
 
-            {/* 4. ADD APPLICATION MODAL */}
-            {showForm && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-                    <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-5">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                            <div>
-                                <h3 className="font-bold text-slate-800 text-base">New Candidate Admission Form</h3>
-                                <p className="text-xs text-slate-500">Provide prospective student and parent contact info</p>
-                            </div>
-                            <button onClick={handleFormClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer">
-                                <X size={18} />
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleSubmit} className="space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                                <div>
-                                    <label className="text-xs font-bold text-slate-700 block mb-1">Student Full Name *</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={student}
-                                        onChange={(e) => setStudent(e.target.value)}
-                                        placeholder="e.g. Sana Sen"
-                                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="text-xs font-bold text-slate-700 block mb-1">Target Grade Level *</label>
-                                    <select
-                                        value={grade}
-                                        onChange={(e) => setGrade(e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white cursor-pointer"
-                                    >
-                                        {GRADES.filter(g => g !== "All Grades").map(g => (
-                                            <option key={g} value={g}>{g}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                                <div>
-                                    <label className="text-xs font-bold text-slate-700 block mb-1">Parent / Guardian Name *</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={parent}
-                                        onChange={(e) => setParent(e.target.value)}
-                                        placeholder="e.g. Meenakshi Sen"
-                                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="text-xs font-bold text-slate-700 block mb-1">Parent WhatsApp Phone *</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={phone}
-                                        onChange={(e) => setPhone(e.target.value)}
-                                        placeholder="+91 98765 00000"
-                                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                                <div>
-                                    <label className="text-xs font-bold text-slate-700 block mb-1">Entrance Test Score (%)</label>
-                                    <input
-                                        type="number"
-                                        min={0}
-                                        max={100}
-                                        value={testScore}
-                                        onChange={(e) => setTestScore(parseInt(e.target.value) || 0)}
-                                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="text-xs font-bold text-slate-700 block mb-1">Interview Status</label>
-                                    <select
-                                        value={interview}
-                                        onChange={(e) => setInterview(e.target.value as "PENDING" | "CLEARED" | "FAILED")}
-                                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white cursor-pointer"
-                                    >
-                                        <option value="PENDING">Pending Interview</option>
-                                        <option value="CLEARED">Cleared</option>
-                                        <option value="FAILED">Failed</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
-                                <button
-                                    type="button"
-                                    onClick={handleFormClose}
-                                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition cursor-pointer shadow-sm"
-                                >
-                                    Submit Application
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
+            {/* 4. COMPREHENSIVE ADMISSION & APPLICATION MODAL */}
+            <AdmissionFormModal
+                isOpen={showForm}
+                defaultStatus="APPLICATION"
+                grades={GRADES.filter(g => g !== "All Grades")}
+                onClose={handleFormClose}
+                onSaved={fetchApplications}
+            />
         </div>
     );
 };

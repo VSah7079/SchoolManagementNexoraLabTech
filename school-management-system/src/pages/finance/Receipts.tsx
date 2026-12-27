@@ -106,7 +106,11 @@ const Receipts = () => {
             amount: rec.amount,
             paymentMethod: rec.paymentMethod,
             transactionId: rec.transactionId,
-            schoolName: tenant?.name || "School Fee Receipt"
+            schoolName: tenant?.name || "School Fee Receipt",
+            schoolAddress: [tenant?.address, tenant?.city, tenant?.state, tenant?.pinCode].filter(Boolean).join(", "),
+            schoolPhone: tenant?.phone || "",
+            schoolCode: tenant?.affiliationNo || tenant?.code || "",
+            schoolLogo: tenant?.logo || tenant?.settings?.logoUrl || ""
         });
     };
 

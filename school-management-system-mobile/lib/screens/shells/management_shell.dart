@@ -20,6 +20,7 @@ import '../notifications_screen.dart';
 import '../notices_screen.dart';
 import '../progress_reports_screen.dart';
 import '../school_administration_screen.dart';
+import '../school_branding_screen.dart';
 import '../school_calendar_screen.dart';
 import '../school_messages_screen.dart';
 import '../school_services_screen.dart';
@@ -89,6 +90,12 @@ class ManagementShell extends StatelessWidget {
         subtitle: 'Enquiries, stages and student registration',
         icon: Icons.how_to_reg_outlined,
         builder: (_) => const AdmissionsScreen(),
+      ),
+      ShellModule(
+        label: 'School branding & logo',
+        subtitle: 'Customize logo, address, colors & digital signatures',
+        icon: Icons.palette_outlined,
+        builder: (_) => const SchoolBrandingScreen(),
       ),
       ShellModule(
         label: 'School administration',

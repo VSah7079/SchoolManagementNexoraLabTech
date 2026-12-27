@@ -273,13 +273,30 @@ class _ProgressReportsScreenState extends State<ProgressReportsScreen> {
           ? _schoolProfile['name'].toString()
           : (_user.schoolName ?? 'ABC Public School');
       final board = _schoolProfile['affiliationBoard']?.toString() ?? 'CBSE';
-      final schoolCode = _schoolProfile['code']?.toString() ?? '';
-      final address = _schoolProfile['address']?.toString() ?? '';
+      final schoolCode =
+          _schoolProfile['affiliationNo']?.toString().isNotEmpty == true
+              ? _schoolProfile['affiliationNo'].toString()
+              : (_schoolProfile['code']?.toString() ?? '');
+      final address = [
+        _schoolProfile['address']?.toString() ?? '',
+        _schoolProfile['city']?.toString() ?? '',
+        _schoolProfile['state']?.toString() ?? '',
+        _schoolProfile['pinCode']?.toString() ?? '',
+      ].map((s) => s.trim()).where((s) => s.isNotEmpty).join(', ');
+      final rawLogo =
+          _schoolProfile['logo']?.toString().isNotEmpty == true
+              ? _schoolProfile['logo'].toString()
+              : _user.schoolLogo;
 
       pw.MemoryImage? logoImage;
       try {
-        final data = await rootBundle.load('assets/images/nexora_mark.png');
-        logoImage = pw.MemoryImage(data.buffer.asUint8List());
+        final uploadedBytes = await ApiService.loadAssetBytes(rawLogo);
+        if (uploadedBytes != null && uploadedBytes.isNotEmpty) {
+          logoImage = pw.MemoryImage(uploadedBytes);
+        } else {
+          final data = await rootBundle.load('assets/images/nexora_mark.png');
+          logoImage = pw.MemoryImage(data.buffer.asUint8List());
+        }
       } catch (_) {
         logoImage = null;
       }

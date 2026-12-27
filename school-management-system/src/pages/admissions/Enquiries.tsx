@@ -15,6 +15,7 @@ import {
 import api from "../../services/api";
 import toast from "react-hot-toast";
 import { useTenant } from "../../context/TenantProvider";
+import AdmissionFormModal from "../../components/admissions/AdmissionFormModal";
 
 interface EnquiryRecord {
     id: string;
@@ -118,62 +119,12 @@ const Enquiries = () => {
     const [isThinking, setIsThinking] = useState(false);
     const [, setBotStep] = useState(0); 
 
-    // Form inputs
-    const [parent, setParent] = useState("");
-    const [student, setStudent] = useState("");
-    const [grade, setGrade] = useState("Class 1");
-    const [phone, setPhone] = useState("");
-    const [, setEmail] = useState("");
-    const [notes, setNotes] = useState("");
-    const [, setStatus] = useState<EnquiryRecord["status"]>("ENQUIRY");
-
     const handleFormOpen = () => {
-        setParent("");
-        setStudent("");
-        setGrade("Class 1");
-        setPhone("");
-        setEmail("");
-        setNotes("");
-        setStatus("ENQUIRY");
         setShowForm(true);
     };
 
     const handleFormClose = () => {
         setShowForm(false);
-    };
-
-    const isParentInvalid = parent.length > 0 && parent.trim().length < 3;
-    const isStudentInvalid = student.length > 0 && student.trim().length < 3;
-    const isPhoneInvalid = phone.length > 0 && !/^\+?[0-9\s-]{10,15}$/.test(phone.trim());
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!parent.trim() || parent.trim().length < 3) {
-            toast.error("Parent name must be at least 3 characters.");
-            return;
-        }
-        if (!student.trim() || student.trim().length < 3) {
-            toast.error("Student name must be at least 3 characters.");
-            return;
-        }
-        if (!phone.trim() || !/^\+?[0-9\s-]{10,15}$/.test(phone.trim())) {
-            toast.error("Please enter a valid phone number (at least 10 digits).");
-            return;
-        }
-
-        try {
-            await api.post("/admissions", {
-                studentName: student.trim(),
-                parentName: parent.trim(),
-                phone: phone.trim(),
-                interestedClass: grade
-            });
-            toast.success(`Enquiry from ${parent} logged!`);
-            fetchEnquiries();
-        } catch {
-            toast.error("Unable to save the enquiry. Please try again.");
-        }
-        handleFormClose();
     };
 
     const handleStatusAdvance = async (id: string, name: string) => {
@@ -681,114 +632,14 @@ const Enquiries = () => {
                 </div>
             </div>
 
-            {/* 4. LOG NEW QUERY MODAL */}
-            {showForm && (
-                <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/75 backdrop-blur-sm p-3 sm:p-6 flex justify-center items-start sm:items-center animate-in fade-in duration-200">
-                    <div className="w-full max-w-lg my-auto flex flex-col rounded-2xl sm:rounded-3xl border border-slate-200 bg-white shadow-2xl overflow-hidden max-h-[95vh] sm:max-h-[90vh]">
-                        <div className="p-4 sm:p-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
-                            <div>
-                                <h3 className="font-bold text-white text-sm sm:text-base">Log Admission Inquiry Query</h3>
-                                <p className="text-[11px] text-slate-400">Record prospective candidate and parent outreach details</p>
-                            </div>
-                            <button onClick={handleFormClose} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
-                                <X size={18} />
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                                <div>
-                                    <label className="text-xs font-bold text-slate-700 block mb-1">Parent / Guardian Name *</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={parent}
-                                        onChange={(e) => setParent(e.target.value)}
-                                        placeholder="e.g. Rajesh Gupta"
-                                        className={`w-full px-3 py-2 rounded-xl border text-xs text-slate-800 focus:outline-none focus:ring-2 ${isParentInvalid ? 'border-rose-400 bg-rose-50/20 focus:ring-rose-400' : 'border-slate-300 focus:ring-blue-500'}`}
-                                    />
-                                    {isParentInvalid && (
-                                        <p className="text-[11px] text-rose-600 font-medium mt-1">Parent name must be at least 3 characters.</p>
-                                    )}
-                                </div>
-
-                                <div>
-                                    <label className="text-xs font-bold text-slate-700 block mb-1">Student / Child Name *</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={student}
-                                        onChange={(e) => setStudent(e.target.value)}
-                                        placeholder="e.g. Aarav Gupta"
-                                        className={`w-full px-3 py-2 rounded-xl border text-xs text-slate-800 focus:outline-none focus:ring-2 ${isStudentInvalid ? 'border-rose-400 bg-rose-50/20 focus:ring-rose-400' : 'border-slate-300 focus:ring-blue-500'}`}
-                                    />
-                                    {isStudentInvalid && (
-                                        <p className="text-[11px] text-rose-600 font-medium mt-1">Student name must be at least 3 characters.</p>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                                <div>
-                                    <label className="text-xs font-bold text-slate-700 block mb-1">Target Grade *</label>
-                                    <select
-                                        value={grade}
-                                        onChange={(e) => setGrade(e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white cursor-pointer"
-                                    >
-                                        {GRADES.filter(g => g !== "All Grades").map(g => (
-                                             <option key={g} value={g}>{g}</option>
-                                         ))}
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="text-xs font-bold text-slate-700 block mb-1">Parent Contact Number *</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={phone}
-                                        onChange={(e) => setPhone(e.target.value)}
-                                        placeholder="+91 98765 00000"
-                                        className={`w-full px-3 py-2 rounded-xl border text-xs text-slate-800 focus:outline-none focus:ring-2 ${isPhoneInvalid ? 'border-rose-400 bg-rose-50/20 focus:ring-rose-400' : 'border-slate-300 focus:ring-blue-500'}`}
-                                    />
-                                    {isPhoneInvalid && (
-                                        <p className="text-[11px] text-rose-600 font-medium mt-1">Please enter a valid 10-digit contact number.</p>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="text-xs font-bold text-slate-700 block mb-1">Inquiry Description / Notes</label>
-                                <textarea
-                                    value={notes}
-                                    onChange={(e) => setNotes(e.target.value)}
-                                    rows={3}
-                                    placeholder="Enter parent query details, e.g. CBSE curriculum, school bus transport, hostel accommodation..."
-                                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-                                />
-                            </div>
-
-                            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
-                                <button
-                                    type="button"
-                                    onClick={handleFormClose}
-                                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={!parent.trim() || parent.trim().length < 3 || !student.trim() || student.trim().length < 3 || isPhoneInvalid || !phone.trim()}
-                                    className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs transition cursor-pointer shadow-sm"
-                                >
-                                    Save Lead Record
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
+            {/* 4. COMPREHENSIVE ADMISSION & ENQUIRY FORM MODAL */}
+            <AdmissionFormModal
+                isOpen={showForm}
+                defaultStatus="ENQUIRY"
+                grades={GRADES.filter(g => g !== "All Grades")}
+                onClose={handleFormClose}
+                onSaved={fetchEnquiries}
+            />
 
             {/* 5. WHATSAPP AI NURTURE SIMULATOR MODAL */}
             {showNurtureModal && selectedRecord && (
